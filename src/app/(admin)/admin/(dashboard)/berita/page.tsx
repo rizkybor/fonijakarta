@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DeleteButton from "@/components/admin/DeleteButton";
 import { inputClass } from "@/components/admin/FormField";
+import SavedNotice from "@/components/admin/SavedNotice";
 import type { Berita } from "@/lib/validations/berita";
 import { deleteBerita } from "./actions";
 
@@ -45,16 +46,7 @@ export default async function AdminBeritaPage({
         }
       />
 
-      {saved ? (
-        <p className="mb-4 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
-          Berita tersimpan.
-        </p>
-      ) : null}
-      {error ? (
-        <p className="mb-4 text-sm font-medium text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
-          Gagal memuat: {error.message}
-        </p>
-      ) : null}
+      <SavedNotice show={Boolean(saved)} error={error?.message} />
 
       <form className="mb-4 max-w-md relative">
         <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />

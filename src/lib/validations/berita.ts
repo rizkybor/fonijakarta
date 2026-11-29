@@ -1,10 +1,9 @@
 import { z } from "zod";
+import { checkbox } from "./parse";
 
 export const BERITA_CATEGORIES = [
   "Organisasi", "Prestasi", "Pelatihan", "Event", "Sosialisasi", "Pemetaan", "Kegiatan",
 ] as const;
-
-const checkbox = z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean());
 
 export const beritaSchema = z.object({
   title: z.string().trim().min(5, "Judul minimal 5 karakter.").max(200, "Judul maksimal 200 karakter."),
@@ -18,8 +17,8 @@ export const beritaSchema = z.object({
   content: z.string().trim().min(1, "Isi berita wajib diisi."),
   category: z.string().trim().min(2, "Kategori wajib diisi.").max(50),
   image: z.string().trim().url("Gambar utama wajib diunggah."),
-  featured: checkbox,
-  is_published: checkbox,
+  featured: checkbox(),
+  is_published: checkbox(),
   published_at: z
     .string()
     .trim()

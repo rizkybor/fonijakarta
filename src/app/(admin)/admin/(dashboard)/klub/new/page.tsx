@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import { requireAdmin } from "@/lib/auth/admin";
+import PageHeader from "@/components/admin/PageHeader";
+import KlubForm from "@/components/admin/KlubForm";
+import { createKlub } from "../actions";
+
+export const metadata: Metadata = { title: "Tambah Klub" };
+
+export default async function NewKlubPage() {
+  await requireAdmin();
+  return (
+    <>
+      <PageHeader title="Tambah klub" description="Setelah disimpan, Anda bisa menambahkan atlet." />
+      <KlubForm action={createKlub} />
+    </>
+  );
+}

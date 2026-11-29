@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, ExternalLink, LogOut,
+  LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake, ExternalLink, LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,8 @@ const NAV = [
   { href: "/admin/peta", label: "Galeri Peta", icon: Map },
   { href: "/admin/klub", label: "Klub & Atlet", icon: Users },
   { href: "/admin/sdm", label: "SDM Tersertifikasi", icon: BadgeCheck },
+  { href: "/admin/pengurus", label: "Pengurus", icon: Network },
+  { href: "/admin/partner", label: "Mitra & Sponsor", icon: Handshake },
 ];
 
 export default function Sidebar({

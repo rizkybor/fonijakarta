@@ -9,7 +9,6 @@ import {
   Sparkles,
   Tag,
 } from "lucide-react";
-import { sponsors } from "@/lib/dummyData";
 import { supabase } from "@/lib/supabase";
 
 // Define the Berita type
@@ -29,11 +28,20 @@ export const revalidate = 60; // Revalidate every 60 seconds
 
 export default async function BeritaPage() {
   // Fetch news from Supabase
-  const { data: newsArticles, error } = await supabase
-    .from("berita")
-    .select("*")
-    .eq("is_published", true)
-    .order("published_at", { ascending: false });
+  const [{ data: newsArticles, error }, { data: sponsorsData }] = await Promise.all([
+    supabase
+      .from("berita")
+      .select("*")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false }),
+    supabase
+      .from("partners")
+      .select("id, name, logo, link, tier")
+      .eq("kind", "sponsor")
+      .eq("is_active", true)
+      .order("sort_order"),
+  ]);
+  const sponsors = (sponsorsData ?? []) as { id: string; name: string; logo: string | null; link: string | null; tier: string | null }[];
 
   if (error) {
     console.error("Failed to fetch news:", error);
@@ -239,7 +247,7 @@ export default async function BeritaPage() {
                 {sponsors.map((sp) => (
                   <Link
                     key={sp.id}
-                    href={sp.link}
+                    href={sp.link ?? "#"}
                     className="aspect-square bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-center p-4 hover:border-slate-300 hover:bg-white hover:shadow-sm transition-all grayscale hover:grayscale-0"
                     title={sp.name}
                   >

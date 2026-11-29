@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Metadata } from "next";
 import { Calendar, MapPin, ArrowRight, CheckCircle2, Flag, Navigation, BookOpen, User2Icon } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 
 export const metadata: Metadata = {
   title: "Jadwal Event & Kompetisi",
@@ -20,60 +21,36 @@ type AppEvent = {
   status: string;
   image: string | null;
   is_past: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
   registration_link: string | null;
   organizer: string | null;
 };
 
 export const revalidate = 60; // Revalidate every 60 seconds
 
-// Helper: parse string tanggal Indonesia ke timestamp untuk keperluan sorting.
-// Mendukung format: "12 Agustus 2026", "5-6 Agustus 2026", atau "Agustus 2026" (tanpa tanggal -> dianggap tanggal 1).
-// Jika tanggal kosong atau format tidak dikenali, dikembalikan Infinity supaya
-// item tersebut otomatis terdorong ke akhir urutan (tidak mengacaukan sort).
-function parseIndoDate(dateStr: string | null | undefined): number {
-  if (!dateStr || !dateStr.trim()) return Infinity;
-
-  const bulanMap: Record<string, number> = {
-    januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5,
-    juli: 6, agustus: 7, september: 8, oktober: 9, november: 10, desember: 11,
-  };
-
-  const cleaned = dateStr.trim().toLowerCase();
-  const match = cleaned.match(/(\d{1,2})?\s*([a-z]+)\s+(\d{4})/);
-  if (!match) return Infinity; // format tidak dikenali
-
-  const [, dayStr, bulanStr, yearStr] = match;
-  const month = bulanMap[bulanStr];
-  if (month === undefined) return Infinity;
-
-  const day = dayStr ? parseInt(dayStr, 10) : 1;
-  const year = parseInt(yearStr, 10);
-  const timestamp = new Date(year, month, day).getTime();
-
-  return Number.isNaN(timestamp) ? Infinity : timestamp;
-}
-
 export default async function EventsPage() {
   // Fetch events from Supabase
   const { data: eventsData, error } = await supabase
     .from('events')
     .select('*')
-    .order('created_at', { ascending: false });
+    .order('starts_at', { ascending: true, nullsFirst: false });
 
   if (error) {
     console.error("Failed to fetch events:", error);
   }
 
   const allEvents = (eventsData || []) as AppEvent[];
+  const today = todayJakarta();
 
-  // Filter events based on is_past flag, lalu urutkan berdasarkan tanggal terdekat
+  // Status lewat/akan datang dihitung dari tanggal, bukan flag manual.
   const upcomingEvents = allEvents
-    .filter(evt => !evt.is_past)
-    .sort((a, b) => parseIndoDate(a.date) - parseIndoDate(b.date)); // tanggal terdekat dulu
+    .filter((evt) => !isEventPast(evt, today))
+    .sort(byStartAsc); // tanggal terdekat dulu
 
   const pastEvents = allEvents
-    .filter(evt => evt.is_past)
-    .sort((a, b) => parseIndoDate(b.date) - parseIndoDate(a.date)); // paling baru dulu
+    .filter((evt) => isEventPast(evt, today))
+    .sort((a, b) => byStartAsc(b, a)); // paling baru dulu
 
   const hasError = !!error;
 

@@ -1,0 +1,45 @@
+"use client";
+
+import { useActionState } from "react";
+import FormField, { inputClass } from "@/components/admin/FormField";
+import SubmitRow from "@/components/admin/SubmitRow";
+import type { PengurusRow } from "@/lib/validations/pengurus";
+import type { PengurusFormState } from "@/app/(admin)/admin/(dashboard)/pengurus/actions";
+
+export default function PengurusForm({
+  action,
+  initial,
+  levels,
+  nextOrder,
+}: {
+  action: (prev: PengurusFormState, formData: FormData) => Promise<PengurusFormState>;
+  initial?: PengurusRow;
+  levels: string[];
+  nextOrder: number;
+}) {
+  const [state, formAction, pending] = useActionState<PengurusFormState, FormData>(action, undefined);
+  const fe = state?.fieldErrors ?? {};
+
+  return (
+    <form action={formAction} className="max-w-2xl space-y-6">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+        <FormField label="Kelompok / bidang" htmlFor="level" error={fe.level} hint="Pilih yang ada atau ketik kelompok baru.">
+          <input id="level" name="level" list="pengurus-levels" className={inputClass} defaultValue={initial?.level} required />
+          <datalist id="pengurus-levels">{levels.map((l) => <option key={l} value={l} />)}</datalist>
+        </FormField>
+        <FormField label="Nama" htmlFor="name" error={fe.name}>
+          <input id="name" name="name" className={inputClass} defaultValue={initial?.name} required />
+        </FormField>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <FormField label="Jabatan" htmlFor="position" error={fe.position} hint="Contoh: Kepala Bidang, Wakil Bidang I.">
+            <input id="position" name="position" className={inputClass} defaultValue={initial?.position} required />
+          </FormField>
+          <FormField label="Urutan" htmlFor="sort_order" error={fe.sort_order} hint="Angka kecil tampil lebih dulu. Pola: kelompok×100 + urutan.">
+            <input id="sort_order" name="sort_order" type="number" min={0} step={1} className={inputClass} defaultValue={initial?.sort_order ?? nextOrder} />
+          </FormField>
+        </div>
+      </div>
+      <SubmitRow pending={pending} cancelHref="/admin/pengurus" error={state?.error} />
+    </form>
+  );
+}

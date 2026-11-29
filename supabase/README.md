@@ -17,6 +17,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 4 | `20261129000400_berita_is_published.sql` | Status draft berita |
 | 5 | `20261129000500_events_schema.sql` | `registration_link`, `organizer`, `starts_at`, `ends_at`, backfill tanggal |
 | 6 | `20261129000600_storage_media.sql` | Bucket `media` + policy storage |
+| 7 | `20261129000700_pengurus_partners.sql` | Tabel `pengurus` & `partners` + seed dari data lama, izinkan SVG di bucket |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
@@ -26,7 +27,7 @@ for f in supabase/migrations/2026*.sql; do
 done
 ```
 
-**Urutan deploy:** jalankan migrasi dulu, baru deploy frontend. Halaman berita sekarang memfilter `is_published = true`, jadi kolom itu harus sudah ada.
+**Urutan deploy:** jalankan migrasi dulu, baru deploy frontend. Halaman berita memfilter `is_published = true`, dan halaman Profil, beranda, serta sidebar Berita membaca tabel `pengurus`/`partners`; tanpa migrasi 7 bagian itu tampil kosong.
 
 ## Setelah migrasi
 
