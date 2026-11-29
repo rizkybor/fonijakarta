@@ -7,7 +7,8 @@ import ActionButton from "@/components/admin/ActionButton";
 import AkunForm from "@/components/admin/AkunForm";
 import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
-import { assignRole, removeRole } from "./actions";
+import ResetPasswordButton from "@/components/admin/ResetPasswordButton";
+import { createAccount, removeRole, resetPassword } from "./actions";
 
 export const metadata: Metadata = { title: "Akun" };
 
@@ -25,7 +26,7 @@ export default async function AkunPage() {
 
   return (
     <>
-      <PageHeader title="Akun" description="Superadmin, Admin, Pengurus Cabang per wilayah, dan Pengurus Klub (satu per klub)." />
+      <PageHeader title="Akun" description="Buat akun, tetapkan peran, reset kata sandi. Superadmin, Admin, Pengurus Cabang per wilayah, Pengurus Klub (satu per klub)." />
       {error ? <div className="mb-4"><Notice tone="danger">Gagal memuat: {error.message}</Notice></div> : null}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -52,11 +53,14 @@ export default async function AkunPage() {
                     <Td>{ROLE_LABELS[a.role] ?? a.role}</Td>
                     <Td className="hidden md:table-cell">{a.region ?? a.klub_name ?? "Semua"}</Td>
                     <Td align="right">
-                      {a.user_id !== session.userId ? (
-                        <ActionButton action={removeRole.bind(null, a.user_id)} confirm={`Cabut akses ${a.email}?\nUser tetap ada di Auth tapi tidak bisa masuk admin.`} variant="danger">
-                          <Trash2 className="h-3.5 w-3.5" /> Cabut
-                        </ActionButton>
-                      ) : null}
+                      <div className="flex items-start justify-end gap-0.5">
+                        <ResetPasswordButton email={a.email} action={resetPassword.bind(null, a.user_id)} />
+                        {a.user_id !== session.userId ? (
+                          <ActionButton action={removeRole.bind(null, a.user_id)} confirm={`Cabut akses ${a.email}?\nUser tetap ada di Auth tapi tidak bisa masuk admin.`} variant="danger">
+                            <Trash2 className="h-3.5 w-3.5" /> Cabut
+                          </ActionButton>
+                        ) : null}
+                      </div>
                     </Td>
                   </tr>
                 ))}
@@ -64,7 +68,7 @@ export default async function AkunPage() {
             </Table>
           </TableWrap>
         </Panel>
-        <AkunForm action={assignRole} klubs={klubs} />
+        <AkunForm action={createAccount} klubs={klubs} />
       </div>
     </>
   );

@@ -2,9 +2,9 @@
 
 import { useActionState, useState } from "react";
 import { Loader2, UserPlus } from "lucide-react";
-import { Button, Notice } from "@/components/admin/ui";
 import FormField, { inputClass } from "@/components/admin/FormField";
-import { selectClass } from "@/components/admin/ui";
+import { Button, Notice, selectClass } from "@/components/admin/ui";
+import CopyField from "@/components/admin/CopyField";
 import { REGIONS } from "@/lib/regions";
 import { ROLES, ROLE_LABELS } from "@/lib/auth/roles";
 import type { AkunFormState } from "@/app/(admin)/admin/(dashboard)/akun/actions";
@@ -19,44 +19,57 @@ export default function AkunForm({
   const [state, formAction, pending] = useActionState<AkunFormState, FormData>(action, undefined);
   const [role, setRole] = useState<string>("cabang");
   const fe = state?.fieldErrors ?? {};
-  const ok = Boolean(state?.ok);
 
   return (
-    <form action={formAction} className="h-fit rounded-lg border border-slate-200 bg-white p-5 space-y-4">
-      <h2 className="text-[13px] font-semibold text-slate-900">Tetapkan peran</h2>
-      <p className="text-[12.5px] text-slate-500">
-        User harus sudah ada di Supabase Auth (Dashboard, Authentication, Invite user). Form ini hanya menetapkan perannya.
-      </p>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <FormField required label="Email" htmlFor="email" error={fe.email}>
-          <input id="email" name="email" type="email" className={inputClass} required />
-        </FormField>
-        <FormField label="Peran" htmlFor="role" error={fe.role}>
-          <select id="role" name="role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value)}>
-            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-          </select>
-        </FormField>
-        {role === "cabang" ? (
-          <FormField label="Wilayah" htmlFor="region" error={fe.region}>
-            <select id="region" name="region" className={selectClass} defaultValue="Jakarta Pusat">
-              {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </FormField>
-        ) : null}
-        {role === "klub" ? (
-          <FormField label="Klub" htmlFor="klub_id" error={fe.klub_id} hint="Satu akun per klub.">
-            <select id="klub_id" name="klub_id" className={selectClass} defaultValue="">
-              <option value="">Pilih klub...</option>
-              {klubs.map((k) => <option key={k.id} value={k.id}>{k.name} ({k.region})</option>)}
-            </select>
-          </FormField>
-        ) : null}
+    <form action={formAction} className="h-fit space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+      <div>
+        <h2 className="text-[14px] font-semibold text-slate-900">Buat akun</h2>
+        <p className="mt-0.5 text-[12.5px] text-slate-500">
+          User dibuat langsung di Supabase Auth dengan email terkonfirmasi. Jika email sudah ada, hanya perannya yang diperbarui.
+        </p>
       </div>
 
-      {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
-      {ok ? <Notice tone="success">Peran tersimpan.</Notice> : null}
+      <FormField label="Email" htmlFor="email" error={fe.email} required>
+        <input id="email" name="email" type="email" autoComplete="off" className={inputClass} required />
+      </FormField>
+      <FormField label="Kata sandi" htmlFor="password" error={fe.password} hint="Kosongkan untuk dibuat otomatis. Ditampilkan sekali setelah disimpan.">
+        <input id="password" name="password" type="text" autoComplete="new-password" minLength={8} className={inputClass} placeholder="Otomatis" />
+      </FormField>
+      <FormField label="Peran" htmlFor="role" error={fe.role} required>
+        <select id="role" name="role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value)}>
+          {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+        </select>
+      </FormField>
+      {role === "cabang" ? (
+        <FormField label="Wilayah" htmlFor="region" error={fe.region} required>
+          <select id="region" name="region" className={selectClass} defaultValue="Jakarta Pusat">
+            {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </FormField>
+      ) : null}
+      {role === "klub" ? (
+        <FormField label="Klub" htmlFor="klub_id" error={fe.klub_id} hint="Satu akun per klub." required>
+          <select id="klub_id" name="klub_id" className={selectClass} defaultValue="" required>
+            <option value="">Pilih klub…</option>
+            {klubs.map((k) => <option key={k.id} value={k.id}>{k.name} ({k.region})</option>)}
+          </select>
+        </FormField>
+      ) : null}
 
-      <Button type="submit" disabled={pending}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />} Simpan peran</Button>
+      {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
+      {state?.ok ? (
+        <div className="space-y-2 rounded-md border border-emerald-200 bg-emerald-50 p-3">
+          <p className="text-[13px] text-emerald-800">
+            {state.created ? "Akun dibuat." : "Email sudah ada di Auth, peran diperbarui."} Bagikan kredensial ini sekarang, kata sandi tidak ditampilkan lagi.
+          </p>
+          <CopyField label="Email" value={state.email ?? ""} />
+          {state.password ? <CopyField label="Kata sandi" value={state.password} /> : null}
+        </div>
+      ) : null}
+
+      <Button type="submit" disabled={pending}>
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />} Simpan akun
+      </Button>
     </form>
   );
 }
