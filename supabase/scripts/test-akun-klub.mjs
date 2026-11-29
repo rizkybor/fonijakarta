@@ -15,6 +15,19 @@ const get = async (cookie, path) => { const r = await fetch(BASE + path, { heade
 const sa = mk();
 const { error: saErr } = await sa.auth.signInWithPassword({ email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
 if (saErr) { console.error("login superadmin gagal:", saErr.message); process.exit(1); }
+// Pilih dua wilayah yang BELUM punya akun Pengurus Cabang (satu wilayah satu akun sejak migrasi 2500).
+// Bila wilayah terpilih belum punya klub, buat klub sementara (dihapus otomatis saat skrip selesai).
+const __REG = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"];
+const { data: __k } = await sa.from("klub").select("id, region"); const { data: __a } = await sa.rpc("list_admin_accounts");
+const __taken = new Set((__a ?? []).filter((a) => a.role === "cabang").map((a) => a.region));
+const __withKlub = new Set((__k ?? []).map((k) => k.region));
+const __free = [...__REG.filter((r) => !__taken.has(r) && __withKlub.has(r)), ...__REG.filter((r) => !__taken.has(r) && !__withKlub.has(r))];
+if (__free.length < 2) { console.error("Uji butuh 2 wilayah tanpa akun Pengurus Cabang; tersedia:", __free); process.exit(1); }
+const [R1, R2] = __free;
+const __tempKlub = [];
+for (const r of [R1, R2]) if (!__withKlub.has(r)) { const { data: tk } = await admin.from("klub").insert({ name: `Klub Sementara Uji ${r}`, region: r, registered: true }).select("id").single(); if (tk) __tempKlub.push(tk.id); }
+let __cleaned = false;
+process.on("beforeExit", async () => { if (__cleaned || !__tempKlub.length) return; __cleaned = true; for (const id of __tempKlub) await admin.from("klub").delete().eq("id", id); });
 if ((await sa.rpc("klub_account_list")).error) { console.error("Migrasi 2300 belum dijalankan."); process.exit(1); }
 
 const stamp = Date.now().toString(36), DOMAIN = process.env.TEST_DOMAIN || "fonijakarta.web.id", PW = `Uji-${stamp}-Aa1`;
@@ -22,10 +35,10 @@ const emails = { admin: `uji-ak-admin-${stamp}@${DOMAIN}`, cabang: `uji-ak-cab-$
 const ids = [], sessions = {};
 let klub = null, subId = null;
 try {
-  const { data: k } = await admin.from("klub").insert({ name: `Klub Uji Akun ${stamp}`, region: "Jakarta Pusat", registered: true }).select("id, name").single(); klub = k;
+  const { data: k } = await admin.from("klub").insert({ name: `Klub Uji Akun ${stamp}`, region: R1, registered: true }).select("id, name").single(); klub = k;
   for (const [peran, email] of Object.entries({ admin: emails.admin, cabang: emails.cabang })) {
     const { data, error } = await admin.auth.admin.createUser({ email, password: PW, email_confirm: true }); if (error) throw error; ids.push(data.user.id);
-    const { error: e } = await sa.rpc("assign_admin_role", { p_email: email, p_role: peran, p_region: peran === "cabang" ? "Jakarta Pusat" : null, p_klub_id: null }); if (e) throw e;
+    const { error: e } = await sa.rpc("assign_admin_role", { p_email: email, p_role: peran, p_region: peran === "cabang" ? R1 : null, p_klub_id: null }); if (e) throw e;
     const c = mk(); const { data: l, error: le } = await c.auth.signInWithPassword({ email, password: PW }); if (le) throw le; sessions[peran] = { c, cookie: cookieFor(l.session), userId: l.user.id };
   }
   // daftar klub: status akun
@@ -36,7 +49,7 @@ try {
   const nfAdmin = await get(sessions.admin.cookie, "/admin/klub?account=0");
   ok("admin", "filter Belum punya akun berfungsi", nfAdmin.status === 200 && nfAdmin.html.includes(klub.name));
   // cabang mengajukan
-  const ins = await sessions.cabang.c.from("submissions").insert({ type: "club_account", title: `Akun klub ${klub.name}`, description: "Mohon dibuatkan akun Pengurus Klub untuk klub ini di wilayah Jakarta Pusat.", data: { klub_id: klub.id, email: emails.klubUser, contact_name: "Ketua Uji", contact_phone: "0811" }, folder: crypto.randomUUID(), submitted_by: sessions.cabang.userId, submitter_role: "cabang", klub_id: null, region: "Jakarta Pusat", target_level: "provinsi" }).select("id").single();
+  const ins = await sessions.cabang.c.from("submissions").insert({ type: "club_account", title: `Akun klub ${klub.name}`, description: `Mohon dibuatkan akun Pengurus Klub untuk klub ini di wilayah ${R1}.`, data: { klub_id: klub.id, email: emails.klubUser, contact_name: "Ketua Uji", contact_phone: "0811" }, folder: crypto.randomUUID(), submitted_by: sessions.cabang.userId, submitter_role: "cabang", klub_id: null, region: R1, target_level: "provinsi" }).select("id").single();
   ok("cabang", "ajukan permohonan akun klub", !ins.error, ins.error?.message); subId = ins.data?.id;
   if (subId) {
     const det = await get(sessions.admin.cookie, `/admin/pengajuan/${subId}`);

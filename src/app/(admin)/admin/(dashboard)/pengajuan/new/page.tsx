@@ -28,12 +28,20 @@ export default async function NewSubmissionPage({ searchParams }: { searchParams
     klubs = ((list ?? []) as { id: string; name: string }[]).filter((k) => !has.has(k.id));
   }
   const defaultType = allowedTypes.includes(type as SubmissionType) ? (type as SubmissionType) : undefined;
+  let region = session.region ?? "DKI Jakarta";
+  if (session.role === "klub" && session.klubId) {
+    const supabase = await createServerSupabase();
+    const { data: k } = await supabase.from("klub").select("region").eq("id", session.klubId).maybeSingle();
+    region = k?.region ?? region;
+  }
+  const submitter = session.role === "klub" ? `Pengurus Klub ${session.klubName ?? ""}`.trim() : `Pengurus Cabang FONI ${session.region ?? ""}`.trim();
+  const templateContext = { submitter, region };
   const defaultExtra: Record<string, string> = defaultType === "club_account" && klub && klubs.some((k) => k.id === klub) ? { klub_id: klub } : {};
 
   return (
     <>
       <PageHeader title="Buat pengajuan" description="Lengkapi data, lampirkan dokumen pendukung, lalu kirim. Anda akan mendapat notifikasi saat ditinjau." />
-      <SubmissionForm action={createSubmission} folder={folder} targetLabel={targetLabel} allowedTypes={allowedTypes} klubs={klubs} defaultType={defaultType} defaultExtra={defaultExtra} />
+      <SubmissionForm action={createSubmission} folder={folder} targetLabel={targetLabel} allowedTypes={allowedTypes} klubs={klubs} defaultType={defaultType} defaultExtra={defaultExtra} templateContext={templateContext} />
     </>
   );
 }

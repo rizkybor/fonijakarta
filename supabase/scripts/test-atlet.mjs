@@ -17,18 +17,38 @@ const get = async (cookie, path) => { const r = await fetch(BASE + path, { heade
 const sa = mk();
 const { data: saLogin, error: saErr } = await sa.auth.signInWithPassword({ email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
 if (saErr) { console.error("login superadmin gagal:", saErr.message); process.exit(1); }
+// Pilih dua wilayah yang BELUM punya akun Pengurus Cabang (satu wilayah satu akun sejak migrasi 2500).
+// Bila wilayah terpilih belum punya klub, buat klub sementara (dihapus otomatis saat skrip selesai).
+const __REG = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"];
+const { data: __k } = await sa.from("klub").select("id, region"); const { data: __a } = await sa.rpc("list_admin_accounts");
+const __taken = new Set((__a ?? []).filter((a) => a.role === "cabang").map((a) => a.region));
+const __withKlub = new Set((__k ?? []).map((k) => k.region));
+const __free = [...__REG.filter((r) => !__taken.has(r) && __withKlub.has(r)), ...__REG.filter((r) => !__taken.has(r) && !__withKlub.has(r))];
+if (__free.length < 2) { console.error("Uji butuh 2 wilayah tanpa akun Pengurus Cabang; tersedia:", __free); process.exit(1); }
+const [R1, R2] = __free;
+const __tempKlub = [];
+for (const r of [R1, R2]) if (!__withKlub.has(r)) { const { data: tk } = await admin.from("klub").insert({ name: `Klub Sementara Uji ${r}`, region: r, registered: true }).select("id").single(); if (tk) __tempKlub.push(tk.id); }
+let __cleaned = false;
+process.on("beforeExit", async () => { if (__cleaned || !__tempKlub.length) return; __cleaned = true; for (const id of __tempKlub) await admin.from("klub").delete().eq("id", id); });
 const probe = await sa.from("athlete_recap").select("id").limit(1);
 if (probe.error) { console.error("Migrasi 1900 belum dijalankan:", probe.error.message); process.exit(1); }
 
 const { data: klubs } = await sa.from("klub").select("id, name, region");
-const klubPusat = klubs.find((k) => k.region === "Jakarta Pusat"), klubSelatan = klubs.find((k) => k.region === "Jakarta Selatan");
-const { data: atlPusat } = await sa.from("athletes").select("id, name").eq("klub_id", klubPusat.id).limit(1).single();
-const { data: atlSelatan } = await sa.from("athletes").select("id, name").eq("klub_id", klubSelatan.id).limit(1).single();
+const klubPusat = klubs.find((k) => k.region === R1), klubSelatan = klubs.find((k) => k.region === R2);
 const stamp = Date.now().toString(36), DOMAIN = process.env.TEST_DOMAIN || "fonijakarta.web.id", PW = `Uji-${stamp}-Aa1`;
+const __tempAthletes = [];
+async function ensureAthlete(klub, label) {
+  const { data } = await sa.from("athletes").select("id, name").eq("klub_id", klub.id).limit(1).maybeSingle();
+  if (data) return data;
+  const { data: created } = await admin.from("athletes").insert({ klub_id: klub.id, name: `Atlet Sementara ${label} ${stamp}`, gender: "L", class: "M21" }).select("id, name").single();
+  __tempAthletes.push(created.id); return created;
+}
+const atlPusat = await ensureAthlete(klubPusat, "A"), atlSelatan = await ensureAthlete(klubSelatan, "B");
+process.on("beforeExit", async () => { for (const id of __tempAthletes.splice(0)) await admin.from("athletes").delete().eq("id", id); });
 const accounts = {
   superadmin: { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD },
   admin: { email: `uji-atl-admin-${stamp}@${DOMAIN}`, role: "admin" },
-  cabang: { email: `uji-atl-cab-${stamp}@${DOMAIN}`, role: "cabang", region: "Jakarta Pusat" },
+  cabang: { email: `uji-atl-cab-${stamp}@${DOMAIN}`, role: "cabang", region: R1 },
   klub: { email: `uji-atl-klub-${stamp}@${DOMAIN}`, role: "klub", klub_id: klubPusat.id },
 };
 const ids = [], sessions = {};
@@ -50,7 +70,7 @@ try {
     const list = await get(sessions[peran].cookie, "/admin/atlet");
     ok(peran, "buka /admin/atlet", list.status === 200 && !list.redirected && list.html.includes("Rekap atlet") && list.html.includes("Total atlet"));
     const seesPusat = list.html.includes(atlPusat.name), seesSelatan = list.html.includes(atlSelatan.name);
-    if (peran === "cabang") ok(peran, "daftar hanya wilayah Jakarta Pusat", seesPusat && !seesSelatan);
+    if (peran === "cabang") ok(peran, `daftar hanya wilayah ${R1}`, seesPusat && !seesSelatan);
     if (peran === "klub") ok(peran, "daftar hanya klub sendiri", seesPusat && !seesSelatan && !list.html.includes('name="klub"'));
     if (peran === "admin" || peran === "superadmin") ok(peran, "daftar semua wilayah", seesPusat && seesSelatan);
     const det = await get(sessions[peran].cookie, `/admin/atlet/${atlPusat.id}`);
@@ -69,7 +89,7 @@ try {
   const s1 = await get(sessions.superadmin.cookie, `/admin/atlet?sort=age&dir=asc`); ok("superadmin", "sort usia", s1.status === 200 && !s1.html.includes("Gagal memuat"));
   const { data: sys } = await sa.from("point_systems").select("id").eq("is_active", true).limit(1).maybeSingle();
   if (sys) { const s2 = await get(sessions.superadmin.cookie, `/admin/atlet?sort=points:${sys.id}&dir=desc`); ok("superadmin", "sort poin per sistem", s2.status === 200 && !s2.html.includes("Gagal memuat")); }
-  const s3 = await get(sessions.superadmin.cookie, `/admin/atlet?region=Jakarta%20Selatan&gender=L&status=active`); ok("superadmin", "filter wilayah+gender+status", s3.status === 200 && !s3.html.includes(atlPusat.name));
+  const s3 = await get(sessions.superadmin.cookie, `/admin/atlet?region=${encodeURIComponent(R2)}&gender=L&status=active`); ok("superadmin", "filter wilayah+gender+status", s3.status === 200 && !s3.html.includes(atlPusat.name));
   // ID Card PDF (butuh migrasi 2000: member_no)
   const hasMember = !(await sa.from("athletes").select("member_no").limit(1)).error;
   if (hasMember) {
@@ -79,7 +99,7 @@ try {
       ok(peran, "unduh FIDI atlet (PDF kecil)", c.status === 200 && c.isPdf && c.size < 250_000, `${c.status} ${c.type} ${c.size}B`);
     }
     const other = await pdf(sessions.cabang.cookie, `/admin/atlet/${atlSelatan.id}/kartu`); ok("cabang", "FIDI atlet wilayah lain ditolak", other.status === 404);
-    const { data: sdmRow } = await sa.from("sdm_tersertifikasi").select("id, region").eq("region", "Jakarta Pusat").limit(1).maybeSingle();
+    const { data: sdmRow } = await sa.from("sdm_tersertifikasi").select("id, region").eq("region", R1).limit(1).maybeSingle();
     if (sdmRow) { const sc = await pdf(sessions.cabang.cookie, `/admin/sdm/${sdmRow.id}/kartu`); ok("cabang", "unduh FIDI SDM", sc.status === 200 && sc.isPdf && sc.size < 250_000, `${sc.status} ${sc.size}B`); }
     // batch: ZIP & PDF gabungan
     const isZip = (b) => b.subarray(0, 2).toString() === "PK";
@@ -87,15 +107,15 @@ try {
     const { data: two } = await sa.from("athletes").select("id").eq("klub_id", klubPusat.id).limit(2);
     const z = await fetchBin(sessions.cabang.cookie, `/admin/atlet/kartu?ids=${two.map((x) => x.id).join(",")}&mode=zip`);
     const entries = z.status === 200 && isZip(z.buf) ? Object.keys(unzipSync(new Uint8Array(z.buf))) : [];
-    ok("cabang", "unduh ZIP beberapa atlet (nama file otomatis)", entries.length === 2 && entries.every((n) => /^Jakarta Pusat\/[^/]+\/FIDI-A-P-\d{5} - .+\.pdf$/.test(n)) && /FIDI-Atlet-.*\.zip/.test(z.disp), `${z.status} ${entries[0] ?? z.disp}`);
+    ok("cabang", "unduh ZIP beberapa atlet (nama file otomatis)", entries.length === 2 && entries.every((n) => new RegExp(`^${R1}/[^/]+/FIDI-A-[PUBSTK]-\\d{5} - .+\\.pdf$`).test(n)) && /FIDI-Atlet-.*\.zip/.test(z.disp), `${z.status} ${entries[0] ?? z.disp}`);
     const m = await fetchBin(sessions.klub.cookie, `/admin/atlet/kartu?klub=${klubPusat.id}&mode=pdf`);
     const pages = m.status === 200 ? (await PDFDocument.load(new Uint8Array(m.buf))).getPageCount() : 0;
     ok("klub", "unduh 1 PDF gabungan semua atlet klub (2 halaman per atlet)", m.status === 200 && pages >= 4 && pages % 2 === 0, `${m.status} ${pages} halaman, ${m.buf.length}B`);
     const zo = await fetchBin(sessions.klub.cookie, `/admin/atlet/kartu?klub=${klubSelatan.id}&mode=zip`); ok("klub", "batch klub lain ditolak", zo.status === 404);
-    const zs = await fetchBin(sessions.cabang.cookie, `/admin/sdm/kartu?region=Jakarta%20Pusat&mode=zip`); ok("cabang", "unduh ZIP semua SDM wilayah", zs.status === 200 && isZip(zs.buf), `${zs.status}`);
-    const zs2 = await fetchBin(sessions.cabang.cookie, `/admin/sdm/kartu?region=Jakarta%20Selatan&mode=zip`); ok("cabang", "batch SDM wilayah lain ditolak", zs2.status === 404);
+    const zs = await fetchBin(sessions.cabang.cookie, `/admin/sdm/kartu?region=${encodeURIComponent(R1)}&mode=zip`); ok("cabang", "unduh ZIP semua SDM wilayah", zs.status === 200 && isZip(zs.buf), `${zs.status}`);
+    const zs2 = await fetchBin(sessions.cabang.cookie, `/admin/sdm/kartu?region=${encodeURIComponent(R2)}&mode=zip`); ok("cabang", "batch SDM wilayah lain ditolak", zs2.status === 404);
     const { data: mn } = await sa.from("athletes").select("member_no").eq("id", atlPusat.id).single();
-    ok("sistem", "nomor FIDI per wilayah (FIDI-A-P-xxxxx)", /^FIDI-A-P-\d{5}$/.test(mn.member_no ?? ""), mn.member_no);
+    ok("sistem", "nomor FIDI per wilayah (FIDI-A-<wilayah>-xxxxx)", /^FIDI-A-[PUBSTK]-\d{5}$/.test(mn.member_no ?? ""), mn.member_no);
     const v = await fetch(`${BASE}/verifikasi/${mn.member_no}`); const vh = await v.text(); ok("publik", "halaman verifikasi kartu", v.status === 200 && vh.includes(atlPusat.name) && vh.includes("FIDI terdaftar"));
     const v2 = await fetch(`${BASE}/verifikasi/FIDI-A-P-99999`); ok("publik", "verifikasi nomor tidak ada", (await v2.text()).includes("tidak ditemukan"));
   } else ok("sistem", "ID Card dilewati (migrasi 2000 belum ada)", true);

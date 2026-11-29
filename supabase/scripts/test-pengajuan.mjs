@@ -18,14 +18,18 @@ const { error: tableErr } = await sa.from("submissions").select("id", { head: tr
 if (tableErr) { console.log("Migrasi 1200 belum dijalankan di produksi (tabel submissions tidak ada). Jalankan migrasi lalu ulangi."); process.exit(2); }
 
 const { data: klubs } = await sa.from("klub").select("id, name, region");
-const klubPusat = klubs.find((k) => k.region === "Jakarta Pusat");
+const { data: __accs } = await sa.rpc("list_admin_accounts");
+const __taken = new Set((__accs ?? []).filter((a) => a.role === "cabang").map((a) => a.region));
+const R1 = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"].find((r) => !__taken.has(r) && klubs.some((k) => k.region === r));
+if (!R1) { console.error("Uji butuh wilayah berklub tanpa akun Pengurus Cabang."); process.exit(1); }
+const klubPusat = klubs.find((k) => k.region === R1);
 const stamp = Date.now().toString(36), DOMAIN = process.env.TEST_DOMAIN || "fonijakarta.web.id", PW = `Uji-${stamp}-Aa1`;
 const acc = { klub: `uji-klub-${stamp}@${DOMAIN}`, cabang: `uji-cab-${stamp}@${DOMAIN}`, admin: `uji-adm-${stamp}@${DOMAIN}` };
 const ids = {}; let subId = null, folder = null;
 try {
   for (const [role, email] of Object.entries(acc)) {
     const { data } = await admin.auth.admin.createUser({ email, password: PW, email_confirm: true }); ids[role] = data.user.id;
-    await sa.rpc("assign_admin_role", { p_email: email, p_role: role, p_region: role === "cabang" ? "Jakarta Pusat" : null, p_klub_id: role === "klub" ? klubPusat.id : null });
+    await sa.rpc("assign_admin_role", { p_email: email, p_role: role, p_region: role === "cabang" ? R1 : null, p_klub_id: role === "klub" ? klubPusat.id : null });
   }
   const login = async (role) => { const c = mk(); const { data } = await c.auth.signInWithPassword({ email: acc[role], password: PW }); return { c, cookie: cookieFor(data.session), uid: data.user.id }; };
   const K = await login("klub"), C = await login("cabang"), ADM = await login("admin");
@@ -42,12 +46,13 @@ try {
   ok("unggah .exe ditolak", Boolean(up3));
   const { data: listed } = await K.c.storage.from("dokumen").list(`pengajuan/${folder}`);
   ok("hanya 1 objek tersimpan di folder", (listed ?? []).length === 1, String((listed ?? []).length));
+  if (!listed?.length) throw new Error("Unggahan tidak tersimpan di storage; periksa policy bucket dokumen.");
   const filePath = `pengajuan/${folder}/${listed[0].name}`;
 
   // --- klub ajukan ---
   const { data: sub, error: subErr } = await K.c.from("submissions").insert({
     type: "event_proposal", title: `Latihan Bersama ${stamp}`, description: "Uraian pengajuan percobaan yang cukup panjang.", data: { event_kind: "Latihan bersama", starts_on: "2026-12-20", location: "Monas", participants: 40, pic_name: "Uji", pic_phone: "0800" },
-    folder, submitted_by: K.uid, submitter_role: "klub", klub_id: klubPusat.id, region: "Jakarta Pusat", target_level: "cabang",
+    folder, submitted_by: K.uid, submitter_role: "klub", klub_id: klubPusat.id, region: R1, target_level: "cabang",
   }).select("id").single();
   ok("klub kirim pengajuan", !subErr, subErr?.message ?? ""); subId = sub?.id;
   const { error: fErr } = await K.c.from("submission_files").insert({ submission_id: subId, path: filePath, name: "proposal.pdf", size: pdf.length, mime: "application/pdf" });
@@ -96,7 +101,7 @@ try {
 
   // --- cabang ajukan ke provinsi ---
   const f2 = crypto.randomUUID();
-  const { data: sub2, error: s2e } = await C.c.from("submissions").insert({ type: "map_proposal", title: `Peta Baru ${stamp}`, description: "Uraian pengajuan peta percobaan.", data: { area_name: "Uji", map_kind: "Peta baru", mapper_name: "Uji" }, folder: f2, submitted_by: C.uid, submitter_role: "cabang", region: "Jakarta Pusat", target_level: "provinsi" }).select("id").single();
+  const { data: sub2, error: s2e } = await C.c.from("submissions").insert({ type: "map_proposal", title: `Peta Baru ${stamp}`, description: "Uraian pengajuan peta percobaan.", data: { area_name: "Uji", map_kind: "Peta baru", mapper_name: "Uji" }, folder: f2, submitted_by: C.uid, submitter_role: "cabang", region: R1, target_level: "provinsi" }).select("id").single();
   ok("cabang kirim pengajuan ke provinsi", !s2e, s2e?.message ?? "");
   const { data: nA2 } = await ADM.c.from("notifications").select("id").eq("href", `/admin/pengajuan/${sub2?.id}`);
   const { data: nS2 } = await sa.from("notifications").select("id").eq("href", `/admin/pengajuan/${sub2?.id}`);

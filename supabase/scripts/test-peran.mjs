@@ -15,6 +15,19 @@ const get = async (cookie, path) => { const r = await fetch(BASE + path, { heade
 const sa = mk();
 const { data: saLogin, error: saErr } = await sa.auth.signInWithPassword({ email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
 if (saErr) { console.error("login superadmin gagal:", saErr.message); process.exit(1); }
+// Pilih dua wilayah yang BELUM punya akun Pengurus Cabang (satu wilayah satu akun sejak migrasi 2500).
+// Bila wilayah terpilih belum punya klub, buat klub sementara (dihapus otomatis saat skrip selesai).
+const __REG = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"];
+const { data: __k } = await sa.from("klub").select("id, region"); const { data: __a } = await sa.rpc("list_admin_accounts");
+const __taken = new Set((__a ?? []).filter((a) => a.role === "cabang").map((a) => a.region));
+const __withKlub = new Set((__k ?? []).map((k) => k.region));
+const __free = [...__REG.filter((r) => !__taken.has(r) && __withKlub.has(r)), ...__REG.filter((r) => !__taken.has(r) && !__withKlub.has(r))];
+if (__free.length < 2) { console.error("Uji butuh 2 wilayah tanpa akun Pengurus Cabang; tersedia:", __free); process.exit(1); }
+const [R1, R2] = __free;
+const __tempKlub = [];
+for (const r of [R1, R2]) if (!__withKlub.has(r)) { const { data: tk } = await admin.from("klub").insert({ name: `Klub Sementara Uji ${r}`, region: r, registered: true }).select("id").single(); if (tk) __tempKlub.push(tk.id); }
+let __cleaned = false;
+process.on("beforeExit", async () => { if (__cleaned || !__tempKlub.length) return; __cleaned = true; for (const id of __tempKlub) await admin.from("klub").delete().eq("id", id); });
 const set = (role, key, allowed) => sa.rpc("set_permission", { p_role: role, p_key: key, p_allowed: allowed });
 
 const stamp = Date.now().toString(36), DOMAIN = process.env.TEST_DOMAIN || "fonijakarta.web.id", PW = `Uji-${stamp}-Aa1`;
@@ -24,7 +37,7 @@ try {
   for (const [role, email] of Object.entries(emails)) {
     const { data, error } = await admin.auth.admin.createUser({ email, password: PW, email_confirm: true });
     if (error) throw error; ids.push(data.user.id);
-    const { error: e } = await sa.rpc("assign_admin_role", { p_email: email, p_role: role, p_region: role === "cabang" ? "Jakarta Pusat" : null, p_klub_id: null });
+    const { error: e } = await sa.rpc("assign_admin_role", { p_email: email, p_role: role, p_region: role === "cabang" ? R1 : null, p_klub_id: null });
     if (e) throw e;
   }
   const login = async (email) => { const c = mk(); const { data, error } = await c.auth.signInWithPassword({ email, password: PW }); if (error) throw error; return { c, cookie: cookieFor(data.session) }; };
@@ -55,14 +68,14 @@ try {
   const badge = await get(cookieFor(saLogin.session), "/admin/peran"); ok("matriks menandai Diubah", (badge.html.match(/>Diubah</g) || []).length === 2 && badge.html.includes("Kembalikan bawaan"));
 
   // cabut: tetap tidak bisa lintas wilayah meski punya klub.manage
-  const other = await admin.from("klub").select("id").neq("region", "Jakarta Pusat").limit(1).single();
+  const other = await admin.from("klub").select("id").neq("region", R1).limit(1).single();
   const upd = await cab.c.from("klub").update({ name: "x" }).eq("id", other.data.id).select("id");
   ok("RLS: cabang tetap tidak bisa ubah klub wilayah lain", !upd.error && upd.data.length === 0, upd.error?.message);
 
   // cabut hak bawaan cabang -> menu hilang & RLS menolak
   ok("cabut cabang klub.manage", !(await set("cabang", "klub.manage", false)).error);
   ok("cabang ditolak /admin/klub setelah dicabut", (await get(cab.cookie, "/admin/klub")).redirected);
-  const own = await admin.from("klub").select("id, name").eq("region", "Jakarta Pusat").limit(1).single();
+  const own = await admin.from("klub").select("id, name").eq("region", R1).limit(1).single();
   const upd2 = await cab.c.from("klub").update({ name: own.data.name }).eq("id", own.data.id).select("id");
   ok("RLS: cabang tidak bisa ubah klub sendiri setelah dicabut", !upd2.error && upd2.data.length === 0, upd2.error?.message);
 

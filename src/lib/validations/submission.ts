@@ -62,6 +62,35 @@ export const EXTRA_FIELDS: Record<SubmissionType, ExtraField[]> = {
   ],
 };
 
+/** Konteks untuk templat judul/uraian otomatis. */
+export type TemplateContext = { submitter: string; region: string; klubName?: string };
+/**
+ * Autotext judul & uraian per jenis. Bagian dalam kurung siku diisi/diganti pengaju.
+ * Teks tetap bisa diedit; form hanya mengganti bila isian masih sama dengan templat sebelumnya.
+ */
+export const SUBMISSION_TEMPLATES: Record<SubmissionType, { title: (c: TemplateContext) => string; description: (c: TemplateContext) => string }> = {
+  event_proposal: {
+    title: () => "Pengajuan Kegiatan: [nama kegiatan]",
+    description: (c) => `Dengan hormat,\n\n${c.submitter} mengajukan permohonan persetujuan penyelenggaraan kegiatan [nama kegiatan] yang direncanakan pada [tanggal] di [lokasi], dengan tujuan [tujuan kegiatan] dan perkiraan peserta [jumlah] orang.\n\nKami mohon dukungan dan persetujuan Pengurus agar kegiatan ini dapat terlaksana. Rincian lengkap terlampir.\n\nAtas perhatian dan persetujuannya kami ucapkan terima kasih.`,
+  },
+  map_proposal: {
+    title: () => "Pengajuan Peta: [nama area]",
+    description: (c) => `Dengan hormat,\n\n${c.submitter} mengajukan [pembuatan peta baru / pembaruan peta] untuk area [nama area] di wilayah ${c.region}, dengan skala [skala] dan perkiraan luas [luas]. Pemetaan akan dilakukan oleh [nama pemeta] dengan target selesai [bulan/tahun].\n\nPeta ini dibutuhkan untuk [latihan rutin / lomba / pembinaan]. Mohon persetujuan dan arahan lebih lanjut.\n\nTerima kasih.`,
+  },
+  certification: {
+    title: () => "Pengajuan Sertifikasi SDM: [nama]",
+    description: (c) => `Dengan hormat,\n\n${c.submitter} mengajukan [nama] untuk mengikuti sertifikasi sebagai [Mapper / Course Planner / Event Adviser]. Yang bersangkutan aktif di klub [nama klub] dan memiliki pengalaman [ringkasan pengalaman].\n\nMohon pertimbangan dan persetujuan agar yang bersangkutan dapat tercatat sebagai SDM tersertifikasi FONI DKI Jakarta.\n\nTerima kasih.`,
+  },
+  general: {
+    title: () => "Permohonan: [perihal]",
+    description: (c) => `Dengan hormat,\n\n${c.submitter} mengajukan permohonan [perihal] dengan latar belakang [uraian singkat].\n\nHal yang dimohonkan: [rincian permohonan].\n\nAtas perhatian dan persetujuannya kami ucapkan terima kasih.`,
+  },
+  club_account: {
+    title: (c) => `Permohonan Akun Pengurus Klub ${c.klubName ?? "[nama klub]"}`,
+    description: (c) => `Dengan hormat,\n\n${c.submitter} mengajukan pembuatan akun Pengurus Klub untuk ${c.klubName ?? "[nama klub]"} (wilayah ${c.region}) agar klub dapat mengelola data atlet, mengajukan perubahan, dan mengirim laporan secara mandiri melalui SISDAT FONI DKI Jakarta.\n\nData pengurus klub yang ditunjuk sebagai pemegang akun tercantum pada bagian detail. Mohon persetujuan Pengurus Provinsi; akun akan dibuat otomatis setelah disetujui.\n\nTerima kasih.`,
+  },
+};
+
 export const FILE_MAX_BYTES = 1.5 * 1024 * 1024; // 1,5 MB per file
 export const FILE_MAX_COUNT = 8;
 export const FILE_ACCEPT: Record<string, string> = {

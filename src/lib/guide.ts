@@ -245,7 +245,7 @@ export const GUIDE: GuideSection[] = [
   {
     id: "pelacakan", title: "Pelacakan & jejak audit", roles: ALL,
     summary: "Setiap pengajuan (atlet, pengajuan umum, laporan) punya linimasa status: diajukan, ditinjau, disetujui/ditolak, diajukan ulang, lengkap dengan siapa dan kapan (WIB). Setiap data juga mencatat dibuat dan terakhir diubah oleh siapa.",
-    tips: ["Seluruh waktu di CMS ditampilkan dalam Waktu Indonesia Barat (WIB).", "Linimasa ada di halaman detail pengajuan/laporan, kartu pengajuan atlet (bagian Pelacakan), dan detail atlet."],
+    tips: ["Seluruh waktu di SISDAT ditampilkan dalam Waktu Indonesia Barat (WIB).", "Linimasa ada di halaman detail pengajuan/laporan, kartu pengajuan atlet (bagian Pelacakan), dan detail atlet."],
   },
   {
     id: "notifikasi", title: "Notifikasi", roles: ALL, href: "/admin/notifikasi",
@@ -255,6 +255,7 @@ export const GUIDE: GuideSection[] = [
 ];
 
 export const FAQ: { q: string; a: string; roles: Role[] }[] = [
+  { q: "Apa itu SISDAT?", a: "SISDAT (Sistem Data) adalah nama panel pengelolaan FONI DKI Jakarta ini: tempat Pengurus Provinsi, Cabang, dan Klub mengelola konten situs, keanggotaan, pengajuan, laporan, dan kartu anggota FIDI.", roles: ALL },
   { q: "Perubahan tidak muncul di situs publik?", a: "Situs diperbarui seketika setelah disimpan. Jika belum, muat ulang halaman tanpa cache (Ctrl+Shift+R atau Cmd+Shift+R).", roles: ALL },
   { q: "Lupa kata sandi?", a: "Hubungi superadmin untuk mereset sandi dari menu Akun. Belum ada reset mandiri lewat email.", roles: ALL },
   { q: "Unggahan gambar gagal?", a: "Pastikan format JPG, PNG, WebP, atau GIF dan ukuran di bawah 5 MB. Lampiran pengajuan dibatasi 1,5 MB per file.", roles: ALL },
@@ -262,6 +263,6 @@ export const FAQ: { q: string; a: string; roles: Role[] }[] = [
   { q: "QR pada kartu FIDI menampilkan 'nomor tidak ditemukan'?", a: "Kartu dicetak dengan nomor lama (format FDKI) sebelum penomoran FIDI per wilayah berlaku, atau datanya sudah dihapus. Unduh ulang kartunya; nomor anggota yang berlaku tampil di detail atlet atau halaman ubah SDM.", roles: ALL },
   { q: "Ukuran cetak kartu FIDI?", a: "CR80 (54 × 85,6 mm), sama dengan kartu ATM. Cetak skala 100%; halaman 1 depan, halaman 2 belakang. Untuk cetak massal pakai Cetak 1 PDF agar urutannya tetap depan-belakang per orang.", roles: ALL },
   { q: "Foto di kartu FIDI terpotong atau kosong?", a: "Unggah foto persegi dengan wajah di tengah di form atlet atau SDM; kartu otomatis memotong bulat. Tanpa foto, kartu memakai siluet.", roles: ALL },
-  { q: "Jam di CMS berbeda dengan jam komputer saya?", a: "Semua waktu ditampilkan dalam WIB (Asia/Jakarta) agar seragam untuk seluruh pengurus, apa pun zona waktu perangkat.", roles: ALL },
+  { q: "Jam di SISDAT berbeda dengan jam komputer saya?", a: "Semua waktu ditampilkan dalam WIB (Asia/Jakarta) agar seragam untuk seluruh pengurus, apa pun zona waktu perangkat.", roles: ALL },
   { q: "Bagaimana memberi akses ke klub baru?", a: "Pastikan klubnya sudah ada di menu Klub, lalu buat akun berperan Pengurus Klub dan pilih klub tersebut.", roles: ["superadmin"] },
 ];
