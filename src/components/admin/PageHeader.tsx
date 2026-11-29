@@ -10,10 +10,10 @@ export default function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="truncate text-[22px] font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description ? <p className="mt-1 text-[14px] text-slate-500">{description}</p> : null}
+        <h1 className="truncate text-[19px] font-semibold tracking-tight text-slate-900">{title}</h1>
+        {description ? <p className="mt-0.5 text-[13px] text-slate-500">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>

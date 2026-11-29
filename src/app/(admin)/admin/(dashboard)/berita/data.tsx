@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/paging";
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
 import DeleteButton from "@/components/admin/DeleteButton";
+import RowLink from "@/components/admin/RowLink";
 import type { Berita } from "@/lib/validations/berita";
 import { deleteBerita } from "./actions";
 
@@ -36,11 +37,11 @@ const fmt = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "2
 export function renderBeritaRows(rows: Row[], page: number) {
   const offset = (page - 1) * PAGE_SIZE;
   return rows.map((row, i) => (
-    <tr key={row.id} className={trClass}>
+    <RowLink key={row.id} href={`/admin/berita/${row.id}`} className={trClass}>
       <IndexTd n={offset + i + 1} />
       <Td>
         <div className="flex items-center gap-3">
-          <div className="relative h-9 w-14 shrink-0 overflow-hidden rounded bg-slate-100">
+          <div className="relative h-8 w-12 shrink-0 overflow-hidden rounded bg-slate-100">
             {row.image ? <Image src={row.image} alt="" fill unoptimized sizes="56px" className="object-cover" /> : null}
           </div>
           <div className="min-w-0">
@@ -48,7 +49,7 @@ export function renderBeritaRows(rows: Row[], page: number) {
               {row.featured ? <Star className="h-3.5 w-3.5 shrink-0 fill-foni-orange text-foni-orange" aria-label="Sorotan" /> : null}
               <span className="truncate">{row.title}</span>
             </div>
-            <div className="truncate text-[12px] text-slate-400">/berita/{row.slug}</div>
+            <div className="truncate text-[11.5px] leading-4 text-slate-400">/berita/{row.slug}</div>
           </div>
         </div>
       </Td>
@@ -62,6 +63,6 @@ export function renderBeritaRows(rows: Row[], page: number) {
           <DeleteButton label={row.title} action={deleteBerita.bind(null, row.id)} />
         </div>
       </Td>
-    </tr>
+    </RowLink>
   ));
 }

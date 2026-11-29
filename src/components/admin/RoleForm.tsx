@@ -23,7 +23,7 @@ export default function RoleForm({
 
   return (
     <form action={formAction} className="max-w-xl space-y-4">
-      <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <FormField label="Peran" htmlFor="role" error={fe.role} required>
           <select id="role" name="role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value)}>
             {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}

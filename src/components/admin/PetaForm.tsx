@@ -25,7 +25,7 @@ export default function PetaForm({
   return (
     <form action={formAction} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-6">
-        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-5">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
           <FormField required label="Nama peta" htmlFor="name" error={fe.name}>
             <input id="name" name="name" className={inputClass} defaultValue={v("name")} required />
           </FormField>
@@ -74,7 +74,7 @@ export default function PetaForm({
           </FormField>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-5">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
           <h2 className="text-[13px] font-semibold text-slate-900">Kontak pemetaan</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <FormField label="Nama" htmlFor="contact_name" error={fe.contact_name}>
@@ -100,7 +100,7 @@ export default function PetaForm({
       </div>
 
       <div className="space-y-6">
-        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <FormField required label="Gambar peta" error={fe.image}>
             <ImageUpload name="image" folder="maps" defaultValue={v("image")} />
           </FormField>

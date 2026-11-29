@@ -7,6 +7,7 @@ import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/pagin
 import { todayJakarta } from "@/lib/events";
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
 import DeleteButton from "@/components/admin/DeleteButton";
+import RowLink from "@/components/admin/RowLink";
 import { EVENT_STATUSES, type EventRow } from "@/lib/validations/events";
 import { deleteEvent } from "./actions";
 
@@ -38,11 +39,11 @@ export function renderEventRows(rows: Row[], page: number) {
   const offset = (page - 1) * PAGE_SIZE;
   const label = (v: string) => EVENT_STATUSES.find((s) => s.value === v)?.label ?? v;
   return rows.map((row, i) => (
-    <tr key={row.id} className={trClass}>
+    <RowLink key={row.id} href={`/admin/events/${row.id}`} className={trClass}>
       <IndexTd n={offset + i + 1} />
       <Td>
         <div className="font-medium text-slate-900">{row.title}</div>
-        <div className="text-[12px] text-slate-400">{row.category}{row.is_past ? " · sudah lewat" : ""}</div>
+        <div className="text-[11.5px] leading-4 text-slate-400">{row.category}{row.is_past ? " · sudah lewat" : ""}</div>
       </Td>
       <Td className="hidden md:table-cell whitespace-nowrap">{row.date}</Td>
       <Td className="hidden lg:table-cell">{row.location}</Td>
@@ -54,6 +55,6 @@ export function renderEventRows(rows: Row[], page: number) {
           <DeleteButton label={row.title} action={deleteEvent.bind(null, row.id)} />
         </div>
       </Td>
-    </tr>
+    </RowLink>
   ));
 }

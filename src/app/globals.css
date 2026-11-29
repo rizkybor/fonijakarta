@@ -70,3 +70,35 @@ body {
 .tiptap-content blockquote { border-left: 3px solid #faae47; padding-left: 1rem; color: #475569; font-style: italic; margin: 0.75rem 0; }
 .tiptap-content a { color: #080859; text-decoration: underline; }
 .tiptap-content img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 0.75rem 0; }
+
+/* ---------- Area admin: kursor & umpan balik interaksi ---------- */
+.admin-root :is(button, [role="button"], a[href], label[for], select, summary, input[type="checkbox"], input[type="radio"], input[type="file"], input[type="submit"]) {
+  cursor: pointer;
+}
+.admin-root :is(button, input, select, textarea):disabled,
+.admin-root [aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.admin-root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]), textarea) {
+  cursor: text;
+}
+.admin-root button:not(:disabled):active,
+.admin-root a[href]:active {
+  transform: translateY(0.5px);
+}
+.admin-root :is(button, a[href]) {
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-root tr[data-href] {
+  cursor: pointer;
+}
+.admin-root tr[data-href]:active {
+  background-color: rgb(241 245 249); /* slate-100 */
+}
+.admin-root .tiptap-content {
+  cursor: text;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-root button:not(:disabled):active,
+  .admin-root a[href]:active { transform: none; }
+}

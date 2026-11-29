@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/paging";
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
 import DeleteButton from "@/components/admin/DeleteButton";
+import RowLink from "@/components/admin/RowLink";
 import type { PetaRow } from "@/lib/validations/peta";
 import { deletePeta } from "./actions";
 
@@ -33,11 +34,11 @@ export async function fetchPeta(filters: PetaFilters, page: number, scope: strin
 export function renderPetaRows(rows: Row[], page: number) {
   const offset = (page - 1) * PAGE_SIZE;
   return rows.map((row, i) => (
-    <tr key={row.id} className={trClass}>
+    <RowLink key={row.id} href={`/admin/peta/${row.id}`} className={trClass}>
       <IndexTd n={offset + i + 1} />
       <Td>
         <div className="flex items-center gap-3">
-          <div className="relative h-9 w-14 shrink-0 overflow-hidden rounded bg-slate-100">
+          <div className="relative h-8 w-12 shrink-0 overflow-hidden rounded bg-slate-100">
             {row.image ? <Image src={row.image} alt="" fill unoptimized sizes="56px" className="object-cover" /> : null}
           </div>
           <span className="font-medium text-slate-900">{row.name}</span>
@@ -53,6 +54,6 @@ export function renderPetaRows(rows: Row[], page: number) {
           <DeleteButton label={row.name} action={deletePeta.bind(null, row.id)} />
         </div>
       </Td>
-    </tr>
+    </RowLink>
   ));
 }

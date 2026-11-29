@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DeleteButton from "@/components/admin/DeleteButton";
+import RowLink from "@/components/admin/RowLink";
 import SavedNotice from "@/components/admin/SavedNotice";
 import { ButtonLink, EmptyState, IndexTd, Panel, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import { groupPengurus, type PengurusRow } from "@/lib/validations/pengurus";
@@ -76,7 +77,7 @@ function GroupRows({ level, members, start }: { level: string; members: Pick<Pen
         <td colSpan={5} className="px-4 py-1.5 text-[12px] font-medium text-slate-500">{level}</td>
       </tr>
       {members.map((m, i) => (
-        <tr key={m.id} className={trClass}>
+        <RowLink key={m.id} href={`/admin/pengurus/${m.id}`} className={trClass}>
           <IndexTd n={start + i + 1} />
           <Td className="font-medium text-slate-900">{m.name}</Td>
           <Td className="hidden sm:table-cell">{m.position}</Td>
@@ -87,7 +88,7 @@ function GroupRows({ level, members, start }: { level: string; members: Pick<Pen
               <DeleteButton label={m.name} action={deletePengurus.bind(null, m.id)} />
             </div>
           </Td>
-        </tr>
+        </RowLink>
       ))}
     </>
   );

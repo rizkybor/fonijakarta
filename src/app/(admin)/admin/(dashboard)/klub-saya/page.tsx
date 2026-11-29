@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ActionButton from "@/components/admin/ActionButton";
+import RowLink from "@/components/admin/RowLink";
 import RequestCard from "@/components/admin/RequestCard";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
@@ -69,7 +70,7 @@ export default async function KlubSayaPage({
               {athletes.length === 0 ? (
                 <tr><td colSpan={7}><EmptyState title="Belum ada atlet" /></td></tr>
               ) : athletes.map((a, i) => (
-                <tr key={a.id} className={trClass}>
+                <RowLink key={a.id} href={`/admin/klub-saya/atlet/${a.id}`} className={trClass}>
                   <IndexTd n={i + 1} />
                   <Td>
                     <span className="font-medium text-slate-900">{a.name}</span>
@@ -87,7 +88,7 @@ export default async function KlubSayaPage({
                       </ActionButton>
                     </div>
                   </Td>
-                </tr>
+                </RowLink>
               ))}
             </tbody>
           </Table>
