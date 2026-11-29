@@ -5,7 +5,7 @@ import type { Role } from "./roles";
  * Superadmin selalu memiliki semua hak; hak "akun" tidak bisa didelegasikan.
  */
 export type PermissionKey =
-  | "berita.manage" | "events.manage" | "peta.manage"
+  | "berita.manage" | "events.manage" | "peta.manage" | "beranda.manage"
   | "atlet.view" | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "akun_klub.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
   | "pengurus.manage" | "partner.manage" | "pengumuman.manage" | "arsip.manage"
   | "aktivitas.view" | "penyimpanan.view";
@@ -13,6 +13,7 @@ export type PermissionKey =
 export type Permission = { key: PermissionKey; label: string; group: string; description: string; href: string };
 
 export const PERMISSIONS: Permission[] = [
+  { group: "Konten", key: "beranda.manage", label: "Tampilan beranda", href: "/admin/beranda", description: "Mengatur bagian utama beranda: video YouTube, video unggahan, atau 1–5 gambar slide otomatis." },
   { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
   { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event beserta dokumen kegiatannya." },
   { group: "Konten", key: "peta.manage", label: "Galeri peta", href: "/admin/peta", description: "Mengelola peta orienteering. Pengurus Cabang terbatas pada wilayahnya." },
@@ -45,7 +46,7 @@ export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KE
 
 /** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
 export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
-  admin: ["berita.manage", "events.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
+  admin: ["beranda.manage", "berita.manage", "events.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
   cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
   klub: ["atlet.view", "delegasi.view"],
 };

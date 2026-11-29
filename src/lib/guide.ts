@@ -43,6 +43,12 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
+    id: "beranda", title: "Tampilan beranda", roles: PROV, perms: ["beranda.manage"], href: "/admin/beranda",
+    summary: "Mengatur bagian utama (hero) beranda situs: satu video YouTube, satu video unggahan (MP4/WebM maks 80 MB), atau 1–5 gambar yang berganti otomatis tiap 6 detik.",
+    steps: ["Pilih jenis tampilan, lalu isi tautan YouTube, unggah video, atau tambah gambar (urutan daftar = urutan slide).", "Klik Simpan tampilan beranda; perubahan langsung tampil di situs."],
+    tips: ["Video YouTube paling ringan; video unggahan memakai penyimpanan Supabase.", "Gambar disarankan lanskap 21:9, misalnya 2100×900 px, maks 5 MB per berkas."],
+  },
+  {
     id: "berita", title: "Berita", roles: PROV, perms: ["berita.manage"], href: "/admin/berita",
     summary: "Artikel di halaman Berita situs. Mendukung draf, sorotan utama, dan editor teks kaya.",
     steps: [
