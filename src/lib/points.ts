@@ -41,3 +41,20 @@ export function readPointsFromForm(formData: FormData, systems: PointSystem[]): 
   }
   return { points };
 }
+
+/** Kolom select atlet beserta poin. */
+export const ATHLETE_WITH_POINTS = "*, athlete_points(system_id, points)";
+
+/**
+ * Jalankan query utama; bila gagal (mis. relasi athlete_points belum ada karena
+ * migrasi belum dijalankan), pakai query cadangan tanpa relasi.
+ */
+export async function withPointsFallback<T>(
+  primary: () => PromiseLike<{ data: T | null; error: { message: string } | null }>,
+  fallback: () => PromiseLike<{ data: T | null; error: { message: string } | null }>,
+): Promise<T | null> {
+  const first = await primary();
+  if (!first.error) return first.data;
+  const second = await fallback();
+  return second.data;
+}

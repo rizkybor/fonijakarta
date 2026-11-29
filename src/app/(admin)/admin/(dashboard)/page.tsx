@@ -1,23 +1,19 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Newspaper, CalendarDays, Map, Users, BadgeCheck, ClipboardCheck, ArrowRight } from "lucide-react";
+import {
+  Newspaper, CalendarDays, Map, Users, BadgeCheck, ClipboardCheck, ArrowRight, Plus, Trophy, KeyRound, Network, UserRound,
+} from "lucide-react";
 import { requireAdmin, regionScope } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
-import { Notice } from "@/components/admin/ui";
-import type { Role } from "@/lib/auth/roles";
+import { Badge, ButtonLink, EmptyState, Notice, Panel, PanelHeader } from "@/components/admin/ui";
+import { todayJakarta } from "@/lib/events";
+import { CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-const CARDS = [
-  { table: "berita", label: "Berita", href: "/admin/berita", icon: Newspaper, roles: ["superadmin", "admin"], regionCol: null },
-  { table: "events", label: "Events", href: "/admin/events", icon: CalendarDays, roles: ["superadmin", "admin"], regionCol: null },
-  { table: "galeripeta", label: "Peta", href: "/admin/peta", icon: Map, roles: ["superadmin", "admin", "cabang"], regionCol: "region" },
-  { table: "klub", label: "Klub", href: "/admin/klub", icon: Users, roles: ["superadmin", "admin", "cabang"], regionCol: "region" },
-  { table: "sdm_tersertifikasi", label: "SDM tersertifikasi", href: "/admin/sdm", icon: BadgeCheck, roles: ["superadmin", "admin", "cabang"], regionCol: "region" },
-  { table: "change_requests", label: "Pengajuan menunggu", href: "/admin/persetujuan", icon: ClipboardCheck, roles: ["superadmin", "admin", "cabang"], regionCol: null, pending: true },
-] as const;
+type Stat = { label: string; href: string; icon: typeof Newspaper; value: number; hint?: string };
 
 export default async function AdminDashboardPage({
   searchParams,
@@ -28,35 +24,129 @@ export default async function AdminDashboardPage({
   if (session.role === "klub") redirect("/admin/klub-saya");
   const { forbidden } = await searchParams;
   const scope = regionScope(session);
+  const isProv = session.role === "superadmin" || session.role === "admin";
   const supabase = await createServerSupabase();
+  const today = todayJakarta();
 
-  const cards = CARDS.filter((c) => (c.roles as readonly Role[]).includes(session.role));
-  const counts = await Promise.all(
-    cards.map(async (c) => {
-      let q = supabase.from(c.table).select("id", { count: "exact", head: true });
-      if ("pending" in c && c.pending) q = q.eq("status", "pending");
-      if (scope && c.regionCol) q = q.eq(c.regionCol, scope);
-      const { count } = await q;
-      return count ?? 0;
-    }),
+  type CountQuery = ReturnType<ReturnType<typeof supabase.from>["select"]>;
+  const count = async (table: string, mod?: (q: CountQuery) => CountQuery) => {
+    let q = supabase.from(table).select("id", { count: "exact", head: true }) as CountQuery;
+    if (mod) q = mod(q);
+    const { count: c } = await q;
+    return c ?? 0;
+  };
+
+  // ---- statistik sesuai peran ----
+  const statPromises: Promise<Stat>[] = [];
+  if (isProv) {
+    statPromises.push(
+      count("berita", (q) => q.eq("is_published", true)).then((v) => ({ label: "Berita terbit", href: "/admin/berita?status=published", icon: Newspaper, value: v })),
+      count("berita", (q) => q.eq("is_published", false)).then((v) => ({ label: "Draf berita", href: "/admin/berita?status=draft", icon: Newspaper, value: v })),
+      count("events", (q) => q.gte("starts_at", today)).then((v) => ({ label: "Event akan datang", href: "/admin/events?time=upcoming", icon: CalendarDays, value: v })),
+    );
+  }
+  statPromises.push(
+    count("klub", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "Klub", href: "/admin/klub", icon: Users, value: v })),
+    (async () => {
+      let q = supabase.from("athletes").select("id, klub!inner(region)", { count: "exact", head: true });
+      if (scope) q = q.eq("klub.region", scope);
+      const { count: c } = await q;
+      return { label: "Atlet", href: "/admin/klub", icon: UserRound, value: c ?? 0 } as Stat;
+    })(),
+    count("sdm_tersertifikasi", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "SDM tersertifikasi", href: "/admin/sdm", icon: BadgeCheck, value: v })),
+    count("galeripeta", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "Peta", href: "/admin/peta", icon: Map, value: v })),
   );
+
+  const [stats, { data: pendingData }] = await Promise.all([
+    Promise.all(statPromises),
+    supabase.from("change_requests").select("*, klub(name, region)").eq("status", "pending").order("created_at").limit(5),
+  ]);
+  const pending = (pendingData ?? []) as ChangeRequestRow[];
+
+  // ---- aksi cepat sesuai peran ----
+  const quick = isProv
+    ? [
+        { href: "/admin/berita/new", label: "Tulis berita", icon: Newspaper },
+        { href: "/admin/events/new", label: "Tambah event", icon: CalendarDays },
+        { href: "/admin/klub/new", label: "Tambah klub", icon: Users },
+        { href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy },
+        ...(session.role === "superadmin" ? [{ href: "/admin/akun", label: "Kelola akun", icon: KeyRound }, { href: "/admin/pengurus", label: "Pengurus", icon: Network }] : []),
+      ]
+    : [
+        { href: "/admin/klub/new", label: "Tambah klub", icon: Users },
+        { href: "/admin/sdm/new", label: "Tambah SDM", icon: BadgeCheck },
+        { href: "/admin/peta/new", label: "Tambah peta", icon: Map },
+      ];
 
   return (
     <>
-      <PageHeader title="Dashboard" description={scope ? `Ringkasan konten wilayah ${scope}.` : "Ringkasan konten situs FONI Pengprov DKI Jakarta."} />
+      <PageHeader
+        title="Dashboard"
+        description={scope ? `Ringkasan wilayah ${scope}. Anda mengelola klub, atlet, SDM, dan peta di wilayah ini.` : "Ringkasan konten situs FONI Pengprov DKI Jakarta."}
+      />
       {forbidden ? <div className="mb-4"><Notice tone="warning">Halaman itu tidak tersedia untuk peran akun Anda.</Notice></div> : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {cards.map((c, i) => (
-          <Link key={c.href} href={c.href} className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-px hover:border-foni-navy/30 hover:shadow-md hover:shadow-foni-navy/5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-foni-navy text-foni-orange"><c.icon className="h-5 w-5" /></span>
+      {/* Perlu tindakan */}
+      {pending.length > 0 ? (
+        <div className="mb-4">
+          <Notice tone="warning">
+            <span className="font-semibold">{session.pendingCount} pengajuan</span> dari akun klub menunggu persetujuan Anda.{" "}
+            <Link href="/admin/persetujuan" className="font-semibold underline underline-offset-2">Tinjau sekarang</Link>
+          </Notice>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+        {stats.map((s) => (
+          <Link key={s.label} href={s.href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-all hover:-translate-y-px hover:border-foni-navy/30 hover:shadow-md hover:shadow-foni-navy/5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-foni-navy text-foni-orange"><s.icon className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] text-slate-500">{c.label}</span>
-              <span className="font-display block text-[22px] tabular-nums leading-tight text-foni-navy">{counts[i]}</span>
+              <span className="block truncate text-[12.5px] text-slate-500">{s.label}</span>
+              <span className="font-display block text-[20px] tabular-nums leading-tight text-foni-navy">{s.value}</span>
             </span>
-            <ArrowRight className="h-4 w-4 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-foni-orange" />
+            <ArrowRight className="hidden h-4 w-4 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-foni-orange sm:block" />
           </Link>
         ))}
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <Panel className="xl:col-span-2">
+          <PanelHeader
+            title="Pengajuan menunggu"
+            description={scope ? `Dari klub di ${scope}.` : "Dari seluruh akun klub."}
+            actions={pending.length ? <ButtonLink href="/admin/persetujuan" variant="secondary" size="sm">Lihat semua</ButtonLink> : undefined}
+          />
+          {pending.length === 0 ? (
+            <EmptyState icon={<ClipboardCheck />} title="Tidak ada pengajuan menunggu" description="Pengajuan dari akun klub akan muncul di sini." />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {pending.map((cr) => (
+                <li key={cr.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="min-w-0">
+                    <div className="truncate text-[13.5px] font-medium text-slate-900">{CR_TYPES[cr.type] ?? cr.type}{cr.payload?.name ? ` · ${String(cr.payload.name)}` : ""}</div>
+                    <div className="truncate text-[12px] text-slate-400">{cr.klub?.name}{cr.klub?.region ? ` · ${cr.klub.region}` : ""}</div>
+                  </div>
+                  <Badge tone="warning">Menunggu</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel>
+          <PanelHeader title="Aksi cepat" />
+          <ul className="p-2">
+            {quick.map((q) => (
+              <li key={q.href}>
+                <Link href={q.href} className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] text-slate-700 transition-colors hover:bg-foni-navy/[0.05] hover:text-foni-navy">
+                  <q.icon className="h-4 w-4 text-slate-400" />
+                  <span className="flex-1">{q.label}</span>
+                  <Plus className="h-3.5 w-3.5 text-slate-300" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       </div>
     </>
   );

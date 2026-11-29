@@ -9,7 +9,7 @@ import RowLink from "@/components/admin/RowLink";
 import RequestCard from "@/components/admin/RequestCard";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
-import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
+import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
 import type { ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { cancelRequest, submitAthleteDelete } from "./actions";
 
@@ -25,9 +25,12 @@ export default async function KlubSayaPage({
   const klubId = session.klubId!;
 
   const supabase = await createServerSupabase();
-  const [{ data: klubData }, { data: athletesData }, { data: requestsData }, systems] = await Promise.all([
+  const [{ data: klubData }, athletesData, { data: requestsData }, systems] = await Promise.all([
     supabase.from("klub").select("*").eq("id", klubId).maybeSingle(),
-    supabase.from("athletes").select("*, athlete_points(system_id, points)").eq("klub_id", klubId).order("name"),
+    withPointsFallback(
+      () => supabase.from("athletes").select(ATHLETE_WITH_POINTS).eq("klub_id", klubId).order("name"),
+      () => supabase.from("athletes").select("*").eq("klub_id", klubId).order("name"),
+    ),
     supabase.from("change_requests").select("*").eq("klub_id", klubId).order("created_at", { ascending: false }).limit(30),
     fetchActivePointSystems(supabase),
   ]);
