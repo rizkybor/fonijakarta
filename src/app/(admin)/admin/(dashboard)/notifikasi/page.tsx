@@ -25,7 +25,7 @@ export default async function NotifikasiPage() {
         actions={
           <>
             {unread ? <ActionButton action={markAllRead} variant="secondary"><CheckCheck className="h-3.5 w-3.5" /> Tandai semua dibaca</ActionButton> : null}
-            {rows.length > unread ? <ActionButton action={clearRead} confirm="Hapus semua notifikasi yang sudah dibaca?"><Trash2 className="h-3.5 w-3.5" /> Bersihkan yang dibaca</ActionButton> : null}
+            {rows.length > unread ? <ActionButton action={clearRead} title="Bersihkan notifikasi?" confirm="Semua notifikasi yang sudah dibaca dihapus." confirmLabel="Bersihkan"><Trash2 className="h-3.5 w-3.5" /> Bersihkan yang dibaca</ActionButton> : null}
           </>
         }
       />

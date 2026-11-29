@@ -5,17 +5,25 @@ import { useRouter } from "next/navigation";
 import { Check, Loader2, RotateCcw, X } from "lucide-react";
 import { Button, Notice, textareaClass } from "@/components/admin/ui";
 import { reviewSubmission } from "@/app/(admin)/admin/(dashboard)/pengajuan/actions";
+import { useConfirm } from "@/components/admin/ConfirmDialog";
 
 export default function ReviewBox({ id }: { id: string }) {
   const router = useRouter();
+  const ask = useConfirm();
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const decide = (decision: "approved" | "rejected" | "revision") => {
+  const decide = async (decision: "approved" | "rejected" | "revision") => {
     if ((decision === "rejected" || decision === "revision") && !note.trim()) return setError("Catatan wajib diisi untuk penolakan atau permintaan perbaikan.");
-    const msg = decision === "approved" ? "Setujui pengajuan ini?" : decision === "rejected" ? "Tolak pengajuan ini?" : "Kembalikan untuk diperbaiki?";
-    if (!window.confirm(msg)) return;
+    const ok = await ask(
+      decision === "approved"
+        ? { title: "Setujui pengajuan?", description: "Pengaju akan menerima notifikasi persetujuan.", confirmLabel: "Ya, setujui" }
+        : decision === "rejected"
+          ? { title: "Tolak pengajuan?", description: <>Catatan Anda dikirim ke pengaju: <span className="italic">“{note.trim()}”</span></>, confirmLabel: "Ya, tolak", tone: "danger" }
+          : { title: "Minta perbaikan?", description: <>Pengaju diminta memperbaiki dengan catatan: <span className="italic">“{note.trim()}”</span></>, confirmLabel: "Kirim permintaan", tone: "warning" },
+    );
+    if (!ok) return;
     setError(null);
     start(async () => {
       const r = await reviewSubmission(id, decision, note);

@@ -4,9 +4,11 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
 import { buttonClass } from "@/components/admin/ui";
+import { useConfirm } from "@/components/admin/ConfirmDialog";
 
 export default function DeleteButton({ label, action }: { label: string; action: () => Promise<{ error?: string }> }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -17,8 +19,9 @@ export default function DeleteButton({ label, action }: { label: string; action:
         disabled={pending}
         title="Hapus"
         className={buttonClass("danger", "sm")}
-        onClick={() => {
-          if (!window.confirm(`Hapus "${label}"?\nTindakan ini tidak bisa dibatalkan.`)) return;
+        onClick={async () => {
+          const ok = await confirm({ title: "Hapus data?", description: <>Anda akan menghapus <span className="font-semibold text-slate-900">{label}</span>. Tindakan ini tidak bisa dibatalkan.</>, confirmLabel: "Ya, hapus", tone: "danger" });
+          if (!ok) return;
           setError(null);
           start(async () => {
             const res = await action();

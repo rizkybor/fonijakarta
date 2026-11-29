@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { KeyRound, Loader2 } from "lucide-react";
 import { buttonClass } from "@/components/admin/ui";
 import CopyField from "@/components/admin/CopyField";
+import { useConfirm } from "@/components/admin/ConfirmDialog";
 
 export default function ResetPasswordButton({
   email,
@@ -12,6 +13,7 @@ export default function ResetPasswordButton({
   email: string;
   action: (newPassword?: string) => Promise<{ error?: string; password?: string }>;
 }) {
+  const ask = useConfirm();
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ error?: string; password?: string } | null>(null);
 
@@ -21,11 +23,11 @@ export default function ResetPasswordButton({
         type="button"
         disabled={pending}
         className={buttonClass("ghost", "sm")}
-        onClick={() => {
-          const v = window.prompt(`Kata sandi baru untuk ${email}\n(kosongkan untuk dibuat otomatis, minimal 8 karakter)`, "");
+        onClick={async () => {
+          const v = await ask({ title: "Reset kata sandi", description: <>Untuk akun <span className="font-semibold text-slate-900">{email}</span>. Kosongkan untuk dibuat otomatis.</>, input: { label: "Kata sandi baru", placeholder: "Minimal 8 karakter, atau kosongkan" }, confirmLabel: "Reset sandi" });
           if (v === null) return;
           setResult(null);
-          start(async () => setResult(await action(v)));
+          start(async () => setResult(await action(typeof v === "string" ? v : "")));
         }}
       >
         {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />} Reset sandi

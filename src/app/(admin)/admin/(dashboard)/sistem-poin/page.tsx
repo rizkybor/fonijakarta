@@ -67,7 +67,7 @@ export default async function SistemPoinPage({
                   <Td>{r.is_active ? <Badge tone="success">Aktif</Badge> : <Badge>Nonaktif</Badge>}</Td>
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
-                      <ActionButton action={togglePointSystem.bind(null, r.id, !r.is_active)} confirm={r.is_active ? `Nonaktifkan ${r.name}? Kolomnya disembunyikan dari situs dan form; data poin tetap tersimpan.` : `Aktifkan ${r.name}?`}>
+                      <ActionButton action={togglePointSystem.bind(null, r.id, !r.is_active)} title={r.is_active ? `Nonaktifkan ${r.name}?` : `Aktifkan ${r.name}?`} confirm={r.is_active ? "Kolomnya disembunyikan dari situs dan form. Data poin tetap tersimpan." : "Kolom akan tampil kembali di situs dan form atlet."} confirmLabel={r.is_active ? "Nonaktifkan" : "Aktifkan"}>
                         <Power className="h-3.5 w-3.5" /> {r.is_active ? "Nonaktifkan" : "Aktifkan"}
                       </ActionButton>
                       <Link href={`/admin/sistem-poin/${r.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>

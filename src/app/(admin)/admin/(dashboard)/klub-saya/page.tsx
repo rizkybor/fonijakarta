@@ -86,7 +86,7 @@ export default async function KlubSayaPage({
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
                       <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ajukan ubah</Link>
-                      <ActionButton action={submitAthleteDelete.bind(null, a.id)} confirm={`Ajukan penghapusan "${a.name}"?`} variant="danger">
+                      <ActionButton action={submitAthleteDelete.bind(null, a.id)} title="Ajukan penghapusan?" confirm={`Atlet ${a.name} dihapus setelah disetujui pengurus cabang.`} confirmLabel="Ajukan" variant="danger">
                         <Trash2 className="h-3.5 w-3.5" /> Ajukan hapus
                       </ActionButton>
                     </div>
@@ -109,7 +109,7 @@ export default async function KlubSayaPage({
               cr={cr}
               index={i + 1}
               actions={cr.status === "pending" ? (
-                <ActionButton action={cancelRequest.bind(null, cr.id)} confirm="Batalkan pengajuan ini?"><X className="h-3.5 w-3.5" /> Batalkan</ActionButton>
+                <ActionButton action={cancelRequest.bind(null, cr.id)} title="Batalkan pengajuan?" confirm="Pengajuan dihapus dan tidak akan ditinjau." confirmLabel="Ya, batalkan"><X className="h-3.5 w-3.5" /> Batalkan</ActionButton>
               ) : null}
             />
           ))}

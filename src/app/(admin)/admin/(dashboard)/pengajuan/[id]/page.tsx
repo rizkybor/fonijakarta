@@ -44,7 +44,7 @@ export default async function SubmissionDetailPage({
         actions={canEdit ? (
           <>
             <ButtonLink href={`/admin/pengajuan/${s.id}/ubah`} variant="secondary"><Pencil className="h-4 w-4" /> {s.status === "revision" ? "Perbaiki & ajukan ulang" : "Ubah"}</ButtonLink>
-            <ActionButton action={deleteSubmission.bind(null, s.id)} confirm="Batalkan dan hapus pengajuan ini beserta lampirannya?" variant="danger"><Trash2 className="h-3.5 w-3.5" /> Batalkan</ActionButton>
+            <ActionButton action={deleteSubmission.bind(null, s.id)} title="Batalkan pengajuan?" confirm="Pengajuan dan lampirannya dihapus. Tidak bisa dibatalkan." confirmLabel="Ya, batalkan" variant="danger"><Trash2 className="h-3.5 w-3.5" /> Batalkan</ActionButton>
           </>
         ) : undefined}
       />
