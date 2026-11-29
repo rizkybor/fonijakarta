@@ -8,6 +8,9 @@ export const ROLE_LABELS: Record<Role, string> = {
   klub: "Pengurus Klub",
 };
 
+/** Peran yang boleh dibuat dari halaman Akun. Superadmin hanya lewat skrip create-admin.mjs. */
+export const ASSIGNABLE_ROLES = ["admin", "cabang", "klub"] as const;
+
 /** Peran Pengurus Provinsi. */
 export const PROV_ROLES: Role[] = ["superadmin", "admin"];
 /** Peran yang boleh mengelola data wilayah (klub, atlet, SDM, peta). */
