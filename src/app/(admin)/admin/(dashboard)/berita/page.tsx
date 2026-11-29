@@ -5,7 +5,8 @@ import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import FilterBar from "@/components/admin/FilterBar";
 import InfiniteTable from "@/components/admin/InfiniteTable";
-import { ButtonLink, EmptyState, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import { ButtonLink, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import ListEmpty from "@/components/admin/ListEmpty";
 import { BERITA_CATEGORIES } from "@/lib/validations/berita";
 import { fetchBerita, renderBeritaRows, type BeritaFilters } from "./data";
 import { loadMoreBerita } from "./actions";
@@ -57,7 +58,7 @@ export default async function AdminBeritaPage({
               initial={{ rows: renderBeritaRows(first.rows, 1), hasMore: first.hasMore }}
               loadMore={loadMoreBerita.bind(null, filters)}
               colSpan={6}
-              empty={<EmptyState title="Tidak ada berita" description="Ubah filter atau tulis berita baru." />}
+              empty={<ListEmpty filtered={Object.values(filters).some(Boolean)} resetHref="/admin/berita" noun="berita" createHref="/admin/berita/new" createLabel="Tulis berita" />}
             />
           </Table>
         </TableWrap>

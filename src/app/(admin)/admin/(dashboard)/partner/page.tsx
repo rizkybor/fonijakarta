@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, Inbox } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -58,7 +58,7 @@ export default async function AdminPartnerPage({
                   </thead>
                   <tbody>
                     {items.length === 0 ? (
-                      <tr><td colSpan={5}><EmptyState title="Belum ada" /></td></tr>
+                      <tr><td colSpan={5}><EmptyState icon={<Inbox />} title={`Belum ada ${k.label.split(" (")[0].toLowerCase()}`} action={<ButtonLink href="/admin/partner/new" size="sm">Tambah</ButtonLink>} /></td></tr>
                     ) : items.map((r, i) => (
                       <RowLink key={r.id} href={`/admin/partner/${r.id}`} className={trClass}>
                         <IndexTd n={i + 1} />

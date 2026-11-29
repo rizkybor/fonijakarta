@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Plus, Pencil, ExternalLink, Trash2, X } from "lucide-react";
+import { Plus, Pencil, ExternalLink, Trash2, X, Inbox } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -68,7 +68,7 @@ export default async function KlubSayaPage({
             </thead>
             <tbody>
               {athletes.length === 0 ? (
-                <tr><td colSpan={7}><EmptyState title="Belum ada atlet" /></td></tr>
+                <tr><td colSpan={7}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Ajukan atlet pertama klub Anda; tampil setelah disetujui cabang." action={<ButtonLink href="/admin/klub-saya/atlet/new" size="sm">Ajukan atlet baru</ButtonLink>} /></td></tr>
               ) : athletes.map((a, i) => (
                 <RowLink key={a.id} href={`/admin/klub-saya/atlet/${a.id}`} className={trClass}>
                   <IndexTd n={i + 1} />
@@ -97,7 +97,7 @@ export default async function KlubSayaPage({
 
       <h2 className="mb-3 text-[15px] font-semibold text-slate-900">Riwayat pengajuan</h2>
       {requests.length === 0 ? (
-        <Panel><EmptyState title="Belum ada pengajuan" /></Panel>
+        <Panel><EmptyState icon={<Inbox />} title="Belum ada pengajuan" description="Riwayat pengajuan perubahan klub dan atlet akan tampil di sini." /></Panel>
       ) : (
         <div className="space-y-3">
           {requests.map((cr, i) => (

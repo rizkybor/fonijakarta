@@ -5,7 +5,8 @@ import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
 import InfiniteTable from "@/components/admin/InfiniteTable";
-import { ButtonLink, EmptyState, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import { ButtonLink, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import ListEmpty from "@/components/admin/ListEmpty";
 import { REGIONS } from "@/lib/regions";
 import { fetchKlub, renderKlubRows, type KlubFilters } from "./data";
 import { loadMoreKlub } from "./actions";
@@ -56,7 +57,7 @@ export default async function AdminKlubPage({
               initial={{ rows: renderKlubRows(first.rows, 1), hasMore: first.hasMore }}
               loadMore={loadMoreKlub.bind(null, filters)}
               colSpan={6}
-              empty={<EmptyState title="Tidak ada klub" description="Ubah filter atau tambah klub baru." />}
+              empty={<ListEmpty filtered={Object.values(filters).some(Boolean)} resetHref="/admin/klub" noun="klub" createHref="/admin/klub/new" createLabel="Tambah klub" />}
             />
           </Table>
         </TableWrap>

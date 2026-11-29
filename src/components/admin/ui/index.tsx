@@ -83,12 +83,25 @@ export function Notice({ tone = "info", children }: { tone?: Tone; children: Rea
   return <p role={tone === "danger" ? "alert" : undefined} className={cn("rounded-md border px-3.5 py-2.5 text-[13px]", t[tone])}>{children}</p>;
 }
 
-export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+      {icon ? (
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400 [&>svg]:h-5 [&>svg]:w-5">{icon}</div>
+      ) : null}
       <p className="text-[14px] font-medium text-slate-900">{title}</p>
       {description ? <p className="mt-1 max-w-sm text-[13px] text-slate-500">{description}</p> : null}
-      {action ? <div className="mt-4">{action}</div> : null}
+      {action ? <div className="mt-4 flex items-center gap-2">{action}</div> : null}
     </div>
   );
 }

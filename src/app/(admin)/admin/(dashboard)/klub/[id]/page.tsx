@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, Inbox } from "lucide-react";
 import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -67,7 +67,7 @@ export default async function EditKlubPage({
               </thead>
               <tbody>
                 {athletes.length === 0 ? (
-                  <tr><td colSpan={7}><EmptyState title="Belum ada atlet" description="Tambahkan atlet pertama klub ini." /></td></tr>
+                  <tr><td colSpan={7}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Tambahkan atlet pertama klub ini." action={<ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm">Tambah atlet</ButtonLink>} /></td></tr>
                 ) : athletes.map((a, i) => (
                   <RowLink key={a.id} href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={trClass}>
                     <IndexTd n={i + 1} />

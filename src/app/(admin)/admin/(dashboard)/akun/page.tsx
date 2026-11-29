@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pencil, Trash2, UserMinus } from "lucide-react";
+import { Pencil, Trash2, UserMinus, Inbox } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -46,7 +46,7 @@ export default async function AkunPage() {
               </thead>
               <tbody>
                 {accounts.length === 0 ? (
-                  <tr><td colSpan={5}><EmptyState title="Belum ada akun" /></td></tr>
+                  <tr><td colSpan={5}><EmptyState icon={<Inbox />} title="Belum ada akun" description="Buat akun lewat form di samping." /></td></tr>
                 ) : accounts.map((a, i) => (
                   <tr key={a.user_id} className={trClass}>
                     <IndexTd n={i + 1} />
