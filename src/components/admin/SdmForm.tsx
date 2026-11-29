@@ -1,0 +1,51 @@
+"use client";
+
+import { useActionState } from "react";
+import FormField, { inputClass } from "@/components/admin/FormField";
+import SubmitRow from "@/components/admin/SubmitRow";
+import { REGIONS } from "@/lib/regions";
+import { SDM_ROLES, type SdmRow } from "@/lib/validations/sdm";
+import type { SdmFormState } from "@/app/(admin)/admin/(dashboard)/sdm/actions";
+
+export default function SdmForm({
+  action,
+  initial,
+  clubNames,
+}: {
+  action: (prev: SdmFormState, formData: FormData) => Promise<SdmFormState>;
+  initial?: SdmRow;
+  clubNames: string[];
+}) {
+  const [state, formAction, pending] = useActionState<SdmFormState, FormData>(action, undefined);
+  const fe = state?.fieldErrors ?? {};
+
+  return (
+    <form action={formAction} className="max-w-2xl space-y-6">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+        <FormField label="Nama" htmlFor="name" error={fe.name}>
+          <input id="name" name="name" className={inputClass} defaultValue={initial?.name} required />
+        </FormField>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <FormField label="Peran sertifikasi" htmlFor="role" error={fe.role}>
+            <select id="role" name="role" className={inputClass} defaultValue={initial?.role ?? "mapper"}>
+              {SDM_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+          </FormField>
+          <FormField label="Wilayah" htmlFor="region" error={fe.region}>
+            <select id="region" name="region" className={inputClass} defaultValue={initial?.region ?? "Jakarta Pusat"}>
+              {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </FormField>
+          <FormField label="Telepon / WhatsApp" htmlFor="phone" error={fe.phone} hint="Tampil di halaman publik Keanggotaan.">
+            <input id="phone" name="phone" className={inputClass} defaultValue={initial?.phone} placeholder="0812xxxx" required />
+          </FormField>
+          <FormField label="Klub" htmlFor="club" error={fe.club}>
+            <input id="club" name="club" list="club-names" className={inputClass} defaultValue={initial?.club} required />
+            <datalist id="club-names">{clubNames.map((c) => <option key={c} value={c} />)}</datalist>
+          </FormField>
+        </div>
+      </div>
+      <SubmitRow pending={pending} cancelHref="/admin/sdm" error={state?.error} />
+    </form>
+  );
+}

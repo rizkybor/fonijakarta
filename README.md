@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FONI Pengprov DKI Jakarta
 
-## Getting Started
+Situs resmi + CMS admin. Next.js 16 (App Router), React 19, Tailwind 4, Supabase (Postgres, Auth, Storage).
 
-First, run the development server:
+## Menjalankan lokal
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # isi URL & anon key Supabase
+npx -y pnpm@10 install
+npx -y pnpm@10 dev           # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Catatan: perintah `pnpm` lewat corepack bisa gagal di Node 25; gunakan `npx -y pnpm@10 <perintah>`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## CMS admin
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- URL: `/admin` (login di `/admin/login`). Area ini `noindex`.
+- Modul: Berita, Events, Galeri Peta, Klub & Atlet, SDM Tersertifikasi.
+- Akses: hanya user yang ada di tabel `admin_users`. Keamanan ditegakkan oleh RLS di database, bukan hanya UI.
+- Membuat admin pertama: lihat `supabase/README.md` (Dashboard) atau jalankan
+  `node --env-file=.env.local supabase/scripts/create-admin.mjs` setelah mengisi
+  `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` di `.env.local`.
+- Gambar diunggah ke bucket Storage `media` (folder `berita/`, `events/`, `maps/`).
+- Perubahan dari admin langsung me-revalidate halaman publik terkait.
 
-## Learn More
+## Struktur
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/app/(site)/      halaman publik (navbar + footer)
+src/app/(admin)/     area admin (/admin)
+src/proxy.ts         refresh sesi Supabase + guard /admin/*
+src/lib/auth/        requireAdmin() — dipanggil di tiap page & Server Action admin
+src/lib/supabase/    klien server/browser/proxy
+src/lib/validations/ skema zod per modul
+src/components/admin/ komponen form & tabel admin
+supabase/migrations/ migrasi SQL bertimestamp (idempotent)
+supabase/seed_legacy/ skrip awal, jangan dijalankan di produksi
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy (Vercel)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Env yang wajib ada: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY` di Vercel; aplikasi tidak membutuhkannya.
+Jalankan migrasi baru di Supabase **sebelum** deploy frontend yang bergantung padanya.
 
-## Deploy on Vercel
+## Perintah
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx -y pnpm@10 exec tsc --noEmit   # type check
+npx -y pnpm@10 lint                # eslint
+npx -y pnpm@10 build               # build produksi
+```

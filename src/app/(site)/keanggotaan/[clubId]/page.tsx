@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { ArrowLeft, ShieldCheck, MapPin, Users, Medal, Globe, Building } from "lucide-react";
+import { ArrowLeft, ShieldCheck, MapPin, Users, Globe, Building } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 type Athlete = {

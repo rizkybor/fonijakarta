@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Mail } from "lucide-react";
 
 const RECIPIENT_EMAIL = "fonijakarta@gmail.com";
@@ -8,7 +8,7 @@ const RECIPIENT_EMAIL = "fonijakarta@gmail.com";
 export default function ContactForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const onSubmit = (e: any) => {
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSubmitting) return;
 

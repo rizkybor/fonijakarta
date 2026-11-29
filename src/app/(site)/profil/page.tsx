@@ -34,7 +34,7 @@ export default function ProfilPage() {
               memiliki sejarah yang cukup panjang dalam memajukan olahraga
               navigasi di ibu kota. Sebagai bagian dari induk organisasi
               nasional, FONI Jakarta berperan penting sebagai{" "}
-              <em>"barometer"</em> perkembangan orienteering di Indonesia.
+              <em>&ldquo;barometer&rdquo;</em> perkembangan orienteering di Indonesia.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -70,7 +70,7 @@ export default function ProfilPage() {
                 <p className="text-sm text-slate-600 leading-relaxed">
                   Pada masa pandemi COVID-19 (2021), FONI Jakarta menjadi
                   pionir melalui pilot project{" "}
-                  <strong>"The New of Orienteering"</strong>. Acara ini
+                  <strong>&ldquo;The New of Orienteering&rdquo;</strong>. Acara ini
                   menerapkan protokol kesehatan ketat dan menjadi percontohan
                   nasional dalam menggelar kompetisi.
                 </p>

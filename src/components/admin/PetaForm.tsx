@@ -1,0 +1,112 @@
+"use client";
+
+import { useActionState } from "react";
+import Link from "next/link";
+import { Loader2, Save } from "lucide-react";
+import FormField, { inputClass } from "@/components/admin/FormField";
+import ImageUpload from "@/components/admin/ImageUpload";
+import { MAP_NORMS, MAP_STATUSES, REGIONS, type PetaRow } from "@/lib/validations/peta";
+import type { PetaFormState } from "@/app/(admin)/admin/(dashboard)/peta/actions";
+
+export default function PetaForm({
+  action,
+  initial,
+}: {
+  action: (prev: PetaFormState, formData: FormData) => Promise<PetaFormState>;
+  initial?: PetaRow;
+}) {
+  const [state, formAction, pending] = useActionState<PetaFormState, FormData>(action, undefined);
+  const fe = state?.fieldErrors ?? {};
+  const v = (k: keyof PetaRow) => (initial?.[k] as string | null | undefined) ?? "";
+
+  return (
+    <form action={formAction} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2 space-y-6">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+          <FormField label="Nama peta" htmlFor="name" error={fe.name}>
+            <input id="name" name="name" className={inputClass} defaultValue={v("name")} required />
+          </FormField>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <FormField label="Wilayah" htmlFor="region" error={fe.region}>
+              <select id="region" name="region" className={inputClass} defaultValue={v("region") || "Jakarta Pusat"}>
+                {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </FormField>
+            <FormField label="Status" htmlFor="status" error={fe.status}>
+              <select id="status" name="status" className={inputClass} defaultValue={v("status") || "Active"}>
+                {MAP_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </FormField>
+            <FormField label="Skala" htmlFor="scale" error={fe.scale}>
+              <input id="scale" name="scale" className={inputClass} defaultValue={v("scale")} placeholder="1:4.000" required />
+            </FormField>
+            <FormField label="Interval kontur" htmlFor="contour_interval" error={fe.contour_interval}>
+              <input id="contour_interval" name="contour_interval" className={inputClass} defaultValue={v("contour_interval")} placeholder="2m" required />
+            </FormField>
+            <FormField label="Tahun" htmlFor="year" error={fe.year}>
+              <input id="year" name="year" inputMode="numeric" className={inputClass} defaultValue={v("year")} placeholder="2026" required />
+            </FormField>
+            <FormField label="Luas area" htmlFor="area_size" error={fe.area_size}>
+              <input id="area_size" name="area_size" className={inputClass} defaultValue={v("area_size")} placeholder="0.32 km²" required />
+            </FormField>
+            <FormField label="Standar (norm)" htmlFor="norm" error={fe.norm}>
+              <input id="norm" name="norm" list="map-norms" className={inputClass} defaultValue={v("norm") || "ISSprOM 2019-2"} required />
+              <datalist id="map-norms">{MAP_NORMS.map((n) => <option key={n} value={n} />)}</datalist>
+            </FormField>
+            <FormField label="Perangkat lunak" htmlFor="software" error={fe.software}>
+              <input id="software" name="software" className={inputClass} defaultValue={v("software")} placeholder="OOM" />
+            </FormField>
+          </div>
+
+          <FormField label="Catatan" htmlFor="notes" error={fe.notes}>
+            <textarea id="notes" name="notes" rows={3} className={inputClass} defaultValue={v("notes")} />
+          </FormField>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+          <h2 className="text-sm font-black text-slate-900 uppercase tracking-widest">Kontak pemetaan</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <FormField label="Nama" htmlFor="contact_name" error={fe.contact_name}>
+              <input id="contact_name" name="contact_name" className={inputClass} defaultValue={v("contact_name")} />
+            </FormField>
+            <FormField label="Telepon / WhatsApp" htmlFor="contact_phone" error={fe.contact_phone}>
+              <input id="contact_phone" name="contact_phone" className={inputClass} defaultValue={v("contact_phone")} placeholder="0812xxxx" />
+            </FormField>
+            <FormField label="Email" htmlFor="contact_email" error={fe.contact_email}>
+              <input id="contact_email" name="contact_email" type="email" className={inputClass} defaultValue={v("contact_email")} />
+            </FormField>
+            <FormField label="Instagram" htmlFor="contact_instagram" error={fe.contact_instagram}>
+              <input id="contact_instagram" name="contact_instagram" className={inputClass} defaultValue={v("contact_instagram")} placeholder="@username" />
+            </FormField>
+            <FormField label="Twitter / X" htmlFor="contact_twitter" error={fe.contact_twitter}>
+              <input id="contact_twitter" name="contact_twitter" className={inputClass} defaultValue={v("contact_twitter")} />
+            </FormField>
+            <FormField label="Facebook" htmlFor="contact_facebook" error={fe.contact_facebook}>
+              <input id="contact_facebook" name="contact_facebook" className={inputClass} defaultValue={v("contact_facebook")} />
+            </FormField>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+          <FormField label="Gambar peta" error={fe.image}>
+            <ImageUpload name="image" folder="maps" defaultValue={v("image")} />
+          </FormField>
+        </div>
+
+        {state?.error ? (
+          <p role="alert" className="text-sm font-medium text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{state.error}</p>
+        ) : null}
+
+        <div className="flex items-center gap-3">
+          <button type="submit" disabled={pending} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-foni-navy text-white text-sm font-bold hover:bg-foni-stardust disabled:opacity-60">
+            {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Simpan
+          </button>
+          <Link href="/admin/peta" className="px-5 py-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200">Batal</Link>
+        </div>
+      </div>
+    </form>
+  );
+}

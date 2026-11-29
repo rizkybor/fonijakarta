@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { partners } from "@/lib/dummyData";
 import { supabase } from "@/lib/supabase";
+import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 import HeroVideo from "@/components/home/HeroVideo";
 
 export const revalidate = 60;
@@ -29,14 +30,16 @@ export default async function Home() {
     type: string;
     status: string;
     image: string | null;
+    starts_at: string | null;
+    ends_at: string | null;
+    is_past: boolean;
   };
 
   const [
     { count: athletesCount },
     { count: clubsCount },
     { count: mapsCount },
-    { count: eventsSuccessCount },
-    { data: upcomingEventsData },
+    { data: allEventsData },
   ] = await Promise.all([
     supabase.from("athletes").select("id", { count: "exact", head: true }),
     supabase
@@ -46,17 +49,17 @@ export default async function Home() {
     supabase.from("galeripeta").select("id", { count: "exact", head: true }),
     supabase
       .from("events")
-      .select("id", { count: "exact", head: true })
-      .eq("is_past", true),
-    supabase
-      .from("events")
-      .select("id,title,date,location,type,status,image")
-      .eq("is_past", false)
-      .order("created_at", { ascending: false })
-      .limit(5),
+      .select("id,title,date,location,type,status,image,starts_at,ends_at,is_past")
+      .order("starts_at", { ascending: true, nullsFirst: false }),
   ]);
 
-  const upcomingEvents = (upcomingEventsData || []) as UpcomingEvent[];
+  const today = todayJakarta();
+  const allEvents = (allEventsData || []) as UpcomingEvent[];
+  const pastEventsCount = allEvents.filter((evt) => isEventPast(evt, today)).length;
+  const upcomingEvents = allEvents
+    .filter((evt) => !isEventPast(evt, today))
+    .sort(byStartAsc)
+    .slice(0, 5);
   const siteUrl = "https://fonijakarta.web.id";
   const orgJsonLd = {
     "@context": "https://schema.org",
@@ -182,7 +185,7 @@ export default async function Home() {
               <Trophy className="w-5 h-5 md:w-6 md:h-6" strokeWidth={2} />
             </span>
             <div className="font-black text-3xl sm:text-4xl md:text-5xl text-slate-900 leading-[1.1] tracking-tighter">
-              {eventsSuccessCount ?? 0}
+              {pastEventsCount ?? 0}
             </div>
             <div className="mt-2 text-[10px] md:text-xs font-bold text-slate-800 tracking-[0.05em] uppercase">
               Event & Kompetisi

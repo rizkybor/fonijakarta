@@ -5,23 +5,9 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { beritaSchema, type BeritaInput } from "@/lib/validations/berita";
+import { parseForm, isUniqueViolation, type FormState } from "@/lib/validations/parse";
 
-export type BeritaFormState = {
-  error?: string;
-  fieldErrors?: Partial<Record<keyof BeritaInput, string>>;
-} | undefined;
-
-function parse(formData: FormData): { data?: BeritaInput; state?: BeritaFormState } {
-  const parsed = beritaSchema.safeParse(Object.fromEntries(formData));
-  if (parsed.success) return { data: parsed.data };
-
-  const fieldErrors: NonNullable<BeritaFormState>["fieldErrors"] = {};
-  for (const issue of parsed.error.issues) {
-    const key = issue.path[0] as keyof BeritaInput | undefined;
-    if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
-  }
-  return { state: { error: "Periksa kembali isian yang ditandai.", fieldErrors } };
-}
+export type BeritaFormState = FormState<BeritaInput>;
 
 function revalidateBerita(...slugs: string[]) {
   revalidatePath("/");
@@ -35,16 +21,12 @@ function toRow(data: BeritaInput) {
   return { ...data, published_at: new Date(data.published_at).toISOString() };
 }
 
-function isUniqueViolation(code?: string) {
-  return code === "23505";
-}
-
 export async function createBerita(
   _prev: BeritaFormState,
   formData: FormData,
 ): Promise<BeritaFormState> {
   await requireAdmin();
-  const { data, state } = parse(formData);
+  const { data, state } = parseForm(beritaSchema, formData);
   if (!data) return state;
 
   const supabase = await createServerSupabase();
@@ -66,7 +48,7 @@ export async function updateBerita(
   formData: FormData,
 ): Promise<BeritaFormState> {
   await requireAdmin();
-  const { data, state } = parse(formData);
+  const { data, state } = parseForm(beritaSchema, formData);
   if (!data) return state;
 
   const supabase = await createServerSupabase();
