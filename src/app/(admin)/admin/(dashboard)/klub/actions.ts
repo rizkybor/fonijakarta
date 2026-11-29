@@ -6,6 +6,7 @@ import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { athleteSchema, klubSchema, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
+import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
 
 export type KlubFormState = FormState<KlubInput>;
 export type AthleteFormState = FormState<AthleteInput>;
@@ -74,6 +75,16 @@ export async function deleteKlub(id: string): Promise<{ error?: string }> {
 
 // ---------- Atlet ----------
 
+/** Simpan poin atlet untuk sistem aktif (upsert per sistem). RLS: can_edit_athlete(). */
+async function saveAthletePoints(athleteId: string, points: Record<string, number>) {
+  const supabase = await createServerSupabase();
+  const systems = await fetchActivePointSystems(supabase);
+  const rows = systems.map((s) => ({ athlete_id: athleteId, system_id: s.id, points: points[s.code] ?? 0 }));
+  if (rows.length === 0) return null;
+  const { error } = await supabase.from("athlete_points").upsert(rows, { onConflict: "athlete_id,system_id" });
+  return error ? error.message : null;
+}
+
 export async function createAthlete(klubId: string, _prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
   const session = await requireRole("superadmin", "admin", "cabang");
   await assertKlubInScope(session, klubId);
@@ -81,8 +92,14 @@ export async function createAthlete(klubId: string, _prev: AthleteFormState, for
   if (!data) return state;
 
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("athletes").insert({ ...data, klub_id: klubId });
+  const systems = await fetchActivePointSystems(supabase);
+  const { points, error: pointsErr } = readPointsFromForm(formData, systems);
+  if (pointsErr) return { error: pointsErr };
+
+  const { data: row, error } = await supabase.from("athletes").insert({ ...data, klub_id: klubId }).select("id").single();
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  const perr = await saveAthletePoints(row.id, points);
+  if (perr) return { error: `Atlet tersimpan, tapi poin gagal: ${perr}` };
 
   revalidateKlub(klubId);
   redirect(`/admin/klub/${klubId}?saved=1`);
@@ -95,10 +112,16 @@ export async function updateAthlete(klubId: string, athleteId: string, _prev: At
   if (!data) return state;
 
   const supabase = await createServerSupabase();
+  const systems = await fetchActivePointSystems(supabase);
+  const { points, error: pointsErr } = readPointsFromForm(formData, systems);
+  if (pointsErr) return { error: pointsErr };
+
   const { data: row, error } = await supabase
     .from("athletes").update(data).eq("id", athleteId).eq("klub_id", klubId).select("id").maybeSingle();
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
   if (!row) return { error: "Atlet tidak ditemukan." };
+  const perr = await saveAthletePoints(athleteId, points);
+  if (perr) return { error: `Atlet tersimpan, tapi poin gagal: ${perr}` };
 
   revalidateKlub(klubId);
   redirect(`/admin/klub/${klubId}?saved=1`);

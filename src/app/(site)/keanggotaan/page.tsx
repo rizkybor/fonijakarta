@@ -15,8 +15,6 @@ type Athlete = {
   name: string;
   gender: string;
   class: string;
-  nre: number;
-  wre: number;
 };
 
 type Klub = {

@@ -20,6 +20,8 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 7 | `20261129000700_pengurus_partners.sql` | Tabel `pengurus` & `partners` + seed dari data lama, izinkan SVG di bucket |
 | 8 | `20261129000800_roles_and_approvals.sql` | Level akun (superadmin/admin/cabang/klub), policy per wilayah, tabel `change_requests`, fungsi tinjau & kelola akun |
 | 9 | `20261129000900_my_admin_profile.sql` | RPC `my_admin_profile()`: profil peran + jumlah pengajuan dalam satu panggilan (performa admin) |
+| 10 | `20261129001000_storage_hardening.sql` | Policy Storage: hanya `folder/uuid.ext` berekstensi gambar yang boleh diunggah |
+| 11 | `20261129001100_point_systems.sql` | Tabel `point_systems` & `athlete_points` (NRE/WRE dapat dinonaktifkan, sistem baru dapat ditambah), migrasi nilai lama, review_change_request pakai `payload.points` |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
@@ -82,3 +84,11 @@ SELECT public.assign_admin_role('klub@contoh.id', 'klub', NULL, '<klub_id>');
 Dua akun Pengurus Provinsi (`superadmin@fonijakarta.com` → superadmin, `fonijakarta@gmail.com` → admin)
 otomatis didaftarkan oleh migrasi 8 **jika** user-nya sudah ada di Auth saat migrasi dijalankan. Jika belum,
 buat user-nya lalu jalankan `assign_admin_role` atau skrip `create-admin.mjs` dengan `ADMIN_ROLE`.
+
+## Sistem poin (migrasi 11)
+
+- `point_systems`: kode unik (`nre`, `wre`, atau buatan), nama kolom, `is_active`, urutan. Dikelola Superadmin/Admin di `/admin/sistem-poin`.
+- `athlete_points`: nilai per atlet per sistem. Form atlet (admin & akun klub) dan tabel atlet (admin & situs) mengikuti sistem yang **aktif**.
+- Menonaktifkan sistem menyembunyikan kolomnya di situs dan form tanpa menghapus nilai; menghapus sistem ikut menghapus nilainya.
+- Kolom lama `athletes.nre` / `athletes.wre` tidak dipakai lagi (nilainya sudah dimigrasikan).
+- **Jalankan migrasi 11 sebelum deploy** yang memuat fitur ini; halaman admin klub/atlet membutuhkan tabel ini.

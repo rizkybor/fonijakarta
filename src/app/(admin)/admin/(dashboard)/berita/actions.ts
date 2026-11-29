@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { beritaSchema, type BeritaInput } from "@/lib/validations/berita";
 import { parseForm, isUniqueViolation, type FormState } from "@/lib/validations/parse";
+import { sanitizeArticleHtml } from "@/lib/sanitize";
 
 export type BeritaFormState = FormState<BeritaInput>;
 
@@ -18,7 +19,7 @@ function revalidateBerita(...slugs: string[]) {
 }
 
 function toRow(data: BeritaInput) {
-  return { ...data, published_at: new Date(data.published_at).toISOString() };
+  return { ...data, content: sanitizeArticleHtml(data.content), published_at: new Date(data.published_at).toISOString() };
 }
 
 export async function createBerita(

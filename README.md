@@ -15,7 +15,7 @@ Catatan: perintah `pnpm` lewat corepack bisa gagal di Node 25; gunakan `npx -y p
 ## CMS admin
 
 - URL: `/admin` (login di `/admin/login`). Area ini `noindex`.
-- Modul: Berita, Events, Galeri Peta, Klub & Atlet, SDM Tersertifikasi.
+- Modul: Berita, Events, Galeri Peta, Klub & Atlet (poin per sistem yang dapat dikonfigurasi), SDM Tersertifikasi, Persetujuan, Pengurus, Mitra & Sponsor, Sistem Poin, Akun.
 - Akses: hanya user yang ada di tabel `admin_users`, dengan empat level: superadmin, admin (provinsi), cabang (per wilayah), klub (satu akun per klub, perubahan lewat persetujuan). Rincian di `supabase/README.md`. Keamanan ditegakkan oleh RLS di database, bukan hanya UI.
 - Membuat admin pertama: lihat `supabase/README.md` (Dashboard) atau jalankan
   `node --env-file=.env.local supabase/scripts/create-admin.mjs` setelah mengisi
@@ -62,6 +62,18 @@ dan batasan wilayah, lalu menghapusnya kembali:
 ```bash
 BASE_URL=http://localhost:3005 node --env-file=.env.local supabase/scripts/test-akun.mjs
 ```
+
+## Keamanan
+
+- **Autentikasi & otorisasi**: sesi Supabase via cookie; setiap page dan Server Action admin memanggil `requireRole()`;
+  database menegakkan ulang lewat RLS dan fungsi `SECURITY DEFINER` yang memeriksa peran. Service role key hanya di server.
+- **Header HTTP** (`next.config.ts`): HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy,
+  CSP dasar (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri`, `form-action 'self'`), tanpa `X-Powered-By`.
+- **Input**: validasi zod di server untuk semua form; HTML berita disanitasi (`src/lib/sanitize.ts`) sebelum disimpan;
+  pola pencarian dibersihkan dari karakter sintaks PostgREST; redirect `next` hanya path internal `/admin`.
+- **Login**: pesan error generik, pembatas 5 percobaan gagal / 15 menit per email+IP di atas rate limit Supabase.
+- **Storage**: bucket `media` hanya menerima nama file `folder/uuid.ext` dengan ekstensi gambar (migrasi 1000), maks 5 MB.
+- **Dependensi**: `npx -y pnpm@10 audit --prod` harus bersih; jalankan berkala.
 
 ## Perintah
 

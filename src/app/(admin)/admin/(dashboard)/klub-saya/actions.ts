@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { athleteSchema, type AthleteInput } from "@/lib/validations/klub";
 import { klubNameSchema } from "@/lib/validations/changeRequest";
 import { parseForm, type FormState } from "@/lib/validations/parse";
+import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
 
 export type AthleteFormState = FormState<AthleteInput>;
 export type KlubNameState = FormState<{ name: string; note?: string }>;
@@ -37,11 +38,19 @@ export async function submitKlubUpdate(_prev: KlubNameState, formData: FormData)
   redirect("/admin/klub-saya?submitted=1");
 }
 
+async function pointsPayload(formData: FormData) {
+  const supabase = await createServerSupabase();
+  const systems = await fetchActivePointSystems(supabase);
+  return readPointsFromForm(formData, systems);
+}
+
 export async function submitAthleteCreate(_prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
   const { session, klubId } = await klubSession();
   const { data, state } = parseForm(athleteSchema, formData);
   if (!data) return state;
-  const err = await submit(klubId, session.userId, "athlete_create", data);
+  const { points, error: pointsErr } = await pointsPayload(formData);
+  if (pointsErr) return { error: pointsErr };
+  const err = await submit(klubId, session.userId, "athlete_create", { ...data, points });
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }
@@ -50,7 +59,9 @@ export async function submitAthleteUpdate(athleteId: string, _prev: AthleteFormS
   const { session, klubId } = await klubSession();
   const { data, state } = parseForm(athleteSchema, formData);
   if (!data) return state;
-  const err = await submit(klubId, session.userId, "athlete_update", data, athleteId);
+  const { points, error: pointsErr } = await pointsPayload(formData);
+  if (pointsErr) return { error: pointsErr };
+  const err = await submit(klubId, session.userId, "athlete_update", { ...data, points }, athleteId);
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }
