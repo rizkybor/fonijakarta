@@ -32,7 +32,10 @@ function tokenTtl(request: NextRequest): number | null {
  */
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/admin/logout") return NextResponse.next({ request });
   const isLoginPage = pathname === LOGIN_PATH;
+  // Halaman login dengan pesan error (mis. bukan admin) harus bisa tampil meski masih ada sesi.
+  const loginWithError = isLoginPage && request.nextUrl.searchParams.has("error");
   const ttl = tokenTtl(request);
 
   const redirectTo = (path: string, keepNext: boolean) => {
@@ -44,7 +47,7 @@ export async function updateSession(request: NextRequest) {
   };
 
   if (ttl !== null && ttl > REFRESH_MARGIN_S) {
-    return isLoginPage ? redirectTo("/admin", false) : NextResponse.next({ request });
+    return isLoginPage && !loginWithError ? redirectTo("/admin", false) : NextResponse.next({ request });
   }
 
   let response = NextResponse.next({ request });
@@ -66,6 +69,6 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user && !isLoginPage) return redirectTo(LOGIN_PATH, true);
-  if (user && isLoginPage) return redirectTo("/admin", false);
+  if (user && isLoginPage && !loginWithError) return redirectTo("/admin", false);
   return response;
 }

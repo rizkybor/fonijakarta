@@ -87,10 +87,18 @@ export default async function AdminDashboardPage({
       {forbidden ? <div className="mb-4"><Notice tone="warning">Halaman itu tidak tersedia untuk peran akun Anda.</Notice></div> : null}
 
       {/* Perlu tindakan */}
+      {session.submissionCount > 0 ? (
+        <div className="mb-3">
+          <Notice tone="warning">
+            <span className="font-semibold">{session.submissionCount} pengajuan</span> {scope ? "dari klub di wilayah Anda" : "dari cabang"} menunggu tinjauan.{" "}
+            <Link href="/admin/pengajuan?status=pending" className="font-semibold underline underline-offset-2">Buka Pengajuan</Link>
+          </Notice>
+        </div>
+      ) : null}
       {pending.length > 0 ? (
         <div className="mb-4">
           <Notice tone="warning">
-            <span className="font-semibold">{session.pendingCount} pengajuan</span> dari akun klub menunggu persetujuan Anda.{" "}
+            <span className="font-semibold">{session.pendingCount} pengajuan data atlet</span> dari akun klub menunggu persetujuan Anda.{" "}
             <Link href="/admin/persetujuan" className="font-semibold underline underline-offset-2">Tinjau sekarang</Link>
           </Notice>
         </div>

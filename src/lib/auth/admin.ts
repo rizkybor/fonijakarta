@@ -15,18 +15,22 @@ export type AdminSession = {
   klubId: string | null;
   /** Nama klub untuk role klub. */
   klubName: string | null;
-  /** Pengajuan menunggu sesuai cakupan (0 untuk role klub). */
+  /** Pengajuan atlet menunggu sesuai cakupan (0 untuk role klub). */
   pendingCount: number;
+  /** Pengajuan umum menunggu ditinjau sesuai cakupan. */
+  submissionCount: number;
+  /** Notifikasi belum dibaca. */
+  unreadCount: number;
 };
 
-type Profile = { role: Role; region: string | null; klub_id: string | null; klub_name: string | null; pending_count: number };
+type Profile = { role: Role; region: string | null; klub_id: string | null; klub_name: string | null; pending_count: number; submission_count?: number; unread_count?: number };
 
 /**
  * Data Access Layer: sesi akun admin (semua level), atau null bila
  * belum login / tidak terdaftar di admin_users. Di-cache per request.
  * Verifikasi user (Auth) dan profil peran (RPC) berjalan paralel: 1 round trip, bukan 3-4.
  */
-export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
+export const getAdminSession = cache(async (): Promise<AdminSession | null | "not-admin"> => {
   const supabase = await createServerSupabase();
   const [{ data: { user } }, rpc] = await Promise.all([
     supabase.auth.getUser(),
@@ -40,7 +44,7 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
     const { data } = await supabase.from("admin_users").select("role, region, klub_id").eq("user_id", user.id).maybeSingle();
     profile = data ? { ...(data as Omit<Profile, "klub_name" | "pending_count">), klub_name: null, pending_count: 0 } : null;
   }
-  if (!profile) return null;
+  if (!profile) return "not-admin";
 
   return {
     userId: user.id,
@@ -50,13 +54,18 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
     klubId: profile.klub_id ?? null,
     klubName: profile.klub_name ?? null,
     pendingCount: Number(profile.pending_count ?? 0),
+    submissionCount: Number(profile.submission_count ?? 0),
+    unreadCount: Number(profile.unread_count ?? 0),
   };
 });
 
 /** Wajib login sebagai akun admin level apa pun. */
 export async function requireAdmin(): Promise<AdminSession> {
   const session = await getAdminSession();
-  if (!session) redirect("/admin/login?error=forbidden");
+  // Login tapi tidak terdaftar: keluar dulu (hapus cookie) agar proxy tidak memantulkan balik ke /admin.
+  if (session === "not-admin") redirect("/admin/logout?reason=forbidden");
+  // Tidak ada user walau cookie ada (sesi dicabut/basi): bersihkan cookie lewat /admin/logout agar tidak loop.
+  if (!session) redirect("/admin/logout");
   return session;
 }
 

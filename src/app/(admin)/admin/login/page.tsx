@@ -7,7 +7,7 @@ import LoginForm from "./LoginForm";
 export const metadata: Metadata = { title: "Masuk" };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  forbidden: "Akun ini tidak terdaftar sebagai admin.",
+  forbidden: "Akun ini belum terdaftar sebagai admin. Minta superadmin menetapkan peran lewat menu Akun, lalu masuk kembali.",
 };
 
 /** Bendera kontrol orienteering: kotak dibagi diagonal putih/oranye. */

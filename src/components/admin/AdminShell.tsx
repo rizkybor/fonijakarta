@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, Trophy, ExternalLink, LogOut, Menu, X,
+  ClipboardCheck, Shield, KeyRound, Trophy, FileText, Bell, ExternalLink, LogOut, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
@@ -17,12 +17,14 @@ type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles: 
 const NAV: Item[] = [
   { group: "Umum", href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["superadmin", "admin", "cabang"], exact: true },
   { group: "Umum", href: "/admin/klub-saya", label: "Klub saya", icon: Shield, roles: ["klub"] },
+  { group: "Umum", href: "/admin/notifikasi", label: "Notifikasi", icon: Bell, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Konten", href: "/admin/berita", label: "Berita", icon: Newspaper, roles: ["superadmin", "admin"] },
   { group: "Konten", href: "/admin/events", label: "Events", icon: CalendarDays, roles: ["superadmin", "admin"] },
   { group: "Konten", href: "/admin/peta", label: "Galeri peta", icon: Map, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/klub", label: "Klub & atlet", icon: Users, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/sdm", label: "SDM tersertifikasi", icon: BadgeCheck, roles: ["superadmin", "admin", "cabang"] },
-  { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan", icon: ClipboardCheck, roles: ["superadmin", "admin", "cabang"] },
+  { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan atlet", icon: ClipboardCheck, roles: ["superadmin", "admin", "cabang"] },
+  { group: "Keanggotaan", href: "/admin/pengajuan", label: "Pengajuan", icon: FileText, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Keanggotaan", href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy, roles: ["superadmin", "admin"] },
   { group: "Organisasi", href: "/admin/pengurus", label: "Pengurus", icon: Network, roles: ["superadmin"] },
   { group: "Organisasi", href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake, roles: ["superadmin"] },
@@ -34,6 +36,8 @@ export default function AdminShell({
   role,
   scope,
   pendingCount,
+  submissionCount = 0,
+  unreadCount = 0,
   signOutAction,
   children,
 }: {
@@ -41,6 +45,8 @@ export default function AdminShell({
   role: Role;
   scope?: string | null;
   pendingCount?: number;
+  submissionCount?: number;
+  unreadCount?: number;
   signOutAction: () => Promise<void>;
   children: ReactNode;
 }) {
@@ -71,7 +77,7 @@ export default function AdminShell({
             <ul className="space-y-px">
               {items.filter((i) => i.group === g).map(({ href, label, icon: Icon, exact }) => {
                 const active = exact ? pathname === href : pathname.startsWith(href);
-                const badge = href === "/admin/persetujuan" ? pendingCount ?? 0 : 0;
+                const badge = href === "/admin/persetujuan" ? pendingCount ?? 0 : href === "/admin/pengajuan" ? submissionCount : href === "/admin/notifikasi" ? unreadCount : 0;
                 return (
                   <li key={href}>
                     <Link
@@ -136,11 +142,17 @@ export default function AdminShell({
             <span className="hidden sm:inline">Admin</span>
             {current ? <><span className="hidden text-slate-300 sm:inline">/</span><span className="font-semibold text-foni-navy">{current.label}</span></> : null}
           </div>
-          {pendingCount ? (
-            <Link href="/admin/persetujuan" className="ml-auto hidden items-center gap-1.5 rounded-full bg-foni-orange/15 px-3 py-1 text-[12.5px] font-semibold text-foni-navy hover:bg-foni-orange/25 sm:inline-flex">
-              <ClipboardCheck className="h-3.5 w-3.5" /> {pendingCount} pengajuan menunggu
+          <div className="ml-auto flex items-center gap-1.5">
+            {(pendingCount ?? 0) + submissionCount > 0 && role !== "klub" ? (
+              <Link href={submissionCount && !pendingCount ? "/admin/pengajuan" : "/admin/persetujuan"} className="hidden items-center gap-1.5 rounded-full bg-foni-orange/15 px-3 py-1 text-[12.5px] font-semibold text-foni-navy hover:bg-foni-orange/25 sm:inline-flex">
+                <ClipboardCheck className="h-3.5 w-3.5" /> {(pendingCount ?? 0) + submissionCount} perlu ditinjau
+              </Link>
+            ) : null}
+            <Link href="/admin/notifikasi" className="relative rounded-full p-2 text-slate-500 hover:bg-foni-navy/[0.06] hover:text-foni-navy" aria-label={`Notifikasi${unreadCount ? `, ${unreadCount} belum dibaca` : ""}`}>
+              <Bell className="h-[18px] w-[18px]" />
+              {unreadCount ? <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-foni-orange px-1 text-center text-[10.5px] font-bold leading-[18px] text-foni-navy">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
             </Link>
-          ) : null}
+          </div>
         </header>
 
         <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">

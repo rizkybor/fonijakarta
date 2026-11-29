@@ -22,6 +22,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 9 | `20261129000900_my_admin_profile.sql` | RPC `my_admin_profile()`: profil peran + jumlah pengajuan dalam satu panggilan (performa admin) |
 | 10 | `20261129001000_storage_hardening.sql` | Policy Storage: hanya `folder/uuid.ext` berekstensi gambar yang boleh diunggah |
 | 11 | `20261129001100_point_systems.sql` | Tabel `point_systems` & `athlete_points` (NRE/WRE dapat dinonaktifkan, sistem baru dapat ditambah), migrasi nilai lama, review_change_request pakai `payload.points` |
+| 12 | `20261129001200_submissions_notifications.sql` | Pengajuan umum (`submissions`, `submission_files`), bucket privat `dokumen` 1,5 MB/file, `notifications` + trigger notifikasi, `review_submission()` |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
@@ -92,3 +93,20 @@ buat user-nya lalu jalankan `assign_admin_role` atau skrip `create-admin.mjs` de
 - Menonaktifkan sistem menyembunyikan kolomnya di situs dan form tanpa menghapus nilai; menghapus sistem ikut menghapus nilainya.
 - Kolom lama `athletes.nre` / `athletes.wre` tidak dipakai lagi (nilainya sudah dimigrasikan).
 - **Jalankan migrasi 11 sebelum deploy** yang memuat fitur ini; halaman admin klub/atlet membutuhkan tabel ini.
+
+## Pengajuan & notifikasi (migrasi 12)
+
+**Alur berjenjang**: akun klub mengajukan ke Pengurus Cabang wilayah klubnya; akun cabang mengajukan ke Pengurus Provinsi.
+Provinsi dapat melihat dan meninjau semua pengajuan. Status: `pending` → `approved` / `rejected` / `revision`
+(pengaju memperbaiki lalu status kembali `pending`). Penolakan dan permintaan perbaikan wajib disertai catatan.
+
+**Jenis & field** (kolom `data` jsonb, didefinisikan di `src/lib/validations/submission.ts`):
+event/kegiatan, peta baru/pembaruan, sertifikasi SDM, umum/surat. Field umum: judul, uraian, prioritas, tenggat, lampiran.
+
+**Lampiran**: bucket privat `dokumen`, path `pengajuan/<folder>/<uuid>.<ext>`, maks 1,5 MB/file (ditegakkan bucket), maks 8 file,
+tipe PDF/JPG/PNG/WebP/DOC/DOCX/XLS/XLSX. Server memverifikasi daftar lampiran dengan melist folder di Storage.
+Unduh lewat signed URL 1 jam; RLS Storage hanya mengizinkan pengaju dan peninjau.
+
+**Notifikasi** (`notifications`, dibuat trigger): pengajuan baru/diajukan ulang → peninjau; keputusan → pengaju;
+pengajuan data atlet (`change_requests`) → cabang; keputusannya → akun klub. Tampil di lonceng topbar dan `/admin/notifikasi`.
+Email belum dikirim (perlu SMTP sendiri); bisa ditambahkan dengan Database Webhook/Edge Function membaca tabel `notifications`.
