@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import LoginForm from "./LoginForm";
 
-export const metadata: Metadata = { title: "Masuk" };
+export const metadata: Metadata = { title: "Masuk SISDAT" };
 
 const ERROR_MESSAGES: Record<string, string> = {
   forbidden: "Akun ini belum terdaftar sebagai admin. Minta superadmin menetapkan peran lewat menu Akun, lalu masuk kembali.",
@@ -47,8 +47,8 @@ export default async function LoginPage({
         <div className="relative flex items-center gap-3 px-6 py-5 lg:px-10 lg:py-8">
           <Image src="/logo/logofonidkiwhite.png" alt="FONI DKI Jakarta" width={44} height={44} />
           <div className="leading-tight">
-            <div className="font-display text-[15px] uppercase tracking-wide">FONI DKI Jakarta</div>
-            <div className="text-[11.5px] text-white/55">Federasi Orienteering Nasional Indonesia</div>
+            <div className="font-display text-[15px] uppercase tracking-wide">SISDAT FONI DKI Jakarta</div>
+            <div className="text-[11.5px] text-white/55">Sistem Data · Federasi Orienteering Nasional Indonesia</div>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export default async function LoginPage({
             <span className="text-foni-orange">seribu sinergi.</span>
           </h2>
           <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-white/65">
-            Panel pengelolaan berita, event, peta, klub, atlet, dan SDM tersertifikasi Pengurus Provinsi DKI Jakarta.
+            SISDAT (Sistem Data) FONI DKI Jakarta: pengelolaan berita, event, peta, klub, atlet, SDM tersertifikasi, pengajuan, laporan, dan kartu anggota FIDI untuk Pengurus Provinsi, Cabang, dan Klub.
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export default async function LoginPage({
         <div className="w-full max-w-[360px]">
           <div className="mb-6 flex items-center gap-2.5">
             <ControlFlag size={18} className="ring-1 ring-slate-200" />
-            <h1 className="font-display text-[20px] uppercase text-foni-navy">Masuk admin</h1>
+            <h1 className="font-display text-[20px] uppercase text-foni-navy">Masuk SISDAT</h1>
           </div>
           <p className="mb-6 text-[13px] text-slate-500">Gunakan email dan kata sandi yang diberikan pengurus. Lupa sandi? Hubungi superadmin.</p>
 

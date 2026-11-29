@@ -20,7 +20,13 @@ const stamp = Date.now().toString(36);
 const E = { admin: `uji-admin-${stamp}@${DOMAIN}`, cabang: `uji-cabang-${stamp}@${DOMAIN}`, klub: `uji-klub-${stamp}@${DOMAIN}`, klub2: `uji-klub2-${stamp}@${DOMAIN}` };
 const created = {};
 const { data: klubs } = await sa.from("klub").select("id, name, region").order("region").limit(50);
-const klubA = klubs.find((k) => k.region === "Jakarta Pusat"), klubB = klubs.find((k) => k.region === "Jakarta Selatan");
+const { data: __accs } = await sa.rpc("list_admin_accounts");
+const __taken = new Set((__accs ?? []).filter((a) => a.role === "cabang").map((a) => a.region));
+const __REG = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"];
+const __free = [...__REG.filter((r) => !__taken.has(r) && klubs.some((k) => k.region === r)), ...__REG.filter((r) => !__taken.has(r) && !klubs.some((k) => k.region === r))];
+if (__free.length < 3) { console.error("Uji butuh 3 wilayah tanpa akun Pengurus Cabang; tersedia:", __free); process.exit(1); }
+const [R1, R2, R3] = __free;
+const klubA = klubs.find((k) => k.region === R1) ?? klubs[0], klubB = klubs.find((k) => k.region === R2) ?? klubs.find((k) => k.id !== klubA.id) ?? klubs[0];
 
 try {
   // ---- BUAT: user Auth terkonfirmasi + peran ----
@@ -30,7 +36,7 @@ try {
     if (data?.user) created[key] = data.user.id;
   }
   ok("peran admin", !(await assign(E.admin, "admin")).error && (await find(E.admin))?.role === "admin");
-  ok("peran cabang Jakarta Selatan", !(await assign(E.cabang, "cabang", "Jakarta Selatan")).error && (await find(E.cabang))?.region === "Jakarta Selatan");
+  ok(`peran cabang ${R2}`, !(await assign(E.cabang, "cabang", R2)).error && (await find(E.cabang))?.region === R2);
   ok("peran klub (klub A)", !(await assign(E.klub, "klub", null, klubA.id)).error && (await find(E.klub))?.klub_id === klubA.id, klubA.name);
 
   // ---- VALIDASI: satu akun per klub, cakupan wajib ----
@@ -39,8 +45,8 @@ try {
   ok("peran klub2 (klub B)", !(await assign(E.klub2, "klub", null, klubB.id)).error, klubB.name);
 
   // ---- EDIT: ubah peran/cakupan ----
-  ok("edit cabang -> Jakarta Timur", !(await assign(E.cabang, "cabang", "Jakarta Timur")).error && (await find(E.cabang))?.region === "Jakarta Timur");
-  ok("edit admin -> cabang Jakarta Barat", !(await assign(E.admin, "cabang", "Jakarta Barat")).error && (await find(E.admin))?.region === "Jakarta Barat");
+  ok(`edit cabang -> ${R3}`, !(await assign(E.cabang, "cabang", R3)).error && (await find(E.cabang))?.region === R3);
+  ok(`edit admin -> cabang ${R2}`, !(await assign(E.admin, "cabang", R2)).error && (await find(E.admin))?.region === R2);
   ok("edit klub A -> admin (klub_id dikosongkan)", !(await assign(E.klub, "admin")).error && (await find(E.klub))?.klub_id === null);
 
   // ---- RESET SANDI + login sebagai akun itu + batasan wilayah ----
@@ -51,7 +57,7 @@ try {
   ok("reset sandi lalu login sebagai cabang", !pwErr && !cabLogin, pwErr?.message ?? cabLogin?.message ?? "");
   const { data: outside } = await cab.from("klub").update({ registered: true }).eq("id", klubA.id).select("id");
   const { data: mine } = await cab.rpc("my_region");
-  ok("cabang Jakarta Timur tidak bisa ubah klub Jakarta Pusat", (outside ?? []).length === 0 && mine === "Jakarta Timur");
+  ok(`cabang ${R3} tidak bisa ubah klub ${R1}`, (outside ?? []).length === 0 && mine === R3);
   const { error: beritaErr } = await cab.from("berita").insert({ slug: `uji-${stamp}`, title: "uji", excerpt: "uji", category: "Uji", image: "https://x/y.jpg" });
   ok("cabang tidak bisa tulis berita", Boolean(beritaErr));
   await cab.auth.signOut();

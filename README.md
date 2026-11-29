@@ -1,6 +1,6 @@
 # FONI Pengprov DKI Jakarta
 
-Situs resmi + CMS admin. Next.js 16 (App Router), React 19, Tailwind 4, Supabase (Postgres, Auth, Storage).
+Situs resmi + SISDAT (Sistem Data) sebagai CMS admin. Next.js 16 (App Router), React 19, Tailwind 4, Supabase (Postgres, Auth, Storage).
 
 ## Menjalankan lokal
 
@@ -12,7 +12,7 @@ npx -y pnpm@10 dev           # http://localhost:3000
 
 Catatan: perintah `pnpm` lewat corepack bisa gagal di Node 25; gunakan `npx -y pnpm@10 <perintah>`.
 
-## CMS admin
+## SISDAT (CMS admin)
 
 - URL: `/admin` (login di `/admin/login`). Area ini `noindex`.
 - Modul: Berita, Events, Galeri Peta, Klub & Atlet (poin per sistem yang dapat dikonfigurasi), SDM Tersertifikasi, Persetujuan atlet, Pengajuan berjenjang (klub → cabang → provinsi) dengan lampiran & notifikasi, Pengurus, Mitra & Sponsor, Sistem Poin, Akun.

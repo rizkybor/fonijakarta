@@ -15,6 +15,19 @@ const get = async (cookie, path) => { const r = await fetch(BASE + path, { heade
 const sa = mk();
 const { data: saLogin, error: saErr } = await sa.auth.signInWithPassword({ email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
 if (saErr) { console.error("login superadmin gagal:", saErr.message); process.exit(1); }
+// Pilih dua wilayah yang BELUM punya akun Pengurus Cabang (satu wilayah satu akun sejak migrasi 2500).
+// Bila wilayah terpilih belum punya klub, buat klub sementara (dihapus otomatis saat skrip selesai).
+const __REG = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"];
+const { data: __k } = await sa.from("klub").select("id, region"); const { data: __a } = await sa.rpc("list_admin_accounts");
+const __taken = new Set((__a ?? []).filter((a) => a.role === "cabang").map((a) => a.region));
+const __withKlub = new Set((__k ?? []).map((k) => k.region));
+const __free = [...__REG.filter((r) => !__taken.has(r) && __withKlub.has(r)), ...__REG.filter((r) => !__taken.has(r) && !__withKlub.has(r))];
+if (__free.length < 2) { console.error("Uji butuh 2 wilayah tanpa akun Pengurus Cabang; tersedia:", __free); process.exit(1); }
+const [R1, R2] = __free;
+const __tempKlub = [];
+for (const r of [R1, R2]) if (!__withKlub.has(r)) { const { data: tk } = await admin.from("klub").insert({ name: `Klub Sementara Uji ${r}`, region: r, registered: true }).select("id").single(); if (tk) __tempKlub.push(tk.id); }
+let __cleaned = false;
+process.on("beforeExit", async () => { if (__cleaned || !__tempKlub.length) return; __cleaned = true; for (const id of __tempKlub) await admin.from("klub").delete().eq("id", id); });
 if ((await sa.rpc("owns_row", { p_created_by: saLogin.user.id })).error) { console.error("Migrasi 2400 belum dijalankan."); process.exit(1); }
 
 const stamp = Date.now().toString(36), DOMAIN = process.env.TEST_DOMAIN || "fonijakarta.web.id", PW = `Uji-${stamp}-Aa1`;
@@ -23,17 +36,17 @@ const ids = [], klubIds = [], sdmIds = [];
 let cab;
 try {
   const { data: u, error } = await admin.auth.admin.createUser({ email, password: PW, email_confirm: true }); if (error) throw error; ids.push(u.user.id);
-  const { error: e } = await sa.rpc("assign_admin_role", { p_email: email, p_role: "cabang", p_region: "Jakarta Pusat", p_klub_id: null }); if (e) throw e;
+  const { error: e } = await sa.rpc("assign_admin_role", { p_email: email, p_role: "cabang", p_region: R1, p_klub_id: null }); if (e) throw e;
   const c = mk(); const { data: l, error: le } = await c.auth.signInWithPassword({ email, password: PW }); if (le) throw le; cab = { c, cookie: cookieFor(l.session), userId: l.user.id };
 
   // superadmin buat klub + atlet + sdm di Pusat
-  const { data: kp } = await sa.from("klub").insert({ name: `Klub Prov ${stamp}`, region: "Jakarta Pusat", registered: true }).select("id").single(); klubIds.push(kp.id);
+  const { data: kp } = await sa.from("klub").insert({ name: `Klub Prov ${stamp}`, region: R1, registered: true }).select("id").single(); klubIds.push(kp.id);
   const { data: ap } = await sa.from("athletes").insert({ klub_id: kp.id, name: `Atlet Prov ${stamp}`, gender: "L", class: "M21" }).select("id").single();
-  const { data: sp } = await sa.from("sdm_tersertifikasi").insert({ name: `SDM Prov ${stamp}`, region: "Jakarta Pusat", role: "mapper", phone: "1", club: "x" }).select("id").single(); sdmIds.push(sp.id);
+  const { data: sp } = await sa.from("sdm_tersertifikasi").insert({ name: `SDM Prov ${stamp}`, region: R1, role: "mapper", phone: "1", club: "x" }).select("id").single(); sdmIds.push(sp.id);
   // cabang buat klub + atlet + sdm sendiri
-  const kc = await cab.c.from("klub").insert({ name: `Klub Cab ${stamp}`, region: "Jakarta Pusat", registered: true }).select("id, created_by").single(); ok("cabang", "buat klub di wilayah sendiri", !kc.error && kc.data.created_by === cab.userId, kc.error?.message); if (kc.data) klubIds.push(kc.data.id);
+  const kc = await cab.c.from("klub").insert({ name: `Klub Cab ${stamp}`, region: R1, registered: true }).select("id, created_by").single(); ok("cabang", "buat klub di wilayah sendiri", !kc.error && kc.data.created_by === cab.userId, kc.error?.message); if (kc.data) klubIds.push(kc.data.id);
   const ac = await cab.c.from("athletes").insert({ klub_id: kp.id, name: `Atlet Cab ${stamp}`, gender: "P", class: "W21" }).select("id").single(); ok("cabang", "tambah atlet ke klub buatan provinsi (boleh)", !ac.error, ac.error?.message);
-  const sc = await cab.c.from("sdm_tersertifikasi").insert({ name: `SDM Cab ${stamp}`, region: "Jakarta Pusat", role: "mapper", phone: "1", club: "x" }).select("id").single(); if (sc.data) sdmIds.push(sc.data.id);
+  const sc = await cab.c.from("sdm_tersertifikasi").insert({ name: `SDM Cab ${stamp}`, region: R1, role: "mapper", phone: "1", club: "x" }).select("id").single(); if (sc.data) sdmIds.push(sc.data.id);
 
   // RLS: ubah/hapus buatan provinsi ditolak (0 baris), buatan sendiri boleh
   const u1 = await cab.c.from("klub").update({ name: "x" }).eq("id", kp.id).select("id"); ok("cabang", "RLS: ubah klub buatan provinsi ditolak", !u1.error && u1.data.length === 0);
@@ -48,9 +61,11 @@ try {
 
   // UI
   const list = await get(cab.cookie, `/admin/klub?q=${encodeURIComponent(stamp)}`);
-  const seg = (name) => { const i = list.html.indexOf(name); return i < 0 ? "" : list.html.slice(i, i + 2500); };
-  ok("cabang", "daftar klub: buatan provinsi hanya Lihat", list.status === 200 && seg(`Klub Prov ${stamp}`).includes("hanya bisa dilihat") && !seg(`Klub Prov ${stamp}`).includes("> Ubah<"));
-  ok("cabang", "daftar klub: buatan sendiri ada Ubah", seg(`Klub Cab ${stamp}`).includes("Ubah"));
+  // Nama bisa muncul dulu di payload RSC (string panjang); ambil jendela lebar dari kemunculan pertama
+  const seg = (name) => { const i = list.html.indexOf(name); return i < 0 ? "" : list.html.slice(i, i + 12000); };
+  const diag = `${list.status} len=${list.html.length} prov=${list.html.includes(`Klub Prov ${stamp}`)} cab=${list.html.includes(`Klub Cab ${stamp}`)} forbid=${list.html.includes("__next-page-redirect")}`;
+  ok("cabang", "daftar klub: buatan provinsi hanya Lihat", list.status === 200 && seg(`Klub Prov ${stamp}`).includes("hanya bisa dilihat") && !seg(`Klub Prov ${stamp}`).includes("> Ubah<"), diag);
+  ok("cabang", "daftar klub: buatan sendiri ada Ubah", seg(`Klub Cab ${stamp}`).includes("Ubah"), diag);
   const det = await get(cab.cookie, `/admin/klub/${kp.id}`); ok("cabang", "halaman klub provinsi: baca-saja", det.status === 200 && det.html.includes("Hanya bisa dilihat") && det.html.includes("<fieldset disabled"));
   const det2 = await get(cab.cookie, `/admin/klub/${kc.data?.id}`); ok("cabang", "halaman klub sendiri: bisa diubah", det2.status === 200 && !det2.html.includes("Hanya bisa dilihat"));
   const sl = await get(cab.cookie, `/admin/sdm?q=${encodeURIComponent(stamp)}`); ok("cabang", "daftar SDM: provinsi Lihat, sendiri Ubah", sl.html.includes("hanya bisa dilihat") && sl.html.includes("Ubah"));

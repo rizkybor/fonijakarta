@@ -1,21 +1,25 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X,
+  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
 import { ConfirmProvider } from "@/components/admin/ConfirmDialog";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
+import { fmtDate } from "@/lib/datetime";
 import type { PermissionKey } from "@/lib/auth/permissions";
 
 /** Tampil bila peran termasuk `roles` ATAU akun punya salah satu hak di `perms`. */
 type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles?: Role[]; perms?: PermissionKey[]; exact?: boolean; group: string };
+
+/** Tick tiap menit untuk chip tanggal di topbar (tanpa setState di effect). */
+function subscribeMinute(cb: () => void) { const t = setInterval(cb, 60_000); return () => clearInterval(t); }
 
 const NAV: Item[] = [
   { group: "Umum", href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["superadmin", "admin", "cabang"], exact: true },
@@ -73,24 +77,33 @@ export default function AdminShell({
   const groups = Array.from(new Set(items.map((i) => i.group)));
   const current = items.find((i) => (i.exact ? pathname === i.href : pathname.startsWith(i.href)));
 
+  const initials = email.replace(/@.*/, "").split(/[._-]/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "A";
+  const today = useSyncExternalStore(subscribeMinute, () => fmtDate(new Date(), "long"), () => "");
+
   const sidebar = (
-    <div className="flex h-full flex-col bg-foni-navy text-white">
-      <div className="flex h-14 items-center gap-2.5 px-4">
-        <Image src="/logo/logofonidkiwhite.png" alt="" width={30} height={30} />
-        <div className="leading-tight">
-          <div className="font-display text-[13px] uppercase tracking-wide text-white">FONI DKI</div>
-          <div className="text-[11px] text-white/50">Panel admin</div>
+    <div className="relative flex h-full flex-col overflow-hidden bg-[linear-gradient(180deg,#0a0a63_0%,#080859_55%,#06063f_100%)] text-white">
+      {/* aksen: sapuan diagonal bendera kontrol, sangat samar */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_62%,rgba(250,174,71,0.07)_62.2%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-white/[0.05] blur-3xl" />
+
+      <div className="relative flex h-16 items-center gap-3 px-4">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 shadow-md shadow-black/20">
+          <Image src="/logo/logofonidki-96.png" alt="" width={26} height={26} />
+        </div>
+        <div className="min-w-0 leading-tight">
+          <div className="font-display text-[13.5px] uppercase tracking-wide text-white">SISDAT FONI DKI</div>
+          <div className="flex items-center gap-1.5 text-[10.5px] text-white/50"><span className="h-1 w-1 rounded-full bg-foni-orange" /><span className="font-semibold tracking-wider text-white/70">SISDAT</span> Sistem Data</div>
         </div>
         <button type="button" onClick={() => setOpen(false)} className="ml-auto rounded-md p-1.5 text-white/70 hover:bg-white/10 lg:hidden" aria-label="Tutup menu">
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2.5 pb-3 pt-1">
+      <nav className="relative flex-1 overflow-y-auto px-3 pb-3 pt-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.15)_transparent]">
         {groups.map((g) => (
-          <div key={g} className="mb-2.5">
-            <div className="px-2.5 pb-1 pt-1 text-[10px] font-bold uppercase tracking-widest text-white/35">{g}</div>
-            <ul className="space-y-px">
+          <div key={g} className="mb-3">
+            <div className="px-2.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/30">{g}</div>
+            <ul className="space-y-0.5">
               {items.filter((i) => i.group === g).map(({ href, label, icon: Icon, exact }) => {
                 const active = exact ? pathname === href : pathname.startsWith(href);
                 const badge = href === "/admin/persetujuan" ? pendingCount ?? 0 : href === "/admin/pengajuan" ? submissionCount : href === "/admin/notifikasi" ? unreadCount : href === "/admin/laporan" ? reportCount : 0;
@@ -101,13 +114,17 @@ export default function AdminShell({
                       aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
                       className={cn(
-                        "relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors",
-                        active ? "bg-white/10 font-semibold text-white before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-0.5 before:rounded-full before:bg-foni-orange" : "text-white/70 hover:bg-white/[0.06] hover:text-white active:bg-white/10",
+                        "group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-[background-color,color,transform] duration-150",
+                        active
+                          ? "bg-white/[0.12] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ring-1 ring-white/10"
+                          : "text-white/65 hover:translate-x-px hover:bg-white/[0.06] hover:text-white active:bg-white/10",
                       )}
                     >
-                      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-foni-orange" : "text-white/45")} />
+                      <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors", active ? "bg-foni-orange text-foni-navy" : "bg-white/[0.06] text-white/55 group-hover:bg-white/10 group-hover:text-white")}>
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
                       <span className="flex-1 truncate">{label}</span>
-                      {badge ? <span className="rounded-full bg-foni-orange px-1.5 text-[10.5px] font-bold text-foni-navy">{badge}</span> : null}
+                      {badge ? <span className="rounded-full bg-foni-orange px-1.5 text-[10.5px] font-bold leading-[18px] text-foni-navy shadow-sm">{badge > 99 ? "99+" : badge}</span> : null}
                     </Link>
                   </li>
                 );
@@ -117,58 +134,101 @@ export default function AdminShell({
         ))}
       </nav>
 
-      <div className="border-t border-white/10 p-2.5">
-        <div className="px-2.5 pb-2">
-          <div className="truncate text-[12.5px] font-medium text-white/90" title={email}>{email}</div>
-          <div className="truncate text-[11px] text-white/45">{ROLE_LABELS[role]}{scope ? ` · ${scope}` : ""}</div>
-        </div>
-        <div className="flex items-center gap-1">
-          <Link href="/" target="_blank" className="flex h-8 flex-1 items-center gap-2 rounded-md px-2.5 text-[12.5px] text-white/70 hover:bg-white/[0.06] hover:text-white">
-            <ExternalLink className="h-3.5 w-3.5 text-white/45" /> Lihat situs
-          </Link>
-          <form action={signOutAction}>
-            <button type="submit" className="flex h-8 items-center gap-2 rounded-md px-2.5 text-[12.5px] text-white/70 hover:bg-white/[0.06] hover:text-white" title="Keluar">
-              <LogOut className="h-3.5 w-3.5 text-white/45" /> Keluar
-            </button>
-          </form>
+      <div className="relative p-3">
+        <div className="rounded-xl border border-white/10 bg-white/[0.06] p-2.5 backdrop-blur">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#faae47,#f28c1c)] text-[12px] font-bold text-foni-navy shadow-sm">{initials}</span>
+            <div className="min-w-0">
+              <div className="truncate text-[12.5px] font-semibold text-white" title={email}>{email}</div>
+              <div className="truncate text-[10.5px] text-white/50">{ROLE_LABELS[role]}{scope ? ` · ${scope}` : ""}</div>
+            </div>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-1">
+            <Link href="/" target="_blank" className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-white/[0.06] text-[12px] text-white/75 hover:bg-white/10 hover:text-white">
+              <ExternalLink className="h-3.5 w-3.5" /> Situs
+            </Link>
+            <form action={signOutAction} className="contents">
+              <button type="submit" className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-white/[0.06] text-[12px] text-white/75 hover:bg-red-500/80 hover:text-white" title="Keluar">
+                <LogOut className="h-3.5 w-3.5" /> Keluar
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     </div>
   );
 
+  const reviewTotal = (pendingCount ?? 0) + submissionCount + reportCount;
+  const CurrentIcon = current?.icon ?? LayoutDashboard;
+
   return (
     <ConfirmProvider>
-    <div className="flex min-h-screen bg-white">
+    <div className="flex min-h-screen bg-[#f6f7fa]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">{sidebar}</aside>
 
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/30" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-xl">{sidebar}</aside>
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl">{sidebar}</aside>
         </div>
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
-        <header className="sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
           <RouteProgress />
-          <button type="button" onClick={() => setOpen(true)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Buka menu">
-            <Menu className="h-5 w-5" />
-          </button>
-          <div className="flex min-w-0 items-center gap-2 text-[13px] text-slate-400">
-            <span className="hidden h-1.5 w-1.5 rounded-full bg-foni-orange sm:inline-block" aria-hidden="true" />
-            <span className="hidden sm:inline">Admin</span>
-            {current ? <><span className="hidden text-slate-300 sm:inline">/</span><span className="font-semibold text-foni-navy">{current.label}</span></> : null}
-          </div>
-          <div className="ml-auto flex items-center gap-1.5">
-            {(pendingCount ?? 0) + submissionCount > 0 && role !== "klub" ? (
-              <Link href={submissionCount && !pendingCount ? "/admin/pengajuan" : "/admin/persetujuan"} className="hidden items-center gap-1.5 rounded-full bg-foni-orange/15 px-3 py-1 text-[12.5px] font-semibold text-foni-navy hover:bg-foni-orange/25 sm:inline-flex">
-                <ClipboardCheck className="h-3.5 w-3.5" /> {(pendingCount ?? 0) + submissionCount} perlu ditinjau
+          <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
+            <button type="button" onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Buka menu">
+              <Menu className="h-5 w-5" />
+            </button>
+
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-foni-navy text-white shadow-sm shadow-foni-navy/20"><CurrentIcon className="h-4 w-4" /></span>
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-[13.5px] font-bold text-foni-navy">{current?.label ?? "Admin"}</div>
+                <div className="hidden truncate text-[11px] text-slate-400 sm:block">{current?.group ?? "SISDAT"} · SISDAT FONI DKI Jakarta</div>
+              </div>
+            </div>
+
+            <form action="/admin/atlet" method="GET" className="ml-2 hidden min-w-0 flex-1 justify-center md:flex">
+              <label className="group flex h-9 w-full max-w-md items-center gap-2 rounded-full border border-slate-200 bg-slate-50/80 px-3.5 text-[13px] text-slate-500 transition-colors focus-within:border-foni-navy/40 focus-within:bg-white focus-within:shadow-sm hover:bg-white">
+                <Search className="h-4 w-4 shrink-0 text-slate-400 group-focus-within:text-foni-navy" />
+                <input name="q" type="search" placeholder={role === "klub" ? "Cari atlet klub Anda…" : "Cari atlet, klub, atau nomor FIDI…"} className="w-full bg-transparent text-slate-800 placeholder:text-slate-400 focus:outline-none" aria-label="Cari atlet" />
+                <kbd className="hidden rounded-md border border-slate-200 bg-white px-1.5 text-[10px] font-semibold text-slate-400 lg:inline">Enter</kbd>
+              </label>
+            </form>
+
+            <div className="ml-auto flex items-center gap-1.5">
+              <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[12px] text-slate-500 xl:inline-flex" title="Waktu Indonesia Barat">
+                <CalendarClock className="h-3.5 w-3.5 text-foni-orange" /> {today}
+              </span>
+              {reviewTotal > 0 && role !== "klub" ? (
+                <Link href={pendingCount ? "/admin/persetujuan" : submissionCount ? "/admin/pengajuan" : "/admin/laporan"} className="hidden items-center gap-1.5 rounded-full bg-foni-orange px-3 py-1.5 text-[12.5px] font-bold text-foni-navy shadow-sm shadow-foni-orange/30 transition-transform hover:-translate-y-px sm:inline-flex">
+                  <ClipboardCheck className="h-3.5 w-3.5" /> {reviewTotal} perlu ditinjau
+                </Link>
+              ) : null}
+              <Link href="/admin/notifikasi" className="relative rounded-full p-2 text-slate-500 transition-colors hover:bg-foni-navy/[0.06] hover:text-foni-navy" aria-label={`Notifikasi${unreadCount ? `, ${unreadCount} belum dibaca` : ""}`}>
+                <Bell className="h-[18px] w-[18px]" />
+                {unreadCount ? <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-foni-orange px-1 text-center text-[10.5px] font-bold leading-[18px] text-foni-navy ring-2 ring-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
               </Link>
-            ) : null}
-            <Link href="/admin/notifikasi" className="relative rounded-full p-2 text-slate-500 hover:bg-foni-navy/[0.06] hover:text-foni-navy" aria-label={`Notifikasi${unreadCount ? `, ${unreadCount} belum dibaca` : ""}`}>
-              <Bell className="h-[18px] w-[18px]" />
-              {unreadCount ? <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-foni-orange px-1 text-center text-[10.5px] font-bold leading-[18px] text-foni-navy">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
-            </Link>
+              <details className="relative">
+                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 text-[12.5px] text-slate-700 transition-colors hover:border-foni-navy/30 hover:bg-foni-navy/[0.03] [&::-webkit-details-marker]:hidden">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[linear-gradient(135deg,#faae47,#f28c1c)] text-[11px] font-bold text-foni-navy">{initials}</span>
+                  <span className="hidden max-w-[140px] truncate font-medium sm:inline">{email.split("@")[0]}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                </summary>
+                <div className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-foni-navy/10">
+                  <div className="border-b border-slate-100 px-3.5 py-3">
+                    <div className="truncate text-[13px] font-semibold text-foni-navy">{email}</div>
+                    <div className="truncate text-[11.5px] text-slate-500">{ROLE_LABELS[role]}{scope ? ` · ${scope}` : ""}</div>
+                  </div>
+                  <ul className="p-1.5 text-[13px] text-slate-700">
+                    <li><Link href="/admin/panduan" className="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-foni-navy/[0.05]"><BookOpen className="h-4 w-4 text-slate-400" /> Panduan</Link></li>
+                    <li><Link href="/" target="_blank" className="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-foni-navy/[0.05]"><ExternalLink className="h-4 w-4 text-slate-400" /> Lihat situs</Link></li>
+                    <li><form action={signOutAction}><button type="submit" className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> Keluar</button></form></li>
+                  </ul>
+                </div>
+              </details>
+            </div>
           </div>
         </header>
 
@@ -177,7 +237,7 @@ export default function AdminShell({
         </main>
 
         <footer className="px-4 py-4 text-[12px] text-slate-400 sm:px-6 lg:px-8">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-4">
             <span>© {new Date().getFullYear()} FONI Pengprov DKI Jakarta</span>
             <span>
               Develope by{" "}
