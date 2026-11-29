@@ -4,7 +4,7 @@ import { requireRole, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AthleteForm from "@/components/admin/AthleteForm";
-import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
+import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
 import type { AthleteRow } from "@/lib/validations/klub";
 import { updateAthlete } from "../../../actions";
 
@@ -14,8 +14,11 @@ export default async function EditAthletePage({ params }: { params: Promise<{ id
   const session = await requireRole("superadmin", "admin", "cabang");
   const { id, athleteId } = await params;
   const supabase = await createServerSupabase();
-  const [{ data }, { data: klub }, systems] = await Promise.all([
-    supabase.from("athletes").select("*, athlete_points(system_id, points)").eq("id", athleteId).eq("klub_id", id).maybeSingle(),
+  const [data, { data: klub }, systems] = await Promise.all([
+    withPointsFallback(
+      () => supabase.from("athletes").select(ATHLETE_WITH_POINTS).eq("id", athleteId).eq("klub_id", id).maybeSingle(),
+      () => supabase.from("athletes").select("*").eq("id", athleteId).eq("klub_id", id).maybeSingle(),
+    ),
     supabase.from("klub").select("region").eq("id", id).maybeSingle(),
     fetchActivePointSystems(supabase),
   ]);

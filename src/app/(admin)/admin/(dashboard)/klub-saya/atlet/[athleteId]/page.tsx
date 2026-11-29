@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AthleteForm from "@/components/admin/AthleteForm";
-import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
+import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
 import type { AthleteRow } from "@/lib/validations/klub";
 import { submitAthleteUpdate } from "../../actions";
 
@@ -14,8 +14,11 @@ export default async function AjukanUbahAtletPage({ params }: { params: Promise<
   const session = await requireRole("klub");
   const { athleteId } = await params;
   const supabase = await createServerSupabase();
-  const [{ data }, systems] = await Promise.all([
-    supabase.from("athletes").select("*, athlete_points(system_id, points)").eq("id", athleteId).eq("klub_id", session.klubId!).maybeSingle(),
+  const [data, systems] = await Promise.all([
+    withPointsFallback(
+      () => supabase.from("athletes").select(ATHLETE_WITH_POINTS).eq("id", athleteId).eq("klub_id", session.klubId!).maybeSingle(),
+      () => supabase.from("athletes").select("*").eq("id", athleteId).eq("klub_id", session.klubId!).maybeSingle(),
+    ),
     fetchActivePointSystems(supabase),
   ]);
   if (!data) notFound();

@@ -11,7 +11,7 @@ import RowLink from "@/components/admin/RowLink";
 import KlubForm from "@/components/admin/KlubForm";
 import { ButtonLink, EmptyState, IndexTd, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
-import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
+import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
 import { deleteAthlete, updateKlub } from "../actions";
 
 export const metadata: Metadata = { title: "Ubah Klub" };
@@ -29,9 +29,12 @@ export default async function EditKlubPage({
   const { saved } = await searchParams;
 
   const supabase = await createServerSupabase();
-  const [{ data: klubData }, { data: athletesData }, systems] = await Promise.all([
+  const [{ data: klubData }, athletesData, systems] = await Promise.all([
     supabase.from("klub").select("*").eq("id", id).maybeSingle(),
-    supabase.from("athletes").select("*, athlete_points(system_id, points)").eq("klub_id", id).order("name"),
+    withPointsFallback(
+      () => supabase.from("athletes").select(ATHLETE_WITH_POINTS).eq("klub_id", id).order("name"),
+      () => supabase.from("athletes").select("*").eq("klub_id", id).order("name"),
+    ),
     fetchActivePointSystems(supabase),
   ]);
   if (!klubData) notFound();

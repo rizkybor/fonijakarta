@@ -75,6 +75,18 @@ BASE_URL=http://localhost:3005 node --env-file=.env.local supabase/scripts/test-
 - **Storage**: bucket `media` hanya menerima nama file `folder/uuid.ext` dengan ekstensi gambar (migrasi 1000), maks 5 MB.
 - **Dependensi**: `npx -y pnpm@10 audit --prod` harus bersih; jalankan berkala.
 
+## Uji akses per peran & wilayah
+
+Membuat akun percobaan (admin, cabang Jakarta Pusat, cabang Jakarta Selatan, klub), menguji 23 halaman admin per peran,
+dashboard per peran, sidebar, cakupan wilayah, dan mutasi data lewat RLS, lalu menghapus akunnya:
+
+```bash
+BASE_URL=http://localhost:3005 node --env-file=.env.local supabase/scripts/test-roles.mjs
+```
+
+Catatan: halaman yang ditolak dikirim sebagai 200 + redirect ter-stream (karena `loading.tsx`), bukan 307;
+skrip mendeteksi tag `__next-page-redirect`. Konten halaman tidak pernah dirender untuk peran yang ditolak.
+
 ## Perintah
 
 ```bash
