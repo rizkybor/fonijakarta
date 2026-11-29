@@ -14,7 +14,6 @@ import {
   Medal,
   User2Icon,
 } from "lucide-react";
-import { partners } from "@/lib/dummyData";
 import { supabase } from "@/lib/supabase";
 import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 import HeroVideo from "@/components/home/HeroVideo";
@@ -40,6 +39,7 @@ export default async function Home() {
     { count: clubsCount },
     { count: mapsCount },
     { data: allEventsData },
+    { data: partnersData },
   ] = await Promise.all([
     supabase.from("athletes").select("id", { count: "exact", head: true }),
     supabase
@@ -51,7 +51,15 @@ export default async function Home() {
       .from("events")
       .select("id,title,date,location,type,status,image,starts_at,ends_at,is_past")
       .order("starts_at", { ascending: true, nullsFirst: false }),
+    supabase
+      .from("partners")
+      .select("id, name, logo, link")
+      .eq("kind", "partner")
+      .eq("is_active", true)
+      .order("sort_order"),
   ]);
+
+  const partners = (partnersData ?? []) as { id: string; name: string; logo: string | null; link: string | null }[];
 
   const today = todayJakarta();
   const allEvents = (allEventsData || []) as UpcomingEvent[];
@@ -305,7 +313,7 @@ export default async function Home() {
             >
               <div className="w-full max-w-40 h-14 sm:h-16 flex items-center justify-center">
                 <Image
-                  src={partner.logo}
+                  src={partner.logo ?? "/logo/logofonidki.png"}
                   alt={partner.name}
                   width={220}
                   height={80}

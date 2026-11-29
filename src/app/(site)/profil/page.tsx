@@ -1,4 +1,5 @@
-import { pengurusHierarchy } from "@/lib/dummyData";
+import { supabase } from "@/lib/supabase";
+import { groupPengurus } from "@/lib/validations/pengurus";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -7,7 +8,16 @@ export const metadata: Metadata = {
     "Susunan pengurus daerah Federasi Orienteering Nasional Indonesia (FONI) Provinsi DKI Jakarta masa bakti 2026-2031.",
 };
 
-export default function ProfilPage() {
+export const revalidate = 60;
+
+export default async function ProfilPage() {
+  const { data: pengurusData } = await supabase
+    .from("pengurus")
+    .select("id, level, name, position")
+    .order("sort_order")
+    .order("name");
+  const pengurusHierarchy = groupPengurus(pengurusData ?? []);
+
   return (
     <div className="pt-32 pb-24 min-h-screen bg-white">
       <div className="max-w-5xl mx-auto px-6">

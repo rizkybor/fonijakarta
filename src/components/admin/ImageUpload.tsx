@@ -6,7 +6,7 @@ import { ImagePlus, Loader2, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
 
 /**
  * Mengunggah gambar langsung ke bucket Storage "media" (RLS: hanya admin),
@@ -19,7 +19,7 @@ export default function ImageUpload({
   error,
 }: {
   name: string;
-  folder: "berita" | "events" | "maps";
+  folder: "berita" | "events" | "maps" | "logos";
   defaultValue?: string;
   error?: string;
 }) {
@@ -31,7 +31,7 @@ export default function ImageUpload({
   async function onFile(file: File | undefined) {
     if (!file) return;
     setLocalError(null);
-    if (!ALLOWED.includes(file.type)) return setLocalError("Format harus JPG, PNG, WebP, atau GIF.");
+    if (!ALLOWED.includes(file.type)) return setLocalError("Format harus JPG, PNG, WebP, GIF, atau SVG.");
     if (file.size > MAX_BYTES) return setLocalError("Ukuran maksimal 5 MB.");
 
     setUploading(true);
@@ -75,7 +75,7 @@ export default function ImageUpload({
         <label className="flex flex-col items-center justify-center gap-2 w-full aspect-video rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-500 cursor-pointer hover:border-foni-navy hover:text-foni-navy transition-colors">
           {uploading ? <Loader2 className="w-6 h-6 animate-spin" /> : <ImagePlus className="w-6 h-6" />}
           <span className="text-sm font-semibold">{uploading ? "Mengunggah..." : "Pilih gambar"}</span>
-          <span className="text-xs text-slate-400">JPG, PNG, WebP, GIF. Maks 5 MB.</span>
+          <span className="text-xs text-slate-400">JPG, PNG, WebP, GIF, SVG. Maks 5 MB.</span>
           <input
             ref={fileRef}
             type="file"
