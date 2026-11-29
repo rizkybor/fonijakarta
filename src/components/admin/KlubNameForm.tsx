@@ -2,25 +2,34 @@
 
 import { useActionState } from "react";
 import FormField, { inputClass } from "@/components/admin/FormField";
-import { textareaClass } from "@/components/admin/ui";
 import SubmitRow from "@/components/admin/SubmitRow";
+import ImageUpload from "@/components/admin/ImageUpload";
+import { textareaClass } from "@/components/admin/ui";
 import type { KlubNameState } from "@/app/(admin)/admin/(dashboard)/klub-saya/actions";
 
 export default function KlubNameForm({
   action,
-  initialName,
+  initial,
 }: {
   action: (prev: KlubNameState, formData: FormData) => Promise<KlubNameState>;
-  initialName: string;
+  initial: { name: string; logo: string | null; banner: string | null };
 }) {
   const [state, formAction, pending] = useActionState<KlubNameState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
   return (
-    <form action={formAction} className="max-w-2xl space-y-6">
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
-        <FormField required label="Nama klub" htmlFor="name" error={fe.name}>
-          <input id="name" name="name" className={inputClass} defaultValue={initialName} required />
+    <form action={formAction} className="max-w-2xl space-y-4">
+      <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+        <FormField label="Nama klub" htmlFor="name" error={fe.name} required>
+          <input id="name" name="name" className={inputClass} defaultValue={initial.name} required />
         </FormField>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField label="Logo klub" error={fe.logo} hint="Persegi, PNG/SVG transparan disarankan. Hapus gambar untuk mengosongkan.">
+            <ImageUpload name="logo" folder="klub" aspect="square" defaultValue={initial.logo ?? ""} />
+          </FormField>
+          <FormField label="Banner klub" error={fe.banner} hint="Lanskap, disarankan 1600×600 px.">
+            <ImageUpload name="banner" folder="klub" defaultValue={initial.banner ?? ""} />
+          </FormField>
+        </div>
         <FormField label="Catatan untuk peninjau" htmlFor="note" error={fe.note} hint="Opsional. Alasan perubahan.">
           <textarea id="note" name="note" rows={3} className={textareaClass} />
         </FormField>

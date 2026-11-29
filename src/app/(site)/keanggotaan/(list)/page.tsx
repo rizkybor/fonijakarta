@@ -11,15 +11,19 @@ export const metadata: Metadata = {
 
 export const revalidate = 60;
 
-type KlubRow = { id: string; name: string; region: string; registered: boolean; athletes: { id: string }[] };
+type KlubRow = { id: string; name: string; region: string; registered: boolean; logo: string | null; athletes: { id: string }[] };
 type SdmRow = { id: string; region: string; role: "mapper" | "planner" | "adviser"; name: string; phone: string; club: string };
 
 export default async function KeanggotaanPage() {
-  const [{ data: clubsData }, { data: sdmData }] = await Promise.all([
-    supabase.from("klub").select("id, name, region, registered, athletes(id)").order("name"),
+  const [clubsRes, { data: sdmData }] = await Promise.all([
+    supabase.from("klub").select("id, name, region, registered, logo, athletes(id)").order("name"),
     supabase.from("sdm_tersertifikasi").select("id, region, role, name, phone, club").order("name"),
   ]);
-  const clubs: ClubItem[] = ((clubsData || []) as KlubRow[]).map((k) => ({ id: k.id, name: k.name, region: k.region, registered: k.registered, athletes: k.athletes?.length ?? 0 }));
+  // Fallback bila kolom logo belum ada (migrasi 1300 belum dijalankan).
+  const clubsData = clubsRes.error
+    ? (await supabase.from("klub").select("id, name, region, registered, athletes(id)").order("name")).data
+    : clubsRes.data;
+  const clubs: ClubItem[] = ((clubsData || []) as KlubRow[]).map((k) => ({ id: k.id, name: k.name, region: k.region, registered: k.registered, athletes: k.athletes?.length ?? 0, logo: k.logo ?? null }));
   const sdm: SdmItem[] = (sdmData || []) as SdmRow[];
   const totals = {
     clubs: clubs.length,

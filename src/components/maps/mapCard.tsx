@@ -43,7 +43,11 @@ export default function MapCard({ mapItem }: { mapItem: AppMap }) {
       <div className="cursor-pointer min-w-[320px] md:min-w-[400px] w-[85vw] md:w-[400px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200 flex flex-col hover:border-foni-navy transition-colors duration-300 group">
         {/* Image Thumbnail */}
         <div
-          className="relative h-48 bg-slate-100 overflow-hidden rounded-t-2xl"
+          className="relative h-48 bg-slate-100 overflow-hidden rounded-t-2xl cursor-zoom-in"
+          role="button"
+          tabIndex={0}
+          aria-label="Perbesar peta"
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setShowModal(true); } }}
           onClick={() => setShowModal(true)}
         >
           <Image
@@ -146,11 +150,11 @@ export default function MapCard({ mapItem }: { mapItem: AppMap }) {
       {/* Modal Preview */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out"
           onClick={() => setShowModal(false)}
         >
           <div
-            className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl"
+            className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl cursor-default"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

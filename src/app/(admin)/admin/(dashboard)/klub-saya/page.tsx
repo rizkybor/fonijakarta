@@ -4,6 +4,7 @@ import { Plus, Pencil, ExternalLink, Trash2, X, Inbox } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
+import Avatar from "@/components/Avatar";
 import ActionButton from "@/components/admin/ActionButton";
 import RowLink from "@/components/admin/RowLink";
 import RequestCard from "@/components/admin/RequestCard";
@@ -49,7 +50,7 @@ export default async function KlubSayaPage({
         actions={
           <>
             <ButtonLink href={`/keanggotaan/${klub.id}`} target="_blank" variant="secondary"><ExternalLink className="h-4 w-4" /> Lihat</ButtonLink>
-            <ButtonLink href="/admin/klub-saya/ubah" variant="secondary"><Pencil className="h-4 w-4" /> Ubah nama klub</ButtonLink>
+            <ButtonLink href="/admin/klub-saya/ubah" variant="secondary"><Pencil className="h-4 w-4" /> Ubah profil klub</ButtonLink>
             <ButtonLink href="/admin/klub-saya/atlet/new"><Plus className="h-4 w-4" /> Ajukan atlet baru</ButtonLink>
           </>
         }
@@ -77,6 +78,7 @@ export default async function KlubSayaPage({
                 <RowLink key={a.id} href={`/admin/klub-saya/atlet/${a.id}`} className={trClass}>
                   <IndexTd n={i + 1} />
                   <Td>
+                    <Avatar src={a.photo} alt="" size={32} className="mr-2.5 rounded-lg align-middle" />
                     <span className="font-medium text-slate-900">{a.name}</span>
                     {pendingTargets.has(a.id) ? <Badge tone="warning" className="ml-2">ada pengajuan</Badge> : null}
                   </Td>

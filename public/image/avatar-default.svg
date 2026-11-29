@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Foto belum tersedia">
+  <rect width="128" height="128" rx="24" fill="#080859"/>
+  <circle cx="64" cy="48" r="22" fill="#faae47"/>
+  <path d="M20 118c4-26 22-40 44-40s40 14 44 40" fill="#faae47"/>
+  <rect width="128" height="128" rx="24" fill="url(#g)"/>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#000000" stop-opacity="0.12"/></linearGradient></defs>
+</svg>

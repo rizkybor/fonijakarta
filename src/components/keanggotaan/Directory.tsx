@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Search, Users, ChevronRight, ShieldCheck, Map, Navigation, CheckCircle2, Phone, X } from "lucide-react";
 
-export type ClubItem = { id: string; name: string; region: string; registered: boolean; athletes: number };
+export type ClubItem = { id: string; name: string; region: string; registered: boolean; athletes: number; logo: string | null };
 export type SdmItem = { id: string; region: string; role: "mapper" | "planner" | "adviser"; name: string; phone: string; club: string };
 
 export const ROLE_INFO = {
@@ -104,7 +105,7 @@ export default function Directory({ regions, clubs, sdm }: { regions: string[]; 
                       {rc.map((c) => (
                         <li key={c.id}>
                           <Link href={`/keanggotaan/${c.id}`} className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-foni-navy hover:shadow-lg hover:shadow-foni-navy/5">
-                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-foni-navy text-sm font-black text-foni-orange">{c.name.replace(/[^A-Za-z0-9 ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>
+                            {c.logo ? <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white"><Image src={c.logo} alt="" fill unoptimized sizes="44px" className="object-contain p-1" /></span> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-foni-navy text-sm font-black text-foni-orange">{c.name.replace(/[^A-Za-z0-9 ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>}
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[15px] font-bold text-slate-900 group-hover:text-foni-navy">{c.name}</span>
                               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">

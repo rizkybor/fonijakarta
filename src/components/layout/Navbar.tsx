@@ -191,7 +191,8 @@ export default function Navbar() {
       {/* Backdrop overlay for mobile menu */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-500"
+          className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-500 cursor-pointer"
+          aria-hidden="true"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}

@@ -3,7 +3,7 @@ import { Badge } from "@/components/admin/ui";
 import { CR_STATUS, CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 
 const TONE: Record<string, "warning" | "success" | "danger"> = { pending: "warning", approved: "success", rejected: "danger" };
-const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas" };
+const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas", logo: "Logo", banner: "Banner", photo: "Foto" };
 
 export default function RequestCard({ cr, index, actions }: { cr: ChangeRequestRow; index?: number; actions?: ReactNode }) {
   const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -11,6 +11,7 @@ export default function RequestCard({ cr, index, actions }: { cr: ChangeRequestR
     if (k === "points" && v && typeof v === "object") {
       return Object.entries(v as Record<string, unknown>).map(([code, n]) => [`Poin ${code.toUpperCase()}`, n]);
     }
+    if ((k === "logo" || k === "banner" || k === "photo") && v === "") return [[k, "(dikosongkan)"]];
     return v !== null && v !== "" && typeof v !== "object" ? [[k, v]] : [];
   });
 
@@ -30,7 +31,7 @@ export default function RequestCard({ cr, index, actions }: { cr: ChangeRequestR
       {entries.length ? (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] sm:grid-cols-4">
           {entries.map(([k, v]) => (
-            <div key={k}><dt className="text-[11.5px] text-slate-400">{LABELS[k] ?? k}</dt><dd className="font-medium text-slate-800">{String(v)}</dd></div>
+            <div key={k}><dt className="text-[11.5px] text-slate-400">{LABELS[k] ?? k}</dt><dd className="font-medium text-slate-800">{typeof v === "string" && /^https?:\/\//.test(v) ? <a href={v} target="_blank" rel="noopener noreferrer" className="text-foni-navy underline underline-offset-2">Lihat gambar</a> : String(v)}</dd></div>
           ))}
         </dl>
       ) : null}

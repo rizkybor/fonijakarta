@@ -2,8 +2,9 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { ArrowDownAZ, ArrowUpDown, Search, Users, X } from "lucide-react";
+import Avatar from "@/components/Avatar";
 
-export type RosterAthlete = { id: string; name: string; gender: string; class: string; points: Record<string, number> };
+export type RosterAthlete = { id: string; name: string; gender: string; class: string; photo: string | null; points: Record<string, number> };
 export type RosterSystem = { id: string; code: string; name: string; description: string | null };
 
 type SortKey = "name" | "class" | string; // string = system id
@@ -65,7 +66,7 @@ export default function Roster({ athletes, systems }: { athletes: RosterAthlete[
             {rows.map((a, i) => (
               <tr key={a.id} className="transition-colors hover:bg-foni-navy/[0.03]">
                 <td className="px-5 py-4 text-right text-sm tabular-nums text-slate-400">{i + 1}</td>
-                <td className="px-5 py-4"><span className="text-[15px] font-bold text-slate-900">{a.name}</span></td>
+                <td className="px-5 py-4"><span className="flex items-center gap-3"><Avatar src={a.photo} alt={a.name} size={40} /><span className="text-[15px] font-bold text-slate-900">{a.name}</span></span></td>
                 <td className="px-5 py-4"><span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${a.gender === "P" ? "bg-rose-50 text-rose-600" : "bg-sky-50 text-sky-700"}`} title={a.gender === "P" ? "Putri" : "Putra"}>{a.gender}</span></td>
                 <td className="px-5 py-4"><span className="rounded-lg bg-foni-navy/5 px-2.5 py-1 text-xs font-bold tracking-wider text-foni-navy">{a.class}</span></td>
                 {systems.map((s) => {
