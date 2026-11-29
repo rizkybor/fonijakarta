@@ -32,6 +32,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 19 | `20261130001900_athlete_profiles_recap.sql` | `athletes.status`, `athlete_profiles` (data pribadi, RLS berjenjang via `can_view_athlete()`), view `athlete_recap` untuk `/admin/atlet`, hak `atlet.view`, `review_change_request` menerapkan photo/status/profile, klub membaca riwayat delegasi atletnya; perbaikan `can_edit_athlete` (cabang terbatas wilayah) |
 | 20 | `20261130002000_audit_tracking_idcard.sql` | `created_by`/`updated_by` + trigger `set_audit()` di semua tabel inti, view `account_labels`, `status_history` + trigger pelacakan (change_requests/submissions/reports), `member_no` atlet (FDKI-A-xxxxx) & SDM (FDKI-S-xxxxx) + `sdm.photo` untuk kartu FIDI (FONI DKI Identity), `athlete_recap` dibuat ulang |
 | 21 | `20261130002100_fidi_member_no.sql` | Penomoran FIDI: `FIDI-<A\|S>-<kode wilayah>-<5 digit>` (P/U/B/S/T/K) dengan `member_counters` per jenis & wilayah, `region_code()`, `next_member_no()`; nomor FDKI lama dibuat ulang |
+| 22 | `20261130002200_account_labels_fn.sql` | View `account_labels` (SECURITY DEFINER view, ditandai Advisor) diganti fungsi `account_labels(uuid[])` SECURITY DEFINER untuk akun login; `athlete_recap` dipastikan `security_invoker` |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

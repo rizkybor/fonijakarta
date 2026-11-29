@@ -62,7 +62,10 @@ export default async function KlubSayaPage({
       <AnnouncementBanner />
 
       <Panel className="mb-6">
-        <PanelHeader title={`Atlet (${athletes.length})`} />
+        <PanelHeader title={`Atlet (${athletes.length})`} actions={athletes.length ? <>
+          <ButtonLink href={`/admin/atlet/kartu?klub=${klubId}&mode=zip`} size="sm" variant="secondary" target="_blank" title="ZIP berisi PDF FIDI per atlet"><IdCard className="h-3.5 w-3.5" /> FIDI semua ({athletes.length})</ButtonLink>
+          <ButtonLink href={`/admin/atlet/kartu?klub=${klubId}&mode=pdf`} size="sm" variant="ghost" target="_blank" title="Satu PDF gabungan untuk dicetak">Cetak 1 PDF</ButtonLink>
+        </> : undefined} />
         <TableWrap>
           <Table className="min-w-[560px]">
             <thead>

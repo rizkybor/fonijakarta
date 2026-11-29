@@ -57,7 +57,11 @@ export default async function EditKlubPage({
         <Panel className="xl:col-span-2">
           <PanelHeader
             title={`Atlet (${athletes.length})`}
-            actions={<ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm"><Plus className="h-3.5 w-3.5" /> Tambah atlet</ButtonLink>}
+            actions={<>
+              {athletes.length ? <ButtonLink href={`/admin/atlet/kartu?klub=${klub.id}&mode=zip`} size="sm" variant="secondary" target="_blank" title="ZIP berisi PDF FIDI per atlet"><IdCard className="h-3.5 w-3.5" /> FIDI semua ({athletes.length})</ButtonLink> : null}
+              {athletes.length ? <ButtonLink href={`/admin/atlet/kartu?klub=${klub.id}&mode=pdf`} size="sm" variant="ghost" target="_blank" title="Satu PDF gabungan untuk dicetak">Cetak 1 PDF</ButtonLink> : null}
+              <ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm"><Plus className="h-3.5 w-3.5" /> Tambah atlet</ButtonLink>
+            </>}
           />
           <TableWrap>
             <Table className="min-w-[520px]">

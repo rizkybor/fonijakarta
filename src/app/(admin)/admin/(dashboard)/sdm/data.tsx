@@ -7,6 +7,7 @@ import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/pagin
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
 import DeleteButton from "@/components/admin/DeleteButton";
 import RowLink from "@/components/admin/RowLink";
+import { RowSelectBox } from "@/components/admin/BatchSelect";
 import { SDM_ROLES, type SdmRow } from "@/lib/validations/sdm";
 import { deleteSdm } from "./actions";
 
@@ -37,6 +38,7 @@ export function renderSdmRows(rows: Row[], page: number) {
   const label = (v: string) => SDM_ROLES.find((r) => r.value === v)?.label ?? v;
   return rows.map((row, i) => (
     <RowLink key={row.id} href={`/admin/sdm/${row.id}`} className={trClass}>
+      <Td className="w-8 pr-0"><RowSelectBox id={row.id} label={row.name} /></Td>
       <IndexTd n={offset + i + 1} />
       <Td className="font-medium text-slate-900">{row.name}</Td>
       <Td><Badge tone={TONE[row.role] ?? "neutral"}>{label(row.role)}</Badge></Td>

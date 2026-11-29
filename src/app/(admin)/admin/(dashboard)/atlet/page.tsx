@@ -7,6 +7,7 @@ import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
 import InfiniteTable from "@/components/admin/InfiniteTable";
 import SortTh from "@/components/admin/SortTh";
 import ListEmpty from "@/components/admin/ListEmpty";
+import { BatchBar, SelectAllBox } from "@/components/admin/BatchSelect";
 import { Notice, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
 import { REGIONS } from "@/lib/regions";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
@@ -53,7 +54,7 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
   const sort = filters.sort ?? "name", dir = filters.dir === "desc" ? "desc" : "asc";
   const thProps = { current: sort, dir, params: filters as Record<string, string | undefined>, pathname: "/admin/atlet" } as const;
   const desc = scope.klubId ? `Seluruh atlet ${session.klubName ?? "klub Anda"}.` : scope.region ? `Seluruh atlet klub di ${scope.region}.` : "Seluruh atlet semua klub di DKI Jakarta.";
-  const colSpan = 7 + systems.length + (showKlub ? 1 : 0);
+  const colSpan = 8 + systems.length + (showKlub ? 1 : 0);
   const filtered = Boolean(filters.q || filters.region || filters.klub || filters.gender || filters.class || filters.status);
 
   const tiles = [
@@ -83,10 +84,12 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
 
       <Panel>
         <FilterBar fields={fields} />
+        <form method="GET" action="/admin/atlet/kartu" target="_blank">
         <TableWrap>
           <Table className="min-w-[760px]">
             <thead>
               <tr>
+                <Th className="w-8 pr-0"><SelectAllBox /></Th>
                 <Th align="right">No</Th>
                 <SortTh label="Atlet" sortKey="name" {...thProps} />
                 <SortTh label="Kelas" sortKey="class" {...thProps} />
@@ -107,7 +110,10 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
             />
           </Table>
         </TableWrap>
+        <BatchBar action="/admin/atlet/kartu" noun="atlet" />
+        </form>
       </Panel>
+      <p className="mt-2 text-[12px] text-slate-400">Centang atlet untuk mengunduh FIDI sekaligus: ZIP berisi PDF per orang (folder wilayah/klub, nama file otomatis), atau satu PDF gabungan untuk dicetak.</p>
     </>
   );
 }
