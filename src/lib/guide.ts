@@ -1,0 +1,165 @@
+import type { Role } from "@/lib/auth/roles";
+
+export type GuideStep = string;
+export type GuideSection = {
+  id: string;
+  title: string;
+  roles: Role[];
+  href?: string;            // menu terkait
+  summary: string;
+  steps?: GuideStep[];      // langkah berurutan
+  tips?: string[];          // catatan penting
+};
+
+export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
+  superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun, mengubah struktur pengurus, dan mitra." },
+  admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun, struktur pengurus, dan mitra." },
+  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, SDM tersertifikasi, dan peta di wilayah Anda. Meninjau pengajuan dari akun klub di wilayah Anda, dan mengajukan usulan ke Pengurus Provinsi." },
+  klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan data atlet, serta mengirim pengajuan kegiatan, peta, atau sertifikasi ke Pengurus Cabang. Setiap perubahan berlaku setelah disetujui." },
+};
+
+const ALL: Role[] = ["superadmin", "admin", "cabang", "klub"];
+const PROV: Role[] = ["superadmin", "admin"];
+const REGION: Role[] = ["superadmin", "admin", "cabang"];
+
+export const GUIDE: GuideSection[] = [
+  {
+    id: "dashboard", title: "Dashboard", roles: REGION, href: "/admin",
+    summary: "Ringkasan angka dan hal yang perlu ditindak. Kartu angka bisa diklik untuk membuka daftarnya.",
+    tips: ["Peringatan kuning di atas berarti ada pengajuan yang menunggu Anda.", "Aksi cepat di kanan berisi tugas yang paling sering dilakukan."],
+  },
+  {
+    id: "navigasi", title: "Navigasi umum", roles: ALL,
+    summary: "Pola yang sama berlaku di semua menu: daftar di kiri, tombol tambah di kanan atas, klik baris untuk membuka.",
+    steps: [
+      "Gunakan kotak pencarian dan filter di atas tabel; daftar langsung menyaring tanpa menekan tombol.",
+      "Klik di mana saja pada baris tabel untuk membuka halaman ubah. Tombol di ujung kanan baris untuk aksi lain.",
+      "Gulir ke bawah untuk memuat data berikutnya secara otomatis.",
+      "Tanda bintang merah pada label berarti wajib diisi. Pesan merah di bawah kolom menunjukkan apa yang perlu diperbaiki.",
+      "Lonceng di kanan atas menampilkan notifikasi. Angka oranye adalah jumlah yang belum dibaca.",
+    ],
+  },
+  {
+    id: "berita", title: "Berita", roles: PROV, href: "/admin/berita",
+    summary: "Artikel di halaman Berita situs. Mendukung draf, sorotan utama, dan editor teks kaya.",
+    steps: [
+      "Buka Berita, klik Tulis berita.",
+      "Isi judul; slug (alamat URL) terbentuk otomatis dan bisa diubah sebelum disimpan.",
+      "Tulis ringkasan (tampil di daftar dan pratinjau media sosial) dan isi berita di editor.",
+      "Unggah gambar utama (JPG, PNG, WebP, maks 5 MB), pilih kategori dan tanggal terbit.",
+      "Hilangkan centang Terbitkan untuk menyimpan sebagai draf; centang Sorotan utama agar tampil di bagian atas.",
+      "Klik Simpan. Situs publik diperbarui seketika.",
+    ],
+    tips: ["Mengubah slug berita yang sudah terbit akan mengubah alamatnya; tautan lama tidak lagi berfungsi."],
+  },
+  {
+    id: "events", title: "Events", roles: PROV, href: "/admin/events",
+    summary: "Jadwal kegiatan, kompetisi, dan workshop. Status lewat atau akan datang dihitung otomatis dari tanggal.",
+    steps: [
+      "Klik Tambah event, isi judul, tanggal mulai, dan tanggal selesai bila lebih dari satu hari.",
+      "Pilih kategori (Event atau Workshop), tipe, lokasi, dan penyelenggara.",
+      "Isi tautan pendaftaran dan set status Pendaftaran dibuka agar tombol daftar tampil di situs.",
+      "Setelah acara, ubah status menjadi Selesai.",
+    ],
+  },
+  {
+    id: "peta", title: "Galeri peta", roles: REGION, href: "/admin/peta",
+    summary: "Koleksi peta orienteering yang tampil di halaman Maps, dikelompokkan per wilayah.",
+    steps: [
+      "Klik Tambah peta, isi nama, wilayah, skala, interval kontur, tahun, standar, dan luas area.",
+      "Unggah gambar peta. Status Perlu pembaruan menandai peta yang sudah tidak akurat.",
+      "Isi kontak pemetaan bila ingin tampil di situs.",
+    ],
+    tips: ["Akun cabang hanya melihat dan mengelola peta di wilayahnya; kolom wilayah terkunci otomatis."],
+  },
+  {
+    id: "klub", title: "Klub & atlet", roles: REGION, href: "/admin/klub",
+    summary: "Klub anggota beserta atletnya. Buka klub untuk mengelola daftar atlet dan poinnya.",
+    steps: [
+      "Klik Tambah klub, isi nama dan wilayah, centang Terdaftar resmi bila sudah terdaftar di FONI DKI.",
+      "Setelah disimpan Anda diarahkan ke halaman klub; klik Tambah atlet.",
+      "Isi nama, jenis kelamin, kelas (misalnya M21, W18), dan poin untuk tiap sistem poin yang aktif.",
+      "Menghapus klub ikut menghapus semua atletnya; pastikan sebelum mengonfirmasi.",
+    ],
+    tips: ["Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan."],
+  },
+  {
+    id: "sdm", title: "SDM tersertifikasi", roles: REGION, href: "/admin/sdm",
+    summary: "Daftar mapper, course planner, dan event adviser bersertifikat per wilayah, tampil di halaman Keanggotaan.",
+    steps: ["Klik Tambah SDM, isi nama, peran, wilayah, telepon, dan klub.", "Nomor telepon tampil di situs publik; pastikan sudah disetujui pemiliknya."],
+  },
+  {
+    id: "persetujuan", title: "Persetujuan atlet", roles: REGION, href: "/admin/persetujuan",
+    summary: "Pengajuan perubahan data atlet dari akun klub: tambah, ubah, hapus atlet, dan ubah nama klub.",
+    steps: [
+      "Buka Persetujuan atlet; pengajuan yang menunggu tampil paling atas.",
+      "Periksa detail yang diajukan, lalu klik Setujui untuk menerapkannya langsung ke data, atau Tolak dengan alasan.",
+      "Pengaju mendapat notifikasi atas keputusan Anda.",
+    ],
+    tips: ["Cabang hanya melihat pengajuan dari klub di wilayahnya."],
+  },
+  {
+    id: "pengajuan", title: "Pengajuan", roles: ALL, href: "/admin/pengajuan",
+    summary: "Pengajuan berjenjang dengan lampiran: klub ke cabang, cabang ke provinsi. Jenisnya event atau kegiatan, peta, sertifikasi SDM, dan umum.",
+    steps: [
+      "Pengaju: klik Buat pengajuan, pilih jenis, isi judul dan uraian, lengkapi detail sesuai jenis, lalu lampirkan dokumen (PDF, gambar, Word, Excel; maks 1,5 MB per file, 8 file).",
+      "Pengaju: pilih prioritas dan tenggat bila ada, klik Kirim pengajuan. Peninjau mendapat notifikasi.",
+      "Peninjau: buka pengajuan, unduh lampiran, lalu Setujui, Minta perbaikan, atau Tolak. Catatan wajib untuk dua pilihan terakhir.",
+      "Pengaju: bila diminta perbaikan, buka pengajuan, klik Perbaiki & ajukan ulang, lalu kirim lagi.",
+    ],
+    tips: ["Pengajuan yang sudah disetujui atau ditolak tidak bisa diubah atau dihapus.", "Pengurus Provinsi dapat melihat dan meninjau semua pengajuan, termasuk yang ditujukan ke cabang."],
+  },
+  {
+    id: "klub-saya", title: "Klub saya", roles: ["klub"], href: "/admin/klub-saya",
+    summary: "Data klub dan atlet Anda. Semua perubahan diajukan dulu ke Pengurus Cabang.",
+    steps: [
+      "Klik Ajukan atlet baru, isi data dan poin, lalu Ajukan.",
+      "Untuk mengubah atlet, klik Ajukan ubah pada barisnya. Untuk menghapus, klik Ajukan hapus.",
+      "Untuk mengganti nama klub, klik Ubah nama klub dan sertakan alasan.",
+      "Pantau statusnya di Riwayat pengajuan. Pengajuan yang masih menunggu bisa dibatalkan.",
+    ],
+    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang."],
+  },
+  {
+    id: "sistem-poin", title: "Sistem poin", roles: PROV, href: "/admin/sistem-poin",
+    summary: "Kolom poin atlet seperti NRE dan WRE. Bisa dinonaktifkan atau ditambah sistem baru, misalnya poin seri lokal.",
+    steps: [
+      "Klik Nonaktifkan untuk menyembunyikan kolom dari situs dan form tanpa menghapus datanya; klik Aktifkan untuk mengembalikan.",
+      "Klik Tambah sistem, isi nama kolom, kode unik (huruf kecil), keterangan, dan urutan.",
+      "Menghapus sistem ikut menghapus seluruh nilai poinnya.",
+    ],
+  },
+  {
+    id: "pengurus", title: "Pengurus", roles: ["superadmin"], href: "/admin/pengurus",
+    summary: "Struktur kepengurusan di halaman Profil situs, dikelompokkan per bidang.",
+    steps: ["Klik Tambah pengurus, pilih atau ketik kelompok, isi nama, jabatan, dan urutan.", "Pola urutan: nomor kelompok dikali 100 ditambah urutan anggota, misalnya 701, 702 untuk kelompok ke-7."],
+  },
+  {
+    id: "partner", title: "Mitra & sponsor", roles: ["superadmin"], href: "/admin/partner",
+    summary: "Logo pendukung di beranda dan daftar sponsor di sidebar Berita.",
+    steps: ["Pilih jenis Pendukung (logo wajib) atau Sponsor (tingkat platinum, gold, silver).", "Gunakan Tampilkan di situs untuk menyembunyikan sementara tanpa menghapus."],
+  },
+  {
+    id: "akun", title: "Akun", roles: ["superadmin"], href: "/admin/akun",
+    summary: "Membuat akun, menetapkan peran, mereset kata sandi, mencabut, atau menghapus akun.",
+    steps: [
+      "Isi email dan peran. Untuk Pengurus Cabang pilih wilayah; untuk Pengurus Klub pilih klubnya (satu akun per klub).",
+      "Kosongkan kata sandi agar dibuat otomatis. Setelah disimpan, salin email dan sandi yang tampil, lalu kirim ke pemiliknya; sandi tidak ditampilkan lagi.",
+      "Reset sandi dari tombol di baris akun. Ubah peran membuka halaman tersendiri. Cabut melepas akses tanpa menghapus user; Hapus menghapus user sepenuhnya.",
+    ],
+    tips: ["Superadmin tidak bisa dibuat dari halaman ini.", "Jika seseorang melihat pesan 'belum terdaftar sebagai admin' saat login, tetapkan perannya di sini lalu minta login kembali."],
+  },
+  {
+    id: "notifikasi", title: "Notifikasi", roles: ALL, href: "/admin/notifikasi",
+    summary: "Pemberitahuan pengajuan baru, permintaan perbaikan, dan keputusan. Klik notifikasi untuk membuka halamannya.",
+    tips: ["Gunakan Tandai semua dibaca dan Bersihkan yang dibaca untuk merapikan daftar.", "Notifikasi belum dikirim lewat email."],
+  },
+];
+
+export const FAQ: { q: string; a: string; roles: Role[] }[] = [
+  { q: "Perubahan tidak muncul di situs publik?", a: "Situs diperbarui seketika setelah disimpan. Jika belum, muat ulang halaman tanpa cache (Ctrl+Shift+R atau Cmd+Shift+R).", roles: ALL },
+  { q: "Lupa kata sandi?", a: "Hubungi superadmin untuk mereset sandi dari menu Akun. Belum ada reset mandiri lewat email.", roles: ALL },
+  { q: "Unggahan gambar gagal?", a: "Pastikan format JPG, PNG, WebP, atau GIF dan ukuran di bawah 5 MB. Lampiran pengajuan dibatasi 1,5 MB per file.", roles: ALL },
+  { q: "Kenapa saya tidak bisa membuka menu tertentu?", a: "Menu mengikuti peran akun. Halaman di luar peran Anda akan mengarahkan kembali ke dashboard.", roles: ALL },
+  { q: "Bagaimana memberi akses ke klub baru?", a: "Pastikan klubnya sudah ada di menu Klub, lalu buat akun berperan Pengurus Klub dan pilih klub tersebut.", roles: ["superadmin"] },
+];
