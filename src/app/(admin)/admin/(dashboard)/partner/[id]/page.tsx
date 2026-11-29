@@ -6,6 +6,7 @@ import PageHeader from "@/components/admin/PageHeader";
 import PartnerForm from "@/components/admin/PartnerForm";
 import type { PartnerRow } from "@/lib/validations/partner";
 import { updatePartner } from "../actions";
+import AuditTrail from "@/components/admin/AuditTrail";
 
 export const metadata: Metadata = { title: "Ubah Mitra" };
 
@@ -21,6 +22,7 @@ export default async function EditPartnerPage({ params }: { params: Promise<{ id
     <>
       <PageHeader title="Ubah mitra / sponsor" description={row.name} />
       <PartnerForm action={updatePartner.bind(null, row.id)} initial={row} />
+      <AuditTrail row={row} className="mt-5 max-w-2xl" />
     </>
   );
 }

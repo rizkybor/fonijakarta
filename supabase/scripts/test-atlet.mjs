@@ -68,6 +68,22 @@ try {
   const { data: sys } = await sa.from("point_systems").select("id").eq("is_active", true).limit(1).maybeSingle();
   if (sys) { const s2 = await get(sessions.superadmin.cookie, `/admin/atlet?sort=points:${sys.id}&dir=desc`); ok("superadmin", "sort poin per sistem", s2.status === 200 && !s2.html.includes("Gagal memuat")); }
   const s3 = await get(sessions.superadmin.cookie, `/admin/atlet?region=Jakarta%20Selatan&gender=L&status=active`); ok("superadmin", "filter wilayah+gender+status", s3.status === 200 && !s3.html.includes(atlPusat.name));
+  // ID Card PDF (butuh migrasi 2000: member_no)
+  const hasMember = !(await sa.from("athletes").select("member_no").limit(1)).error;
+  if (hasMember) {
+    const pdf = async (cookie, path) => { const r = await fetch(BASE + path, { headers: { cookie } }); const buf = Buffer.from(await r.arrayBuffer()); return { status: r.status, type: r.headers.get("content-type") ?? "", size: buf.length, isPdf: buf.subarray(0, 5).toString() === "%PDF-" }; };
+    for (const peran of ["klub", "cabang", "admin"]) {
+      const c = await pdf(sessions[peran].cookie, `/admin/atlet/${atlPusat.id}/kartu`);
+      ok(peran, "unduh ID Card atlet (PDF kecil)", c.status === 200 && c.isPdf && c.size < 250_000, `${c.status} ${c.type} ${c.size}B`);
+    }
+    const other = await pdf(sessions.cabang.cookie, `/admin/atlet/${atlSelatan.id}/kartu`); ok("cabang", "ID Card atlet wilayah lain ditolak", other.status === 404);
+    const { data: sdmRow } = await sa.from("sdm_tersertifikasi").select("id, region").eq("region", "Jakarta Pusat").limit(1).maybeSingle();
+    if (sdmRow) { const sc = await pdf(sessions.cabang.cookie, `/admin/sdm/${sdmRow.id}/kartu`); ok("cabang", "unduh ID Card SDM", sc.status === 200 && sc.isPdf && sc.size < 250_000, `${sc.status} ${sc.size}B`); }
+    const { data: mn } = await sa.from("athletes").select("member_no").eq("id", atlPusat.id).single();
+    const v = await fetch(`${BASE}/verifikasi/${mn.member_no}`); const vh = await v.text(); ok("publik", "halaman verifikasi kartu", v.status === 200 && vh.includes(atlPusat.name) && vh.includes("Kartu terdaftar"));
+    const v2 = await fetch(`${BASE}/verifikasi/FDKI-A-99999`); ok("publik", "verifikasi nomor tidak ada", (await v2.text()).includes("tidak ditemukan"));
+  } else ok("sistem", "ID Card dilewati (migrasi 2000 belum ada)", true);
+
   // anon tidak bisa baca view
   const an = await mk().from("athlete_recap").select("id").limit(1); ok("anon", "view ditolak", Boolean(an.error));
   // klub ajukan ubah dengan data diri -> disetujui cabang -> profil tersimpan
@@ -78,6 +94,12 @@ try {
     ok("cabang", "setujui pengajuan", !rv.error, rv.error?.message);
     const chk = await sa.from("athlete_profiles").select("phone").eq("athlete_id", atlPusat.id).single();
     ok("sistem", "profil diterapkan dari pengajuan", chk.data?.phone === `0899${stamp}`);
+    if (hasMember) {
+      const hist = await sa.from("status_history").select("status").eq("entity", "change_requests").eq("entity_id", cr.data.id).order("id");
+      ok("sistem", "pelacakan status tercatat (pending > approved)", !hist.error && hist.data.map((h) => h.status).join(">") === "pending>approved", hist.error?.message ?? hist.data?.map((h) => h.status).join(">"));
+      const det = await get(sessions.klub.cookie, `/admin/atlet/${atlPusat.id}`);
+      ok("klub", "detail menampilkan linimasa & WIB", det.html.includes("Disetujui") && det.html.includes("WIB") && det.html.includes("Dibuat"));
+    }
     await admin.from("change_requests").delete().eq("id", cr.data.id);
   }
 } catch (e) { ok("eksekusi", "-", false, e.message); }

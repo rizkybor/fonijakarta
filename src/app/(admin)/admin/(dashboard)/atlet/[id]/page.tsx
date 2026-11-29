@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Phone, Mail, MapPin, CreditCard, CalendarDays, Flag, ClipboardList } from "lucide-react";
+import { ArrowLeft, Pencil, Phone, Mail, MapPin, CreditCard, CalendarDays, Flag, ClipboardList, IdCard } from "lucide-react";
 import { hasPermission, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -12,6 +12,11 @@ import { CR_STATUS, CR_TYPES, type ChangeRequestRow } from "@/lib/validations/ch
 import { RESULT_STATUS, type ResultStatus } from "@/lib/validations/delegasi";
 import { fmtTime } from "@/components/admin/ResultEditor";
 import { recapScope, type RecapRow } from "../data";
+import { fmtDate as fmtDateLongBase, fmtDateTime } from "@/lib/datetime";
+import AuditTrail from "@/components/admin/AuditTrail";
+import StatusTimeline from "@/components/admin/StatusTimeline";
+import { fetchStatusHistory } from "@/lib/audit";
+const fmtDateLong = (v: string | null | undefined) => fmtDateLongBase(v, "long");
 
 export const metadata: Metadata = { title: "Detail Atlet" };
 
@@ -19,7 +24,7 @@ type DelegationRow = { id: string; bib: string | null; result_status: ResultStat
   delegations: { id: string; name: string; location: string | null; starts_at: string | null; status: string } | null;
   delegation_categories: { name: string; class: string } | null };
 
-const fmtDate = (iso: string | null | undefined, withTime = false) => iso ? new Date(iso + (iso.length === 10 ? "T00:00:00" : "")).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) }) : "–";
+const fmtDate = (iso: string | null | undefined, withTime = false) => (withTime ? fmtDateTime(iso, { style: "long" }) : fmtDateLong(iso));
 const CR_TONE: Record<string, "warning" | "success" | "danger"> = { pending: "warning", approved: "success", rejected: "danger" };
 const RES_TONE: Record<ResultStatus, "neutral" | "success" | "warning" | "danger"> = { pending: "neutral", finish: "success", dnf: "warning", dsq: "danger", dns: "neutral" };
 
@@ -45,6 +50,7 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
     supabase.from("delegation_athletes").select("id, bib, result_status, result_time, result_rank, notes, delegations(id, name, location, starts_at, status), delegation_categories(name, class)").eq("athlete_id", id),
     supabase.from("change_requests").select("*").eq("target_id", id).order("created_at", { ascending: false }).limit(20),
   ]);
+  const crEvents = await fetchStatusHistory("change_requests", ((crs.data ?? []) as { id: string }[]).map((c) => c.id));
   if (error) return <><PageHeader title="Detail atlet" /><Notice tone="danger">Gagal memuat: {error.message}. Pastikan migrasi 1900 sudah dijalankan.</Notice></>;
   if (!rec) notFound();
   const a = rec as RecapRow;
@@ -61,7 +67,10 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
   return (
     <>
       <div className="mb-3"><Link href="/admin/atlet" className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> Rekap atlet</Link></div>
-      <PageHeader title={a.name} description={`${a.klub_name} · ${a.region}`} actions={editHref ? <ButtonLink href={editHref} variant="secondary"><Pencil className="h-4 w-4" /> {session.role === "klub" ? "Ajukan perubahan" : "Ubah data"}</ButtonLink> : undefined} />
+      <PageHeader title={a.name} description={`${a.klub_name} · ${a.region}${a.member_no ? ` · No. anggota ${a.member_no}` : ""}`} actions={<>
+        <ButtonLink href={`/admin/atlet/${a.id}/kartu`} target="_blank"><IdCard className="h-4 w-4" /> ID Card (PDF)</ButtonLink>
+        {editHref ? <ButtonLink href={editHref} variant="secondary"><Pencil className="h-4 w-4" /> {session.role === "klub" ? "Ajukan perubahan" : "Ubah data"}</ButtonLink> : null}
+      </>} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-1">
@@ -156,16 +165,19 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
             ) : (
               <ul className="divide-y divide-slate-100">
                 {requests.map((cr) => (
-                  <li key={cr.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[13px]">
-                    <div><span className="font-medium text-slate-900">{CR_TYPES[cr.type] ?? cr.type}</span><span className="text-slate-400"> · {fmtDate(cr.created_at, true)}</span>{cr.review_note ? <div className="text-[12px] text-slate-500">Catatan peninjau: {cr.review_note}</div> : null}</div>
-                    <Badge tone={CR_TONE[cr.status]}>{CR_STATUS[cr.status]}</Badge>
+                  <li key={cr.id} className="px-4 py-2.5 text-[13px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div><span className="font-medium text-slate-900">{CR_TYPES[cr.type] ?? cr.type}</span><span className="text-slate-400"> · {fmtDate(cr.created_at, true)}</span></div>
+                      <Badge tone={CR_TONE[cr.status]}>{CR_STATUS[cr.status]}</Badge>
+                    </div>
+                    <div className="mt-2"><StatusTimeline events={crEvents.filter((e) => e.entity_id === cr.id)} labels={{ pending: { label: "Menunggu", tone: "warning" }, approved: { label: "Disetujui", tone: "success" }, rejected: { label: "Ditolak", tone: "danger" } }} current={cr.status} compact /></div>
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
 
-          <p className="text-[11.5px] text-slate-400">Dibuat {fmtDate(a.created_at, true)} · Diubah {fmtDate(a.updated_at, true)}</p>
+          <AuditTrail row={a} />
         </div>
       </div>
     </>

@@ -24,6 +24,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["sharp", "pdf-lib", "qrcode"],
   poweredByHeader: false,
   images: {
     unoptimized: true,

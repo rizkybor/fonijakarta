@@ -106,11 +106,13 @@ export const GUIDE: GuideSection[] = [
       "Urutkan lewat pilihan Urutkan dan Arah, atau klik judul kolom tabel. Poin per sistem juga bisa diurutkan.",
       "Klik baris untuk membuka detail: data diri, poin, riwayat delegasi beserta hasil, dan riwayat pengajuan.",
       "Tombol Ubah data (atau Ajukan perubahan untuk akun klub) membuka form atlet. Data diri hanya terlihat oleh pengurus yang berwenang.",
+      "Tombol ID Card (PDF) mengunduh kartu anggota ukuran CR80 (depan & belakang) lengkap dengan nomor anggota dan kode QR verifikasi. Bisa diunduh oleh Pengurus Klub, Pengurus Cabang wilayahnya, atau Provinsi.",
     ],
-    tips: ["Atlet berstatus Nonaktif tetap tercatat tetapi tidak tampil di situs publik."],
+    tips: ["Atlet berstatus Nonaktif tetap tercatat tetapi tidak tampil di situs publik.", "Nomor anggota (FDKI-A-xxxxx) diberikan otomatis dan tidak berubah. Kartu diverifikasi publik di /verifikasi/<nomor>."],
   },
   {
     id: "sdm", title: "SDM tersertifikasi", roles: REGION, perms: ["sdm.manage"], href: "/admin/sdm",
+    tips: ["Tombol ID Card di baris atau halaman ubah mengunduh kartu tenaga ahli (PDF) dengan nomor anggota FDKI-S-xxxxx dan QR verifikasi. Lengkapi foto agar kartu tampil utuh."],
     summary: "Daftar mapper, course planner, dan event adviser bersertifikat per wilayah, tampil di halaman Keanggotaan.",
     steps: ["Klik Tambah SDM, isi nama, peran, wilayah, telepon, dan klub.", "Nomor telepon tampil di situs publik; pastikan sudah disetujui pemiliknya."],
   },
@@ -220,6 +222,11 @@ export const GUIDE: GuideSection[] = [
   {
     id: "penyimpanan", title: "Penyimpanan", roles: ["superadmin"], perms: ["penyimpanan.view"], href: "/admin/penyimpanan",
     summary: "Pemakaian Storage per akun dan per bucket, plus daftar file terbesar. Batas: gambar 5 MB, dokumen 1,5 MB per file, ditegakkan di bucket dan aplikasi.",
+  },
+  {
+    id: "pelacakan", title: "Pelacakan & jejak audit", roles: ALL,
+    summary: "Setiap pengajuan (atlet, pengajuan umum, laporan) punya linimasa status: diajukan, ditinjau, disetujui/ditolak, diajukan ulang, lengkap dengan siapa dan kapan (WIB). Setiap data juga mencatat dibuat dan terakhir diubah oleh siapa.",
+    tips: ["Seluruh waktu di CMS ditampilkan dalam Waktu Indonesia Barat (WIB).", "Linimasa ada di halaman detail pengajuan/laporan, kartu pengajuan atlet (bagian Pelacakan), dan detail atlet."],
   },
   {
     id: "notifikasi", title: "Notifikasi", roles: ALL, href: "/admin/notifikasi",

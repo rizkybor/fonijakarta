@@ -7,6 +7,7 @@ import EventForm from "@/components/admin/EventForm";
 import EventDocuments, { type EventDocument } from "@/components/admin/EventDocuments";
 import type { EventRow } from "@/lib/validations/events";
 import { updateEvent } from "../actions";
+import AuditTrail from "@/components/admin/AuditTrail";
 
 export const metadata: Metadata = { title: "Ubah Event" };
 
@@ -33,6 +34,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
       <div className="mt-6">
         <EventDocuments eventId={evt.id} documents={(docs ?? []) as EventDocument[]} />
       </div>
+      <AuditTrail row={evt} className="mt-5 max-w-2xl" />
     </>
   );
 }

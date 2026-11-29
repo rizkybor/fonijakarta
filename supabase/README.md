@@ -30,6 +30,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 17 | `20261129001700_activity_announcements_storage.sql` | `activity_log` + trigger audit di semua tabel inti, `log_activity()` (login/logout), `announcements` (banner dashboard per peran/jadwal), `storage_usage()` & `storage_largest()` untuk superadmin |
 | 18 | `20261130001800_role_permissions.sql` | `role_permissions` (hak per peran, diatur superadmin di `/admin/peran`), `has_permission(key)`, `set_permission()`, `my_admin_profile()` mengembalikan `permissions`; policy tulis modul & storage diganti ke `has_permission(...)`, tabel berwilayah tetap dibatasi `my_region()` untuk cabang |
 | 19 | `20261130001900_athlete_profiles_recap.sql` | `athletes.status`, `athlete_profiles` (data pribadi, RLS berjenjang via `can_view_athlete()`), view `athlete_recap` untuk `/admin/atlet`, hak `atlet.view`, `review_change_request` menerapkan photo/status/profile, klub membaca riwayat delegasi atletnya; perbaikan `can_edit_athlete` (cabang terbatas wilayah) |
+| 20 | `20261130002000_audit_tracking_idcard.sql` | `created_by`/`updated_by` + trigger `set_audit()` di semua tabel inti, view `account_labels`, `status_history` + trigger pelacakan (change_requests/submissions/reports), `member_no` atlet (FDKI-A-xxxxx) & SDM (FDKI-S-xxxxx) + `sdm.photo` untuk ID Card, `athlete_recap` dibuat ulang |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

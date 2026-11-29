@@ -12,6 +12,7 @@ import { REGIONS } from "@/lib/regions";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import ResetPasswordButton from "@/components/admin/ResetPasswordButton";
 import { createAccount, deleteAccount, removeRole, resetPassword } from "./actions";
+import { fmtDate } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Akun" };
 
@@ -84,7 +85,7 @@ export default async function AkunPage({
                     <Td className="font-medium text-slate-900">{a.email}{a.user_id === session.userId ? <span className="ml-1.5 text-[11px] font-normal text-slate-400">(Anda)</span> : null}</Td>
                     <Td>{ROLE_LABELS[a.role] ?? a.role}</Td>
                     <Td className="hidden md:table-cell">{a.region ?? a.klub_name ?? "Semua"}</Td>
-                    <Td className="hidden lg:table-cell whitespace-nowrap text-slate-500">{new Date(a.created_at).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</Td>
+                    <Td className="hidden lg:table-cell whitespace-nowrap text-slate-500">{fmtDate(a.created_at)}</Td>
                     <Td align="right">
                       <div className="flex items-start justify-end gap-0.5">
                         <ResetPasswordButton email={a.email} action={resetPassword.bind(null, a.user_id)} />

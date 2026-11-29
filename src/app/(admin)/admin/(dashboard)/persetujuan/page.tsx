@@ -8,6 +8,7 @@ import RequestCard from "@/components/admin/RequestCard";
 import { EmptyState, Notice, Panel } from "@/components/admin/ui";
 import type { ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { reviewRequest } from "./actions";
+import { fetchStatusHistory } from "@/lib/audit";
 
 export const metadata: Metadata = { title: "Persetujuan" };
 
@@ -21,6 +22,8 @@ export default async function PersetujuanPage() {
   ]);
   const pending = (pendingData ?? []) as ChangeRequestRow[];
   const history = (historyData ?? []) as ChangeRequestRow[];
+  const events = await fetchStatusHistory("change_requests", [...pending, ...history].map((c) => c.id));
+  const eventsOf = (id: string) => events.filter((e) => e.entity_id === id);
 
   return (
     <>
@@ -37,6 +40,7 @@ export default async function PersetujuanPage() {
               key={cr.id}
               cr={cr}
               index={i + 1}
+              history={eventsOf(cr.id)}
               actions={
                 <>
                   <ActionButton action={(note) => reviewRequest(cr.id, false, note)} title="Tolak pengajuan?" confirm="Alasan dikirim ke akun klub sebagai notifikasi." prompt="Alasan penolakan (opsional)" confirmLabel="Tolak" variant="danger"><X className="h-3.5 w-3.5" /> Tolak</ActionButton>
@@ -52,7 +56,7 @@ export default async function PersetujuanPage() {
       {history.length === 0 ? (
         <Panel><EmptyState icon={<Inbox />} title="Belum ada riwayat" description="Pengajuan yang sudah disetujui atau ditolak tampil di sini." /></Panel>
       ) : (
-        <div className="space-y-3">{history.map((cr, i) => <RequestCard key={cr.id} cr={cr} index={i + 1} />)}</div>
+        <div className="space-y-3">{history.map((cr, i) => <RequestCard key={cr.id} cr={cr} index={i + 1} history={eventsOf(cr.id)} />)}</div>
       )}
     </>
   );

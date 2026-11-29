@@ -12,6 +12,7 @@ import { Badge, ButtonLink, EmptyState, IndexTd, Panel, Table, TableWrap, Td, Th
 import { ROLE_LABELS } from "@/lib/auth/roles";
 import { ANNOUNCEMENT_KINDS, type AnnouncementRow } from "@/lib/validations/pengumuman";
 import { deleteAnnouncement, toggleAnnouncement } from "./actions";
+import { fmtDateTime } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Pengumuman" };
 
@@ -25,7 +26,7 @@ export default async function PengumumanPage({ searchParams }: { searchParams: P
   const rows = (data ?? []) as AnnouncementRow[];
   const now = nowMs();
   const live = (a: AnnouncementRow) => a.is_active && (!a.starts_at || new Date(a.starts_at).getTime() <= now) && (!a.ends_at || new Date(a.ends_at).getTime() >= now);
-  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : null);
+  const fmt = (iso: string | null) => (iso ? fmtDateTime(iso, { year: false }) : null);
 
   return (
     <>

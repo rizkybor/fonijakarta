@@ -55,6 +55,7 @@ export default async function BeritaPage() {
   // Format date helper
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("id-ID", {
+      timeZone: "Asia/Jakarta",
       day: "2-digit",
       month: "short",
       year: "numeric",

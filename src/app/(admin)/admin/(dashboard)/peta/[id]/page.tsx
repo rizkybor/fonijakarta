@@ -6,6 +6,7 @@ import PageHeader from "@/components/admin/PageHeader";
 import PetaForm from "@/components/admin/PetaForm";
 import type { PetaRow } from "@/lib/validations/peta";
 import { updatePeta } from "../actions";
+import AuditTrail from "@/components/admin/AuditTrail";
 
 export const metadata: Metadata = { title: "Ubah Peta" };
 
@@ -23,6 +24,7 @@ export default async function EditPetaPage({ params }: { params: Promise<{ id: s
     <>
       <PageHeader title="Ubah peta" description={peta.name} />
       <PetaForm action={updatePeta.bind(null, peta.id)} lockedRegion={scope} initial={peta} />
+      <AuditTrail row={peta} className="mt-5 max-w-2xl" />
     </>
   );
 }

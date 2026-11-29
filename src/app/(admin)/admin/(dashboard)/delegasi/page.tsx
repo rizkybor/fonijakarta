@@ -7,6 +7,7 @@ import SavedNotice from "@/components/admin/SavedNotice";
 import RowLink from "@/components/admin/RowLink";
 import { Badge, ButtonLink, EmptyState, IndexTd, Panel, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { DELEGATION_STATUS, type DelegationRow } from "@/lib/validations/delegasi";
+import { fmtDate } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Delegasi" };
 
@@ -22,7 +23,7 @@ export default async function DelegasiPage({ searchParams }: { searchParams: Pro
     .select("id, event_id, name, organizer, location, starts_at, ends_at, status, delegation_athletes(count), delegation_categories(count)")
     .order("starts_at", { ascending: false, nullsFirst: false }).limit(100);
   const rows = (data ?? []) as unknown as Row[];
-  const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "–");
+  const fmt = (d: string | null) => fmtDate(d);
 
   return (
     <>

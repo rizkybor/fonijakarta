@@ -11,6 +11,7 @@ import SavedNotice from "@/components/admin/SavedNotice";
 import { Panel, PanelHeader } from "@/components/admin/ui";
 import { ARCHIVE_CATEGORIES, type ArchiveRow } from "@/lib/validations/arsip";
 import { deleteArchive, updateArchive } from "../actions";
+import AuditTrail from "@/components/admin/AuditTrail";
 
 export const metadata: Metadata = { title: "Arsip" };
 
@@ -36,6 +37,7 @@ export default async function ArsipDetailPage({ params, searchParams }: { params
       </Panel>
       {r.confidentiality === "rahasia" ? <p className="mb-4 inline-flex items-center gap-1.5 text-[12.5px] text-amber-700"><Lock className="h-3.5 w-3.5" /> Dokumen rahasia: tetap hanya bisa dibuka Pengurus Provinsi, jangan dibagikan keluar.</p> : null}
       <ArchiveForm action={updateArchive.bind(null, r.id)} initial={r} folder={r.folder} />
+      <AuditTrail row={r} className="mt-5 max-w-2xl" />
     </>
   );
 }

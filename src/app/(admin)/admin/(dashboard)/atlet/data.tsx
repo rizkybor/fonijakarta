@@ -9,16 +9,17 @@ import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui"
 import Avatar from "@/components/Avatar";
 import RowLink from "@/components/admin/RowLink";
 import type { PointSystem } from "@/lib/points";
+import { fmtDate } from "@/lib/datetime";
 
 export type AtletFilters = { q?: string; region?: string; klub?: string; gender?: string; class?: string; status?: string; sort?: string; dir?: string };
 
 export type RecapRow = {
-  id: string; name: string; gender: "L" | "P"; class: string; photo: string | null; status: "active" | "inactive";
+  id: string; member_no: string | null; name: string; gender: "L" | "P"; class: string; photo: string | null; status: "active" | "inactive";
   klub_id: string; klub_name: string; region: string; klub_registered: boolean;
   birth_date: string | null; birth_place: string | null; phone: string | null; email: string | null; address: string | null;
   joined_at: string | null; si_card: string | null; notes: string | null; age: number | null;
   points: Record<string, number>; points_total: number; delegation_count: number; best_rank: number | null; last_delegation_at: string | null;
-  created_at: string; updated_at: string;
+  created_at: string; updated_at: string; created_by?: string | null; updated_by?: string | null;
 };
 
 /** Kolom sort yang diizinkan (selain poin per sistem: "points:<system_id>"). */
@@ -42,7 +43,7 @@ export async function fetchRecap(filters: AtletFilters, page: number, session: A
   let q = supabase.from("athlete_recap").select("*").range(from, to);
   if (scope.region) q = q.eq("region", scope.region); else if (filters.region) q = q.eq("region", filters.region);
   if (scope.klubId) q = q.eq("klub_id", scope.klubId); else if (filters.klub) q = q.eq("klub_id", filters.klub);
-  if (filters.q) q = q.or(`name.ilike.${likePattern(filters.q)},klub_name.ilike.${likePattern(filters.q)},si_card.ilike.${likePattern(filters.q)}`);
+  if (filters.q) q = q.or(`name.ilike.${likePattern(filters.q)},klub_name.ilike.${likePattern(filters.q)},si_card.ilike.${likePattern(filters.q)},member_no.ilike.${likePattern(filters.q)}`);
   if (filters.gender === "L" || filters.gender === "P") q = q.eq("gender", filters.gender);
   if (filters.class) q = q.eq("class", filters.class.toUpperCase().slice(0, 10));
   if (filters.status === "active" || filters.status === "inactive") q = q.eq("status", filters.status);
@@ -78,7 +79,6 @@ export async function fetchRecapStats(filters: AtletFilters, session: AdminSessi
   return { total: total.count ?? 0, male: male.count ?? 0, female: female.count ?? 0, active: active.count ?? 0, delegated: delegated.count ?? 0 };
 }
 
-const fmtDate = (iso: string | null) => (iso ? new Date(iso + (iso.length === 10 ? "T00:00:00" : "")).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "–");
 
 export function renderRecapRows(rows: RecapRow[], page: number, systems: PointSystem[], showRegion: boolean, showKlub: boolean) {
   const offset = (page - 1) * PAGE_SIZE;
@@ -90,7 +90,7 @@ export function renderRecapRows(rows: RecapRow[], page: number, systems: PointSy
           <Avatar src={row.photo} alt="" size={32} className="rounded-lg" />
           <span className="min-w-0">
             <span className="block truncate font-medium text-slate-900">{row.name}</span>
-            <span className="block text-[11.5px] text-slate-400">{row.gender === "L" ? "Laki-laki" : "Perempuan"}{row.age != null ? ` · ${row.age} th` : ""}{row.si_card ? ` · SI ${row.si_card}` : ""}</span>
+            <span className="block text-[11.5px] text-slate-400">{row.gender === "L" ? "Laki-laki" : "Perempuan"}{row.age != null ? ` · ${row.age} th` : ""}{row.member_no ? ` · ${row.member_no}` : ""}</span>
           </span>
         </span>
       </Td>
