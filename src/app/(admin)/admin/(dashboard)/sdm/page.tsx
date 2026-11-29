@@ -5,7 +5,8 @@ import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
 import InfiniteTable from "@/components/admin/InfiniteTable";
-import { ButtonLink, EmptyState, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import { ButtonLink, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import ListEmpty from "@/components/admin/ListEmpty";
 import { REGIONS } from "@/lib/regions";
 import { SDM_ROLES } from "@/lib/validations/sdm";
 import { fetchSdm, renderSdmRows, type SdmFilters } from "./data";
@@ -58,7 +59,7 @@ export default async function AdminSdmPage({
               initial={{ rows: renderSdmRows(first.rows, 1), hasMore: first.hasMore }}
               loadMore={loadMoreSdm.bind(null, filters)}
               colSpan={7}
-              empty={<EmptyState title="Tidak ada data" description="Ubah filter atau tambah SDM baru." />}
+              empty={<ListEmpty filtered={Object.values(filters).some(Boolean)} resetHref="/admin/sdm" noun="data SDM" createHref="/admin/sdm/new" createLabel="Tambah SDM" />}
             />
           </Table>
         </TableWrap>

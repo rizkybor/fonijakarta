@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Plus, Pencil, ExternalLink } from "lucide-react";
+import { Plus, Pencil, ExternalLink, Inbox } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -58,7 +58,7 @@ export default async function AdminPengurusPage({
             </thead>
             <tbody>
               {groups.length === 0 ? (
-                <tr><td colSpan={5}><EmptyState title="Belum ada data pengurus" /></td></tr>
+                <tr><td colSpan={5}><EmptyState icon={<Inbox />} title="Belum ada data pengurus" description="Struktur kepengurusan akan tampil di halaman Profil." action={<ButtonLink href="/admin/pengurus/new" size="sm">Tambah pengurus</ButtonLink>} /></td></tr>
               ) : groups.map((g) => (
                 <GroupRows key={g.level} level={g.level} members={g.members} start={(() => { const s = n; n += g.members.length; return s; })()} />
               ))}

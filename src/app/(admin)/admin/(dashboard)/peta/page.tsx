@@ -5,7 +5,8 @@ import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
 import InfiniteTable from "@/components/admin/InfiniteTable";
-import { ButtonLink, EmptyState, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import { ButtonLink, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import ListEmpty from "@/components/admin/ListEmpty";
 import { REGIONS } from "@/lib/regions";
 import { MAP_STATUSES } from "@/lib/validations/peta";
 import { fetchPeta, renderPetaRows, type PetaFilters } from "./data";
@@ -58,7 +59,7 @@ export default async function AdminPetaPage({
               initial={{ rows: renderPetaRows(first.rows, 1), hasMore: first.hasMore }}
               loadMore={loadMorePeta.bind(null, filters)}
               colSpan={7}
-              empty={<EmptyState title="Tidak ada peta" description="Ubah filter atau tambah peta baru." />}
+              empty={<ListEmpty filtered={Object.values(filters).some(Boolean)} resetHref="/admin/peta" noun="peta" createHref="/admin/peta/new" createLabel="Tambah peta" />}
             />
           </Table>
         </TableWrap>
