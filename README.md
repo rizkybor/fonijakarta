@@ -16,7 +16,7 @@ Catatan: perintah `pnpm` lewat corepack bisa gagal di Node 25; gunakan `npx -y p
 
 - URL: `/admin` (login di `/admin/login`). Area ini `noindex`.
 - Modul: Berita, Events, Galeri Peta, Klub & Atlet, SDM Tersertifikasi.
-- Akses: hanya user yang ada di tabel `admin_users`. Keamanan ditegakkan oleh RLS di database, bukan hanya UI.
+- Akses: hanya user yang ada di tabel `admin_users`, dengan empat level: superadmin, admin (provinsi), cabang (per wilayah), klub (satu akun per klub, perubahan lewat persetujuan). Rincian di `supabase/README.md`. Keamanan ditegakkan oleh RLS di database, bukan hanya UI.
 - Membuat admin pertama: lihat `supabase/README.md` (Dashboard) atau jalankan
   `node --env-file=.env.local supabase/scripts/create-admin.mjs` setelah mengisi
   `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` di `.env.local`.

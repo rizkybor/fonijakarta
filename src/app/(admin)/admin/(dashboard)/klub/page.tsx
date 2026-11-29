@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Plus, Pencil, ExternalLink } from "lucide-react";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole, regionScope } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -17,16 +17,19 @@ export default async function AdminKlubPage({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  const scope = regionScope(session);
   const { saved } = await searchParams;
 
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
+  let query = supabase
     .from("klub")
     .select("id, name, region, registered, athletes(count)")
     .order("region")
     .order("name")
     .limit(300);
+  if (scope) query = query.eq("region", scope);
+  const { data, error } = await query;
   const rows = (data ?? []) as Row[];
 
   return (

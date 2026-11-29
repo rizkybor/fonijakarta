@@ -18,6 +18,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 5 | `20261129000500_events_schema.sql` | `registration_link`, `organizer`, `starts_at`, `ends_at`, backfill tanggal |
 | 6 | `20261129000600_storage_media.sql` | Bucket `media` + policy storage |
 | 7 | `20261129000700_pengurus_partners.sql` | Tabel `pengurus` & `partners` + seed dari data lama, izinkan SVG di bucket |
+| 8 | `20261129000800_roles_and_approvals.sql` | Level akun (superadmin/admin/cabang/klub), policy per wilayah, tabel `change_requests`, fungsi tinjau & kelola akun |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
@@ -56,3 +57,27 @@ done
 ## Konvensi migrasi berikutnya
 
 Nama file `YYYYMMDDHHMMSS_deskripsi.sql`, selalu idempotent (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`, dst), tanpa seed data produksi.
+
+## Level akun (migrasi 8)
+
+| Peran | Cakupan | Boleh |
+|---|---|---|
+| `superadmin` | Provinsi | Semua, termasuk kelola akun, struktur pengurus, mitra/sponsor |
+| `admin` | Provinsi | Semua konten (berita, events, peta, klub, atlet, SDM) + persetujuan. Tidak bisa kelola akun, pengurus, mitra |
+| `cabang` | Satu wilayah (`admin_users.region`) | Klub, atlet, SDM, peta di wilayahnya; meninjau pengajuan klub wilayahnya |
+| `klub` | Satu klub (`admin_users.klub_id`, unik) | Melihat klub & atletnya; perubahan diajukan lewat `change_requests` dan diterapkan setelah disetujui cabang/provinsi |
+
+Alur pengajuan klub: akun klub membuat baris `change_requests` (status `pending`) → cabang/provinsi memanggil
+`review_change_request(id, approve, note)` → fungsi menerapkan payload ke `klub`/`athletes` dan mencatat peninjau.
+
+Mendaftarkan akun cabang/klub: undang user di Dashboard (Authentication → Invite user), lalu di `/admin/akun`
+(superadmin) tetapkan perannya. Atau lewat SQL:
+
+```sql
+SELECT public.assign_admin_role('cabang.jaksel@contoh.id', 'cabang', 'Jakarta Selatan');
+SELECT public.assign_admin_role('klub@contoh.id', 'klub', NULL, '<klub_id>');
+```
+
+Dua akun Pengurus Provinsi (`superadmin@fonijakarta.com` → superadmin, `fonijakarta@gmail.com` → admin)
+otomatis didaftarkan oleh migrasi 8 **jika** user-nya sudah ada di Auth saat migrasi dijalankan. Jika belum,
+buat user-nya lalu jalankan `assign_admin_role` atau skrip `create-admin.mjs` dengan `ADMIN_ROLE`.

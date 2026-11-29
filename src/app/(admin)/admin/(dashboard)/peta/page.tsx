@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { Plus, Pencil } from "lucide-react";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole, regionScope } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -17,16 +17,19 @@ export default async function AdminPetaPage({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  const scope = regionScope(session);
   const { saved } = await searchParams;
 
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
+  let query = supabase
     .from("galeripeta")
     .select("id, name, region, scale, year, status, image")
     .order("region")
     .order("name")
     .limit(300);
+  if (scope) query = query.eq("region", scope);
+  const { data, error } = await query;
   const rows = (data ?? []) as Pick<PetaRow, "id" | "name" | "region" | "scale" | "year" | "status" | "image">[];
 
   return (

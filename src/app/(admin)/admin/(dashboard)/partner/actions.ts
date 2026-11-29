@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { partnerSchema, type PartnerInput } from "@/lib/validations/partner";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -16,7 +16,7 @@ function revalidate() {
 }
 
 export async function createPartner(_prev: PartnerFormState, formData: FormData): Promise<PartnerFormState> {
-  await requireAdmin();
+  await requireRole("superadmin");
   const { data, state } = parseForm(partnerSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -27,7 +27,7 @@ export async function createPartner(_prev: PartnerFormState, formData: FormData)
 }
 
 export async function updatePartner(id: string, _prev: PartnerFormState, formData: FormData): Promise<PartnerFormState> {
-  await requireAdmin();
+  await requireRole("superadmin");
   const { data, state } = parseForm(partnerSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -39,7 +39,7 @@ export async function updatePartner(id: string, _prev: PartnerFormState, formDat
 }
 
 export async function deletePartner(id: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  await requireRole("superadmin");
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("partners").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };

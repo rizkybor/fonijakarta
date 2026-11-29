@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { beritaSchema, type BeritaInput } from "@/lib/validations/berita";
 import { parseForm, isUniqueViolation, type FormState } from "@/lib/validations/parse";
@@ -25,7 +25,7 @@ export async function createBerita(
   _prev: BeritaFormState,
   formData: FormData,
 ): Promise<BeritaFormState> {
-  await requireAdmin();
+  await requireRole("superadmin", "admin");
   const { data, state } = parseForm(beritaSchema, formData);
   if (!data) return state;
 
@@ -47,7 +47,7 @@ export async function updateBerita(
   _prev: BeritaFormState,
   formData: FormData,
 ): Promise<BeritaFormState> {
-  await requireAdmin();
+  await requireRole("superadmin", "admin");
   const { data, state } = parseForm(beritaSchema, formData);
   if (!data) return state;
 
@@ -68,7 +68,7 @@ export async function updateBerita(
 }
 
 export async function deleteBerita(id: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  await requireRole("superadmin", "admin");
   const supabase = await createServerSupabase();
 
   const { data: row, error } = await supabase

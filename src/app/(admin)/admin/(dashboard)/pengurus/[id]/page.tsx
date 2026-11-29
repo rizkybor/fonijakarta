@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import PengurusForm from "@/components/admin/PengurusForm";
@@ -10,7 +10,7 @@ import { updatePengurus } from "../actions";
 export const metadata: Metadata = { title: "Ubah Pengurus" };
 
 export default async function EditPengurusPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireRole("superadmin");
   const { id } = await params;
   const supabase = await createServerSupabase();
   const [{ data }, { data: all }] = await Promise.all([

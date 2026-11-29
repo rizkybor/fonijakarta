@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { athleteSchema, klubSchema, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -18,12 +18,21 @@ function revalidateKlub(klubId?: string) {
   if (klubId) revalidatePath(`/admin/klub/${klubId}`);
 }
 
+async function assertKlubInScope(session: Awaited<ReturnType<typeof requireRole>>, klubId: string) {
+  if (!regionScope(session)) return;
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.from("klub").select("region").eq("id", klubId).maybeSingle();
+  assertRegion(session, data?.region ?? null);
+}
+
 // ---------- Klub ----------
 
 export async function createKlub(_prev: KlubFormState, formData: FormData): Promise<KlubFormState> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const { data, state } = parseForm(klubSchema, formData);
   if (!data) return state;
+  const scope = regionScope(session);
+  if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("klub").insert(data).select("id").single();
@@ -34,9 +43,12 @@ export async function createKlub(_prev: KlubFormState, formData: FormData): Prom
 }
 
 export async function updateKlub(id: string, _prev: KlubFormState, formData: FormData): Promise<KlubFormState> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  await assertKlubInScope(session, id);
   const { data, state } = parseForm(klubSchema, formData);
   if (!data) return state;
+  const scope = regionScope(session);
+  if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("klub").update(data).eq("id", id).select("id").maybeSingle();
@@ -49,7 +61,8 @@ export async function updateKlub(id: string, _prev: KlubFormState, formData: For
 
 /** Menghapus klub ikut menghapus atletnya (ON DELETE CASCADE). */
 export async function deleteKlub(id: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  await assertKlubInScope(session, id);
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("klub").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };
@@ -62,7 +75,8 @@ export async function deleteKlub(id: string): Promise<{ error?: string }> {
 // ---------- Atlet ----------
 
 export async function createAthlete(klubId: string, _prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  await assertKlubInScope(session, klubId);
   const { data, state } = parseForm(athleteSchema, formData);
   if (!data) return state;
 
@@ -75,7 +89,8 @@ export async function createAthlete(klubId: string, _prev: AthleteFormState, for
 }
 
 export async function updateAthlete(klubId: string, athleteId: string, _prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  await assertKlubInScope(session, klubId);
   const { data, state } = parseForm(athleteSchema, formData);
   if (!data) return state;
 
@@ -90,7 +105,8 @@ export async function updateAthlete(klubId: string, athleteId: string, _prev: At
 }
 
 export async function deleteAthlete(klubId: string, athleteId: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  await assertKlubInScope(session, klubId);
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase
     .from("athletes").delete().eq("id", athleteId).eq("klub_id", klubId).select("id").maybeSingle();

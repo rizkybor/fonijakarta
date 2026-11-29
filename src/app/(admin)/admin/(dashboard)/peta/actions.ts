@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { petaSchema, type PetaInput } from "@/lib/validations/peta";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -16,9 +16,11 @@ function revalidatePeta() {
 }
 
 export async function createPeta(_prev: PetaFormState, formData: FormData): Promise<PetaFormState> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const { data, state } = parseForm(petaSchema, formData);
   if (!data) return state;
+  const scope = regionScope(session);
+  if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("galeripeta").insert(data);
@@ -29,11 +31,15 @@ export async function createPeta(_prev: PetaFormState, formData: FormData): Prom
 }
 
 export async function updatePeta(id: string, _prev: PetaFormState, formData: FormData): Promise<PetaFormState> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const { data, state } = parseForm(petaSchema, formData);
   if (!data) return state;
+  const scope = regionScope(session);
+  if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
+  const { data: existing } = await supabase.from("galeripeta").select("region").eq("id", id).maybeSingle();
+  if (existing) assertRegion(session, existing.region);
   const { data: row, error } = await supabase.from("galeripeta").update(data).eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
   if (!row) return { error: "Peta tidak ditemukan." };
@@ -43,8 +49,10 @@ export async function updatePeta(id: string, _prev: PetaFormState, formData: For
 }
 
 export async function deletePeta(id: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const supabase = await createServerSupabase();
+  const { data: existing } = await supabase.from("galeripeta").select("region").eq("id", id).maybeSingle();
+  if (existing) assertRegion(session, existing.region);
   const { data: row, error } = await supabase.from("galeripeta").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };
   if (!row) return { error: "Peta tidak ditemukan." };

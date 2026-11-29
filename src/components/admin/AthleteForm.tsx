@@ -10,10 +10,12 @@ export default function AthleteForm({
   action,
   klubId,
   initial,
+  cancelHref,
 }: {
   action: (prev: AthleteFormState, formData: FormData) => Promise<AthleteFormState>;
   klubId: string;
   initial?: AthleteRow;
+  cancelHref?: string;
 }) {
   const [state, formAction, pending] = useActionState<AthleteFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
@@ -43,7 +45,7 @@ export default function AthleteForm({
           </FormField>
         </div>
       </div>
-      <SubmitRow pending={pending} cancelHref={`/admin/klub/${klubId}`} error={state?.error} />
+      <SubmitRow pending={pending} cancelHref={cancelHref ?? `/admin/klub/${klubId}`} error={state?.error} />
     </form>
   );
 }

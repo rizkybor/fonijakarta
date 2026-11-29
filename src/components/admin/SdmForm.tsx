@@ -11,8 +11,10 @@ export default function SdmForm({
   action,
   initial,
   clubNames,
+  lockedRegion,
 }: {
   action: (prev: SdmFormState, formData: FormData) => Promise<SdmFormState>;
+  lockedRegion?: string | null;
   initial?: SdmRow;
   clubNames: string[];
 }) {
@@ -31,11 +33,18 @@ export default function SdmForm({
               {SDM_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </select>
           </FormField>
-          <FormField label="Wilayah" htmlFor="region" error={fe.region}>
-            <select id="region" name="region" className={inputClass} defaultValue={initial?.region ?? "Jakarta Pusat"}>
-              {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </FormField>
+          <FormField label="Wilayah" htmlFor="region" error={fe.region} hint={lockedRegion ? "Sesuai wilayah akun Anda." : undefined}>
+              {lockedRegion ? (
+                <>
+                  <input type="hidden" name="region" value={lockedRegion} />
+                  <input id="region" className={inputClass} value={lockedRegion} disabled />
+                </>
+              ) : (
+                <select id="region" name="region" className={inputClass} defaultValue={initial?.region ?? "Jakarta Pusat"}>
+                  {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              )}
+            </FormField>
           <FormField label="Telepon / WhatsApp" htmlFor="phone" error={fe.phone} hint="Tampil di halaman publik Keanggotaan.">
             <input id="phone" name="phone" className={inputClass} defaultValue={initial?.phone} placeholder="0812xxxx" required />
           </FormField>

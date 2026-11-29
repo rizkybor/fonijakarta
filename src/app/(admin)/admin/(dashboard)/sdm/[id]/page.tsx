@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SdmForm from "@/components/admin/SdmForm";
@@ -10,7 +10,8 @@ import { updateSdm } from "../actions";
 export const metadata: Metadata = { title: "Ubah SDM" };
 
 export default async function EditSdmPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  const scope = regionScope(session);
   const { id } = await params;
   const supabase = await createServerSupabase();
   const [{ data }, { data: clubs }] = await Promise.all([
@@ -19,11 +20,12 @@ export default async function EditSdmPage({ params }: { params: Promise<{ id: st
   ]);
   if (!data) notFound();
   const sdm = data as SdmRow;
+  assertRegion(session, sdm.region);
 
   return (
     <>
       <PageHeader title="Ubah SDM tersertifikasi" description={sdm.name} />
-      <SdmForm action={updateSdm.bind(null, sdm.id)} initial={sdm} clubNames={(clubs ?? []).map((c) => c.name)} />
+      <SdmForm action={updateSdm.bind(null, sdm.id)} lockedRegion={scope} initial={sdm} clubNames={(clubs ?? []).map((c) => c.name)} />
     </>
   );
 }
