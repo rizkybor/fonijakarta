@@ -7,6 +7,8 @@ import PageHeader from "@/components/admin/PageHeader";
 import ActionButton from "@/components/admin/ActionButton";
 import AkunForm from "@/components/admin/AkunForm";
 import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
+import FilterBar from "@/components/admin/FilterBar";
+import { REGIONS } from "@/lib/regions";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import ResetPasswordButton from "@/components/admin/ResetPasswordButton";
 import { createAccount, deleteAccount, removeRole, resetPassword } from "./actions";
@@ -15,15 +17,35 @@ export const metadata: Metadata = { title: "Akun" };
 
 type Account = { user_id: string; email: string; role: Role; region: string | null; klub_id: string | null; klub_name: string | null; created_at: string };
 
-export default async function AkunPage() {
+const ROLE_ORDER = ["superadmin", "admin", "cabang", "klub"];
+const SORTS: Record<string, (a: Account, b: Account) => number> = {
+  email_asc: (a, b) => a.email.localeCompare(b.email),
+  email_desc: (a, b) => b.email.localeCompare(a.email),
+  role: (a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || a.email.localeCompare(b.email),
+  newest: (a, b) => b.created_at.localeCompare(a.created_at),
+  oldest: (a, b) => a.created_at.localeCompare(b.created_at),
+};
+
+export default async function AkunPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; role?: string; region?: string; sort?: string }>;
+}) {
   const session = await requireRole("superadmin");
+  const { q = "", role = "", region = "", sort = "role" } = await searchParams;
   const supabase = await createServerSupabase();
   const [{ data: accountsData, error }, { data: klubsData }] = await Promise.all([
     supabase.rpc("list_admin_accounts"),
     supabase.from("klub").select("id, name, region").order("region").order("name"),
   ]);
-  const accounts = (accountsData ?? []) as Account[];
+  const all = (accountsData ?? []) as Account[];
   const klubs = klubsData ?? [];
+  const needle = q.trim().toLowerCase();
+  const accounts = all
+    .filter((a) => !needle || a.email.toLowerCase().includes(needle) || (a.klub_name ?? "").toLowerCase().includes(needle))
+    .filter((a) => !role || a.role === role)
+    .filter((a) => !region || a.region === region || klubs.find((k) => k.id === a.klub_id)?.region === region)
+    .sort(SORTS[sort] ?? SORTS.role);
 
   return (
     <>
@@ -32,7 +54,15 @@ export default async function AkunPage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Panel className="xl:col-span-2">
-          <PanelHeader title={`Akun terdaftar (${accounts.length})`} />
+          <PanelHeader title={`Akun terdaftar (${accounts.length}${accounts.length !== all.length ? ` dari ${all.length}` : ""})`} />
+          <FilterBar
+            fields={[
+              { name: "q", label: "Cari email atau klub", type: "search", placeholder: "Cari email atau klub…" },
+              { name: "role", label: "Peran", type: "select", options: (ROLE_ORDER as Role[]).map((r) => ({ value: r, label: ROLE_LABELS[r] })) },
+              { name: "region", label: "Wilayah", type: "select", options: REGIONS.map((r) => ({ value: r, label: r })) },
+              { name: "sort", label: "Urutkan", type: "select", options: [{ value: "role", label: "Peran" }, { value: "email_asc", label: "Email A–Z" }, { value: "email_desc", label: "Email Z–A" }, { value: "newest", label: "Terbaru" }, { value: "oldest", label: "Terlama" }] },
+            ]}
+          />
           <TableWrap>
             <Table className="min-w-[560px]">
               <thead>
@@ -41,28 +71,30 @@ export default async function AkunPage() {
                   <Th>Email</Th>
                   <Th>Peran</Th>
                   <Th className="hidden md:table-cell">Cakupan</Th>
+                  <Th className="hidden lg:table-cell">Dibuat</Th>
                   <Th />
                 </tr>
               </thead>
               <tbody>
                 {accounts.length === 0 ? (
-                  <tr><td colSpan={5}><EmptyState icon={<Inbox />} title="Belum ada akun" description="Buat akun lewat form di samping." /></td></tr>
+                  <tr><td colSpan={6}><EmptyState icon={<Inbox />} title={all.length ? "Tidak ada akun yang cocok" : "Belum ada akun"} description={all.length ? "Ubah kata kunci atau filter." : "Buat akun lewat form di samping."} /></td></tr>
                 ) : accounts.map((a, i) => (
                   <tr key={a.user_id} className={trClass}>
                     <IndexTd n={i + 1} />
                     <Td className="font-medium text-slate-900">{a.email}{a.user_id === session.userId ? <span className="ml-1.5 text-[11px] font-normal text-slate-400">(Anda)</span> : null}</Td>
                     <Td>{ROLE_LABELS[a.role] ?? a.role}</Td>
                     <Td className="hidden md:table-cell">{a.region ?? a.klub_name ?? "Semua"}</Td>
+                    <Td className="hidden lg:table-cell whitespace-nowrap text-slate-500">{new Date(a.created_at).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</Td>
                     <Td align="right">
                       <div className="flex items-start justify-end gap-0.5">
                         <ResetPasswordButton email={a.email} action={resetPassword.bind(null, a.user_id)} />
                         {a.user_id !== session.userId && a.role !== "superadmin" ? (
                           <>
                             <Link href={`/admin/akun/${a.user_id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah peran</Link>
-                            <ActionButton action={removeRole.bind(null, a.user_id)} confirm={`Cabut akses ${a.email}?\nUser tetap ada di Auth tapi tidak bisa masuk admin.`}>
+                            <ActionButton action={removeRole.bind(null, a.user_id)} title="Cabut akses?" confirm={`${a.email} tidak bisa masuk admin lagi, tetapi user-nya tetap ada di Auth.`} confirmLabel="Cabut akses">
                               <UserMinus className="h-3.5 w-3.5" /> Cabut
                             </ActionButton>
-                            <ActionButton action={deleteAccount.bind(null, a.user_id)} confirm={`Hapus akun ${a.email} sepenuhnya dari Supabase Auth?\nTidak bisa dibatalkan.`} variant="danger">
+                            <ActionButton action={deleteAccount.bind(null, a.user_id)} title="Hapus akun?" confirm={`${a.email} dihapus sepenuhnya dari Supabase Auth. Tidak bisa dibatalkan.`} confirmLabel="Ya, hapus akun" variant="danger">
                               <Trash2 className="h-3.5 w-3.5" /> Hapus
                             </ActionButton>
                           </>

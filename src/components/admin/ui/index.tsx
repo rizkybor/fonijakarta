@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /* ---------- Inputs ---------- */
@@ -26,9 +26,11 @@ export function buttonClass(variant: Variant = "primary", size: Size = "md", cla
   return cn(base, variants[variant], sizes[size], className);
 }
 
-export function Button({ variant = "primary", size = "md", className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
-  return <button className={buttonClass(variant, size, className)} {...props} />;
-}
+export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }>(
+  function Button({ variant = "primary", size = "md", className, ...props }, ref) {
+    return <button ref={ref} className={buttonClass(variant, size, className)} {...props} />;
+  },
+);
 
 export function ButtonLink({ href, variant = "primary", size = "md", className, children, target }: { href: string; variant?: Variant; size?: Size; className?: string; children: ReactNode; target?: string }) {
   return <Link href={href} target={target} className={buttonClass(variant, size, className)}>{children}</Link>;

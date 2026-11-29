@@ -8,6 +8,7 @@ import {
   Bold, Italic, Heading2, Heading3, List, ListOrdered, Quote, Link2, Unlink, ImageIcon, Undo, Redo,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/admin/ConfirmDialog";
 
 /** Editor HTML (Tiptap). Nilai disimpan ke hidden input `name`. */
 export default function RichEditor({
@@ -17,6 +18,7 @@ export default function RichEditor({
   name: string;
   defaultValue?: string;
 }) {
+  const ask = useConfirm();
   const [html, setHtml] = useState(defaultValue ?? "");
   const editor = useEditor({
     immediatelyRender: false,
@@ -37,19 +39,20 @@ export default function RichEditor({
     },
   });
 
-  function setLink() {
+  async function setLink() {
     if (!editor) return;
     const prev = editor.getAttributes("link").href as string | undefined;
-    const href = window.prompt("URL tautan", prev ?? "https://");
-    if (href === null) return;
-    if (href === "") return editor.chain().focus().unsetLink().run();
+    const v = await ask({ title: "Sisipkan tautan", input: { label: "URL", placeholder: "https://", defaultValue: prev ?? "https://" }, confirmLabel: "Pasang" });
+    if (v === null) return;
+    const href = typeof v === "string" ? v.trim() : "";
+    if (href === "" || href === "https://") return editor.chain().focus().unsetLink().run();
     editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
   }
 
-  function addImage() {
+  async function addImage() {
     if (!editor) return;
-    const src = window.prompt("URL gambar (unggah dulu lewat kolom gambar utama bila perlu)");
-    if (src) editor.chain().focus().setImage({ src }).run();
+    const v = await ask({ title: "Sisipkan gambar", description: "Tempel URL gambar. Unggah dulu lewat kolom gambar utama bila belum punya URL.", input: { label: "URL gambar", placeholder: "https://", required: true }, confirmLabel: "Sisipkan" });
+    if (typeof v === "string" && v.trim()) editor.chain().focus().setImage({ src: v.trim() }).run();
   }
 
   const btn = (active: boolean) =>

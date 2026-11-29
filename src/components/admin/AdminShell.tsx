@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
+import { ConfirmProvider } from "@/components/admin/ConfirmDialog";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 
 type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles: Role[]; exact?: boolean; group: string };
@@ -122,6 +123,7 @@ export default function AdminShell({
   );
 
   return (
+    <ConfirmProvider>
     <div className="flex min-h-screen bg-white">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">{sidebar}</aside>
 
@@ -171,5 +173,6 @@ export default function AdminShell({
         </footer>
       </div>
     </div>
+    </ConfirmProvider>
   );
 }

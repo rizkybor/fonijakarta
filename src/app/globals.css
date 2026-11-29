@@ -114,3 +114,5 @@ body {
 @keyframes skel-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 /* progress bar navigasi */
 .admin-root .route-progress { position: fixed; top: 0; left: 0; z-index: 60; height: 2px; background: #faae47; box-shadow: 0 0 8px rgba(250, 174, 71, 0.7); transition: width 0.25s ease, opacity 0.3s ease; }
+
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
