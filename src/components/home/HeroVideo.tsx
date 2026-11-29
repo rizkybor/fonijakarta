@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 
-const VIDEO_ID = "Q1NdZ25IMpg";
+const DEFAULT_ID = "Q1NdZ25IMpg";
 
-export default function HeroVideo() {
+/** Hero beranda berupa video: YouTube (youtubeId) atau berkas unggahan (videoUrl). */
+export default function HeroVideo({ youtubeId, videoUrl }: { youtubeId?: string | null; videoUrl?: string | null } = {}) {
+  const VIDEO_ID = youtubeId || DEFAULT_ID;
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -38,11 +41,16 @@ export default function HeroVideo() {
   }, [soundEnabled]);
 
   useEffect(() => {
+    if (videoUrl) { const v = videoRef.current; if (!v) return; if (isPlaying) v.play().catch(() => {}); else v.pause(); return; }
     sendYouTubeCommand(isPlaying ? "playVideo" : "pauseVideo");
-  }, [isPlaying]);
+  }, [isPlaying, videoUrl]);
+  useEffect(() => { if (videoUrl && videoRef.current) videoRef.current.muted = !soundEnabled; }, [soundEnabled, videoUrl]);
 
   return (
     <div className="relative w-full aspect-4/3 md:aspect-21/9 rounded-3xl md:rounded-[3rem] overflow-hidden bg-slate-900 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.25)] border-4 md:border-[6px] lg:border-8 border-white/80 ring-1 ring-slate-200 group">
+      {videoUrl ? (
+        <video ref={videoRef} src={videoUrl} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" aria-label="Video profil FONI Pengprov DKI Jakarta" />
+      ) : (
       <div className="absolute inset-0 opacity-80 group-hover:opacity-100 transition-opacity duration-1000 scale-[1.3] md:scale-[1.1] group-hover:scale-[1.15]">
         <iframe
           ref={iframeRef}
@@ -62,6 +70,7 @@ export default function HeroVideo() {
           }`}
         />
       </div>
+      )}
 
       <div className="absolute inset-0 bg-slate-900/10 mix-blend-multiply pointer-events-none" />
       <div className="absolute inset-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.2)] pointer-events-none rounded-[2.2rem] md:rounded-[2.6rem]" />

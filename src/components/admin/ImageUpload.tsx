@@ -21,7 +21,7 @@ export default function ImageUpload({
   onChange,
 }: {
   name: string;
-  folder: "berita" | "events" | "maps" | "logos" | "klub";
+  folder: "berita" | "events" | "maps" | "logos" | "klub" | "beranda";
   defaultValue?: string;
   error?: string;
   /** Rasio pratinjau: "video" (default) atau "square". */

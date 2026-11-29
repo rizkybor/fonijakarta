@@ -17,6 +17,8 @@ import {
 import { supabase } from "@/lib/supabase";
 import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 import HeroVideo from "@/components/home/HeroVideo";
+import HeroSlides from "@/components/home/HeroSlides";
+import { fetchHero } from "@/lib/siteSettings";
 
 export const revalidate = 60;
 
@@ -43,6 +45,7 @@ export default async function Home() {
     { count: mapsCount },
     { data: allEventsData },
     { data: partnersData },
+    hero,
   ] = await Promise.all([
     supabase.from("athletes").select("id", { count: "exact", head: true }),
     supabase
@@ -60,6 +63,7 @@ export default async function Home() {
       .eq("kind", "partner")
       .eq("is_active", true)
       .order("sort_order"),
+    fetchHero(supabase),
   ]);
 
   const partners = (partnersData ?? []) as { id: string; name: string; logo: string | null; link: string | null }[];
@@ -139,7 +143,7 @@ export default async function Home() {
       {/* 2. Massive Rounded Hero Video & Floating Stats */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12 sm:mt-16 relative z-10 mb-16 md:mb-24">
         {/* Main Video */}
-        <HeroVideo />
+        {hero.kind === "images" && hero.images.length ? <HeroSlides images={hero.images} /> : <HeroVideo youtubeId={hero.kind === "youtube" ? hero.youtube_id : null} videoUrl={hero.kind === "video" ? hero.video_url : null} />}
 
         {/* Stats Cards (Moved Below Video, Minimalist UI & Informative) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6 mt-6 sm:mt-8 relative z-20">

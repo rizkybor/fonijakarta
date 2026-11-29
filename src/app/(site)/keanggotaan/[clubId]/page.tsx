@@ -14,9 +14,24 @@ type Club = { id: string; name: string; region: string; registered: boolean; log
 
 export async function generateMetadata({ params }: { params: Promise<{ clubId: string }> }): Promise<Metadata> {
   const { clubId } = await params;
-  const { data: club } = await supabase.from("klub").select("name, region").eq("id", clubId).maybeSingle();
-  if (!club) return { title: "Klub Tidak Ditemukan" };
-  return { title: `Profil ${club.name}`, description: `Daftar atlet ${club.name}, klub orienteering asal ${club.region} di bawah FONI Pengprov DKI Jakarta.` };
+  const { data } = await supabase.from("klub").select("name, region, registered, logo, athletes(count)").eq("id", clubId).maybeSingle();
+  const club = data as { name: string; region: string; registered: boolean; logo: string | null; athletes: { count: number }[] } | null;
+  if (!club) return { title: "Klub Tidak Ditemukan", robots: { index: false } };
+  const count = club.athletes?.[0]?.count ?? 0;
+  const title = `${club.name} · Klub Orienteering ${club.region}`;
+  const description = `Profil ${club.name}, klub orienteering ${club.registered ? "terdaftar resmi" : "anggota"} wilayah ${club.region} dengan ${count} atlet. Direktori keanggotaan FONI DKI Jakarta (Federasi Orienteering Nasional Indonesia Pengprov DKI Jakarta).`;
+  const url = `https://fonijakarta.web.id/keanggotaan/${clubId}`;
+  return {
+    title,                       // template root menambah " | FONI Pengprov DKI Jakarta"
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "profile", url, locale: "id_ID", siteName: "FONI Pengprov DKI Jakarta",
+      title: `${title} | FONI DKI Jakarta`, description,
+      // og:image diisi otomatis oleh opengraph-image.tsx (kartu logo klub, atau gambar bawaan situs bila klub belum punya logo)
+    },
+    twitter: { card: "summary_large_image", title: `${title} | FONI DKI Jakarta`, description },
+  };
 }
 
 export const revalidate = 60;

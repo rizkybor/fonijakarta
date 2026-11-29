@@ -37,6 +37,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 24 | `20261130002400_cabang_owner_only.sql` | `owns_row()`; policy tulis klub/athletes/sdm/galeripeta dipecah INSERT vs UPDATE/DELETE: cabang hanya boleh mengubah/menghapus baris yang `created_by`-nya miliknya (provinsi bebas); `can_edit_athlete` ikut kepemilikan atlet |
 | 25 | `20261130002500_one_account_per_region.sql` | Satu akun Pengurus Cabang per wilayah (index unik parsial) + pesan jelas di `assign_admin_role`; satu akun per klub sudah dijaga sejak 0800 |
 | 26 | `20261130002600_reports_no_klub.sql` | Laporan tidak lagi untuk akun klub: policy `rpt: buat` dan unggah lampiran laporan tanpa peran klub (alur: cabang → provinsi → pusat) |
+| 27 | `20261130002700_site_settings_hero.sql` | `site_settings` (kunci `hero`: youtube / video / images), hak `beranda.manage` (bawaan admin), bucket `video` (80 MB, mp4/webm) folder beranda/, folder media/beranda untuk gambar hero |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
