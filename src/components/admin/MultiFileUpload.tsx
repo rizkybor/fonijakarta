@@ -9,11 +9,11 @@ type Item = Omit<SubmissionFile, "id"> & { id?: string };
 const fmt = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(2)} MB` : `${Math.round(b / 1024)} KB`);
 
 /**
- * Unggah beberapa lampiran ke bucket privat "dokumen" di folder pengajuan/<folder>/.
+ * Unggah beberapa lampiran ke bucket privat "dokumen" di folder <prefix>/<folder>/.
  * Maks 1,5 MB per file (dicek di klien dan ditegakkan server oleh batas bucket).
  * Daftar file dikirim sebagai JSON di hidden input `files`.
  */
-export default function MultiFileUpload({ folder, initial = [], name = "files" }: { folder: string; initial?: SubmissionFile[]; name?: string }) {
+export default function MultiFileUpload({ folder, initial = [], name = "files", prefix = "pengajuan" }: { folder: string; initial?: SubmissionFile[]; name?: string; prefix?: "pengajuan" | "events" | "laporan" | "arsip" }) {
   const [items, setItems] = useState<Item[]>(initial);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export default function MultiFileUpload({ folder, initial = [], name = "files" }
       if (file.size > FILE_MAX_BYTES) { setError(`${file.name}: melebihi 1,5 MB (${fmt(file.size)}).`); continue; }
       setBusy((b) => b + 1);
       try {
-        const path = `pengajuan/${folder}/${crypto.randomUUID()}.${ext}`;
+        const path = `${prefix}/${folder}/${crypto.randomUUID()}.${ext}`;
         const { error: upErr } = await supabase.storage.from("dokumen").upload(path, file, { contentType: file.type, upsert: false });
         if (upErr) throw upErr;
         setItems((it) => [...it, { path, name: file.name.slice(0, 120), size: file.size, mime: file.type }]);

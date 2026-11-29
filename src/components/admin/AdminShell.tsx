@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, Trophy, FileText, Bell, BookOpen, ExternalLink, LogOut, Menu, X,
+  ClipboardCheck, Shield, KeyRound, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
@@ -22,15 +22,21 @@ const NAV: Item[] = [
   { group: "Umum", href: "/admin/panduan", label: "Panduan", icon: BookOpen, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Konten", href: "/admin/berita", label: "Berita", icon: Newspaper, roles: ["superadmin", "admin"] },
   { group: "Konten", href: "/admin/events", label: "Events", icon: CalendarDays, roles: ["superadmin", "admin"] },
+  { group: "Keanggotaan", href: "/admin/delegasi", label: "Delegasi", icon: Flag, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Konten", href: "/admin/peta", label: "Galeri peta", icon: Map, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/klub", label: "Klub & atlet", icon: Users, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/sdm", label: "SDM tersertifikasi", icon: BadgeCheck, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan atlet", icon: ClipboardCheck, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/pengajuan", label: "Pengajuan", icon: FileText, roles: ["superadmin", "admin", "cabang", "klub"] },
+  { group: "Keanggotaan", href: "/admin/laporan", label: "Laporan", icon: FileBarChart2, roles: ["superadmin", "admin", "cabang", "klub"] },
+  { group: "Organisasi", href: "/admin/arsip", label: "Arsip", icon: Archive, roles: ["superadmin", "admin"] },
   { group: "Keanggotaan", href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy, roles: ["superadmin", "admin"] },
   { group: "Organisasi", href: "/admin/pengurus", label: "Pengurus", icon: Network, roles: ["superadmin"] },
   { group: "Organisasi", href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake, roles: ["superadmin"] },
+  { group: "Organisasi", href: "/admin/pengumuman", label: "Pengumuman", icon: Megaphone, roles: ["superadmin", "admin"] },
   { group: "Organisasi", href: "/admin/akun", label: "Akun", icon: KeyRound, roles: ["superadmin"] },
+  { group: "Sistem", href: "/admin/aktivitas", label: "Riwayat aktivitas", icon: History, roles: ["superadmin"] },
+  { group: "Sistem", href: "/admin/penyimpanan", label: "Penyimpanan", icon: HardDrive, roles: ["superadmin"] },
 ];
 
 export default function AdminShell({
@@ -40,6 +46,7 @@ export default function AdminShell({
   pendingCount,
   submissionCount = 0,
   unreadCount = 0,
+  reportCount = 0,
   signOutAction,
   children,
 }: {
@@ -49,6 +56,7 @@ export default function AdminShell({
   pendingCount?: number;
   submissionCount?: number;
   unreadCount?: number;
+  reportCount?: number;
   signOutAction: () => Promise<void>;
   children: ReactNode;
 }) {
@@ -79,7 +87,7 @@ export default function AdminShell({
             <ul className="space-y-px">
               {items.filter((i) => i.group === g).map(({ href, label, icon: Icon, exact }) => {
                 const active = exact ? pathname === href : pathname.startsWith(href);
-                const badge = href === "/admin/persetujuan" ? pendingCount ?? 0 : href === "/admin/pengajuan" ? submissionCount : href === "/admin/notifikasi" ? unreadCount : 0;
+                const badge = href === "/admin/persetujuan" ? pendingCount ?? 0 : href === "/admin/pengajuan" ? submissionCount : href === "/admin/notifikasi" ? unreadCount : href === "/admin/laporan" ? reportCount : 0;
                 return (
                   <li key={href}>
                     <Link

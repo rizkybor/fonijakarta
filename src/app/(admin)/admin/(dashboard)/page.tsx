@@ -7,6 +7,7 @@ import {
 import { requireAdmin, regionScope } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
+import AnnouncementBanner from "@/components/admin/AnnouncementBanner";
 import { Badge, ButtonLink, EmptyState, Notice, Panel, PanelHeader } from "@/components/admin/ui";
 import { todayJakarta } from "@/lib/events";
 import { CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
@@ -86,8 +87,17 @@ export default async function AdminDashboardPage({
         actions={<ButtonLink href="/admin/panduan" variant="secondary" size="sm">Panduan</ButtonLink>}
       />
       {forbidden ? <div className="mb-4"><Notice tone="warning">Halaman itu tidak tersedia untuk peran akun Anda.</Notice></div> : null}
+      <AnnouncementBanner />
 
       {/* Perlu tindakan */}
+      {session.reportCount > 0 ? (
+        <div className="mb-3">
+          <Notice tone="info">
+            <span className="font-semibold">{session.reportCount} laporan</span> menunggu tinjauan Anda.{" "}
+            <Link href="/admin/laporan?view=review&status=submitted" className="font-semibold underline underline-offset-2">Buka Laporan</Link>
+          </Notice>
+        </div>
+      ) : null}
       {session.submissionCount > 0 ? (
         <div className="mb-3">
           <Notice tone="warning">

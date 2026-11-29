@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import EventForm from "@/components/admin/EventForm";
+import EventDocuments, { type EventDocument } from "@/components/admin/EventDocuments";
 import type { EventRow } from "@/lib/validations/events";
 import { updateEvent } from "../actions";
 
@@ -13,7 +14,10 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   await requireRole("superadmin", "admin");
   const { id } = await params;
   const supabase = await createServerSupabase();
-  const { data } = await supabase.from("events").select("*").eq("id", id).maybeSingle();
+  const [{ data }, { data: docs }] = await Promise.all([
+    supabase.from("events").select("*").eq("id", id).maybeSingle(),
+    supabase.from("event_documents").select("id, path, name, size, mime, label, created_at").eq("event_id", id).order("created_at"),
+  ]);
   if (!data) notFound();
   const evt = data as EventRow;
 
@@ -26,6 +30,9 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
         </p>
       ) : null}
       <EventForm action={updateEvent.bind(null, evt.id)} initial={evt} />
+      <div className="mt-6">
+        <EventDocuments eventId={evt.id} documents={(docs ?? []) as EventDocument[]} />
+      </div>
     </>
   );
 }

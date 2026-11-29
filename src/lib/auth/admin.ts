@@ -21,9 +21,11 @@ export type AdminSession = {
   submissionCount: number;
   /** Notifikasi belum dibaca. */
   unreadCount: number;
+  /** Laporan terkirim yang menunggu tinjauan saya. */
+  reportCount: number;
 };
 
-type Profile = { role: Role; region: string | null; klub_id: string | null; klub_name: string | null; pending_count: number; submission_count?: number; unread_count?: number };
+type Profile = { role: Role; region: string | null; klub_id: string | null; klub_name: string | null; pending_count: number; submission_count?: number; unread_count?: number; report_count?: number };
 
 /**
  * Data Access Layer: sesi akun admin (semua level), atau null bila
@@ -56,6 +58,7 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null | "no
     pendingCount: Number(profile.pending_count ?? 0),
     submissionCount: Number(profile.submission_count ?? 0),
     unreadCount: Number(profile.unread_count ?? 0),
+    reportCount: Number(profile.report_count ?? 0),
   };
 });
 

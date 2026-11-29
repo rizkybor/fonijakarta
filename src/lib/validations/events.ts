@@ -4,6 +4,7 @@ import { optionalText, optionalUrl } from "./parse";
 export const EVENT_STATUSES = [
   { value: "registration_open", label: "Pendaftaran dibuka" },
   { value: "upcoming", label: "Akan datang" },
+  { value: "ongoing", label: "Sedang berlangsung" },
   { value: "completed", label: "Selesai" },
 ] as const;
 
@@ -24,7 +25,7 @@ export const eventSchema = z
     location: z.string().trim().min(2, "Lokasi wajib diisi.").max(200),
     type: z.string().trim().min(2, "Tipe wajib diisi.").max(80),
     category: z.enum(EVENT_CATEGORIES, { message: "Pilih kategori." }),
-    status: z.enum(["registration_open", "upcoming", "completed"], { message: "Pilih status." }),
+    status: z.enum(["registration_open", "upcoming", "ongoing", "completed"], { message: "Pilih status." }),
     image: optionalUrl(),
     registration_link: optionalUrl(),
     organizer: optionalText(120),

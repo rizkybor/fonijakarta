@@ -59,8 +59,20 @@ export const GUIDE: GuideSection[] = [
       "Klik Tambah event, isi judul, tanggal mulai, dan tanggal selesai bila lebih dari satu hari.",
       "Pilih kategori (Event atau Workshop), tipe, lokasi, dan penyelenggara.",
       "Isi tautan pendaftaran dan set status Pendaftaran dibuka agar tombol daftar tampil di situs.",
-      "Setelah acara, ubah status menjadi Selesai.",
+      "Saat acara berjalan, set status Sedang berlangsung; setelah selesai, ubah menjadi Selesai.",
+      "Di halaman ubah event, bagian Dokumen event menyimpan proposal, surat, hasil, dan dokumentasi (beberapa file sekaligus, maks 1,5 MB per file). Hanya Pengurus Provinsi yang bisa membukanya.",
     ],
+  },
+  {
+    id: "delegasi", title: "Delegasi", roles: ALL, href: "/admin/delegasi",
+    summary: "Kontingen FONI DKI Jakarta untuk agenda di luar, misalnya FORNAS: kategori lomba, atlet yang diberangkatkan, dan hasilnya.",
+    steps: [
+      "Pengurus Provinsi: klik Buat delegasi, isi nama agenda, penyelenggara, lokasi, tanggal; tautkan ke event bila ada.",
+      "Tambahkan kategori lomba (misalnya Sprint M21, Relay MIXED).",
+      "Cari atlet dari klub mana pun lalu Masukkan ke kategori. Pengurus Cabang wilayah asal dan akun klubnya langsung mendapat notifikasi.",
+      "Setelah lomba, klik Isi hasil pada tiap atlet: status Finish dengan urutan dan waktu, atau DNF, DSQ, DNS. Notifikasi hasil terkirim ke cabang dan klub.",
+    ],
+    tips: ["Pengurus Cabang dan akun klub hanya melihat atlet dari wilayah atau klubnya sendiri, tanpa bisa mengubah.", "Atlet berlomba atas nama FONI DKI Jakarta, bukan atas nama klub."],
   },
   {
     id: "peta", title: "Galeri peta", roles: REGION, href: "/admin/peta",
@@ -110,6 +122,28 @@ export const GUIDE: GuideSection[] = [
     tips: ["Pengajuan yang sudah disetujui atau ditolak tidak bisa diubah atau dihapus.", "Pengurus Provinsi dapat melihat dan meninjau semua pengajuan, termasuk yang ditujukan ke cabang."],
   },
   {
+    id: "laporan", title: "Laporan", roles: ALL, href: "/admin/laporan",
+    summary: "Laporan berjenjang: klub ke Pengurus Cabang, cabang ke Pengurus Provinsi, provinsi ke Pengurus Pusat. Jenisnya bulanan, kegiatan, tahunan, dan khusus.",
+    steps: [
+      "Klik Buat laporan, pilih jenis dan periode, isi judul dan ringkasan.",
+      "Isi bagian: kegiatan (wajib), prestasi, keanggotaan, keuangan ringkas, kendala, rencana. Isi angka ringkas bila ada, lampirkan foto atau bukti.",
+      "Simpan draf bila belum lengkap (hanya Anda yang melihat), atau Kirim laporan agar penerima diberi tahu.",
+      "Penerima menekan Terima atau Minta perbaikan dengan catatan. Laporan yang diminta perbaikan bisa Anda ubah dan kirim ulang.",
+      "Laporan Pengurus Provinsi ke Pusat ditandai 'Sudah diserahkan' secara manual karena Pengurus Pusat belum memakai sistem ini.",
+    ],
+    tips: ["Laporan yang sudah diterima terkunci dan tidak bisa diubah.", "Bagian Angka ringkas memudahkan rekap tahunan; isi dengan angka saja."],
+  },
+  {
+    id: "arsip", title: "Arsip", roles: PROV, href: "/admin/arsip",
+    summary: "Penyimpanan dokumen organisasi FONI DKI Jakarta: SK, surat masuk dan keluar, notulen, legalitas, kerja sama, keuangan, dokumentasi.",
+    steps: [
+      "Klik Tambah arsip, isi judul, kategori, nomor dan tanggal dokumen, penerbit, tujuan, keterangan, dan tag.",
+      "Unggah berkasnya, bisa beberapa file sekaligus (maks 1,5 MB per file, 20 file).",
+      "Cari kembali lewat kata kunci judul, nomor, penerbit, atau filter kategori dan tahun.",
+    ],
+    tips: ["Tandai Rahasia untuk dokumen sensitif sebagai pengingat; aksesnya tetap hanya Pengurus Provinsi.", "Berkas dibuka lewat tautan sementara 1 jam, tidak bisa disebarkan sebagai tautan permanen."],
+  },
+  {
     id: "klub-saya", title: "Klub saya", roles: ["klub"], href: "/admin/klub-saya",
     summary: "Data klub dan atlet Anda. Semua perubahan diajukan dulu ke Pengurus Cabang.",
     steps: [
@@ -148,6 +182,20 @@ export const GUIDE: GuideSection[] = [
       "Reset sandi dari tombol di baris akun. Ubah peran membuka halaman tersendiri. Cabut melepas akses tanpa menghapus user; Hapus menghapus user sepenuhnya.",
     ],
     tips: ["Superadmin tidak bisa dibuat dari halaman ini.", "Jika seseorang melihat pesan 'belum terdaftar sebagai admin' saat login, tetapkan perannya di sini lalu minta login kembali."],
+  },
+  {
+    id: "pengumuman", title: "Pengumuman", roles: PROV, href: "/admin/pengumuman",
+    summary: "Banner yang tampil di dashboard pengguna. Pilih penerima (peran), jadwal tayang, dan nonaktifkan kapan saja.",
+    steps: ["Klik Buat pengumuman, isi judul dan isi singkat, pilih jenis (informasi, kabar baik, perhatian, penting).", "Centang penerima dan atur jadwal bila perlu; gambar banner opsional.", "Gunakan Nonaktifkan untuk menyembunyikan tanpa menghapus."],
+  },
+  {
+    id: "aktivitas", title: "Riwayat aktivitas", roles: ["superadmin"], href: "/admin/aktivitas",
+    summary: "Catatan otomatis setiap tambah, ubah, hapus data, serta masuk dan keluar akun, lengkap dengan siapa, kapan, dan kolom yang berubah.",
+    tips: ["Saring per akun, aksi, modul, atau rentang waktu. Catatan tidak bisa diubah atau dihapus dari aplikasi."],
+  },
+  {
+    id: "penyimpanan", title: "Penyimpanan", roles: ["superadmin"], href: "/admin/penyimpanan",
+    summary: "Pemakaian Storage per akun dan per bucket, plus daftar file terbesar. Batas: gambar 5 MB, dokumen 1,5 MB per file, ditegakkan di bucket dan aplikasi.",
   },
   {
     id: "notifikasi", title: "Notifikasi", roles: ALL, href: "/admin/notifikasi",
