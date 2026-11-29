@@ -42,7 +42,8 @@ export async function signIn(
   }
 
   // Hanya izinkan redirect ke path internal admin.
-  const target = next && next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
+  const fallback = admin.role === "klub" ? "/admin/klub-saya" : "/admin";
+  const target = next && next.startsWith("/admin") && !next.startsWith("//") ? next : fallback;
   redirect(target);
 }
 

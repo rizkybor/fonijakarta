@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Plus, Pencil } from "lucide-react";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -20,7 +20,8 @@ export default async function EditKlubPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ saved?: string }>;
 }) {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  const scope = regionScope(session);
   const { id } = await params;
   const { saved } = await searchParams;
 
@@ -31,6 +32,7 @@ export default async function EditKlubPage({
   ]);
   if (!klubData) notFound();
   const klub = klubData as KlubRow;
+  assertRegion(session, klub.region);
   const athletes = (athletesData ?? []) as AthleteRow[];
 
   return (
@@ -38,7 +40,7 @@ export default async function EditKlubPage({
       <PageHeader title="Ubah klub" description={klub.name} />
       <SavedNotice show={Boolean(saved)} />
 
-      <KlubForm action={updateKlub.bind(null, klub.id)} initial={klub} />
+      <KlubForm action={updateKlub.bind(null, klub.id)} lockedRegion={scope} initial={klub} />
 
       <section className="mt-10 max-w-4xl">
         <div className="flex items-center justify-between mb-4">

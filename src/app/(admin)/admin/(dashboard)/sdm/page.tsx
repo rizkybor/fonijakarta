@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Plus, Pencil } from "lucide-react";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole, regionScope } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -22,17 +22,20 @@ export default async function AdminSdmPage({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
+  const scope = regionScope(session);
   const { saved } = await searchParams;
 
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
+  let query = supabase
     .from("sdm_tersertifikasi")
     .select("id, name, region, role, phone, club")
     .order("region")
     .order("role")
     .order("name")
     .limit(500);
+  if (scope) query = query.eq("region", scope);
+  const { data, error } = await query;
   const rows = (data ?? []) as Pick<SdmRow, "id" | "name" | "region" | "role" | "phone" | "club">[];
   const roleLabel = (v: string) => SDM_ROLES.find((r) => r.value === v)?.label ?? v;
 

@@ -7,6 +7,7 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const email = process.env.ADMIN_EMAIL;
 const password = process.env.ADMIN_PASSWORD;
+const role = process.env.ADMIN_ROLE || "superadmin"; // superadmin | admin
 
 for (const [k, v] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: serviceKey, ADMIN_EMAIL: email, ADMIN_PASSWORD: password })) {
   if (!v) { console.error(`Env ${k} belum diisi di .env.local`); process.exit(1); }
@@ -34,7 +35,7 @@ if (existing) {
 }
 
 // 2) Daftarkan ke admin_users (service role melewati RLS)
-const { error: adminErr } = await supabase.from("admin_users").upsert({ user_id: userId, role: "admin" }, { onConflict: "user_id" });
+const { error: adminErr } = await supabase.from("admin_users").upsert({ user_id: userId, role, region: null, klub_id: null }, { onConflict: "user_id" });
 if (adminErr) { console.error("Gagal mendaftarkan admin:", adminErr.message); process.exit(1); }
 
-console.log("Terdaftar sebagai admin. Login di /admin/login dengan ADMIN_EMAIL dan ADMIN_PASSWORD dari .env.local.");
+console.log(`Terdaftar sebagai ${role}. Login di /admin/login dengan ADMIN_EMAIL dan ADMIN_PASSWORD dari .env.local.`);

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatIndoRange } from "@/lib/dates";
 import { eventSchema, type EventInput } from "@/lib/validations/events";
@@ -23,7 +23,7 @@ function toRow(data: EventInput) {
 }
 
 export async function createEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
-  await requireAdmin();
+  await requireRole("superadmin", "admin");
   const { data, state } = parseForm(eventSchema, formData);
   if (!data) return state;
 
@@ -36,7 +36,7 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
 }
 
 export async function updateEvent(id: string, _prev: EventFormState, formData: FormData): Promise<EventFormState> {
-  await requireAdmin();
+  await requireRole("superadmin", "admin");
   const { data, state } = parseForm(eventSchema, formData);
   if (!data) return state;
 
@@ -50,7 +50,7 @@ export async function updateEvent(id: string, _prev: EventFormState, formData: F
 }
 
 export async function deleteEvent(id: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  await requireRole("superadmin", "admin");
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("events").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };

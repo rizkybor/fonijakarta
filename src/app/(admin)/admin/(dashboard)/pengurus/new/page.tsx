@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import PengurusForm from "@/components/admin/PengurusForm";
@@ -8,7 +8,7 @@ import { createPengurus } from "../actions";
 export const metadata: Metadata = { title: "Tambah Pengurus" };
 
 export default async function NewPengurusPage() {
-  await requireAdmin();
+  await requireRole("superadmin");
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("pengurus").select("level, sort_order").order("sort_order");
   const rows = data ?? [];

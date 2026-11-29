@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import BeritaForm from "@/components/admin/BeritaForm";
@@ -14,7 +14,7 @@ export default async function EditBeritaPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdmin();
+  await requireRole("superadmin", "admin");
   const { id } = await params;
 
   const supabase = await createServerSupabase();

@@ -11,8 +11,10 @@ import type { PetaFormState } from "@/app/(admin)/admin/(dashboard)/peta/actions
 export default function PetaForm({
   action,
   initial,
+  lockedRegion,
 }: {
   action: (prev: PetaFormState, formData: FormData) => Promise<PetaFormState>;
+  lockedRegion?: string | null;
   initial?: PetaRow;
 }) {
   const [state, formAction, pending] = useActionState<PetaFormState, FormData>(action, undefined);
@@ -28,10 +30,17 @@ export default function PetaForm({
           </FormField>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <FormField label="Wilayah" htmlFor="region" error={fe.region}>
-              <select id="region" name="region" className={inputClass} defaultValue={v("region") || "Jakarta Pusat"}>
-                {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
+            <FormField label="Wilayah" htmlFor="region" error={fe.region} hint={lockedRegion ? "Sesuai wilayah akun Anda." : undefined}>
+              {lockedRegion ? (
+                <>
+                  <input type="hidden" name="region" value={lockedRegion} />
+                  <input id="region" className={inputClass} value={lockedRegion} disabled />
+                </>
+              ) : (
+                <select id="region" name="region" className={inputClass} defaultValue={v("region") || "Jakarta Pusat"}>
+                  {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              )}
             </FormField>
             <FormField label="Status" htmlFor="status" error={fe.status}>
               <select id="status" name="status" className={inputClass} defaultValue={v("status") || "Active"}>

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { sdmSchema, type SdmInput } from "@/lib/validations/sdm";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -15,9 +15,11 @@ function revalidateSdm() {
 }
 
 export async function createSdm(_prev: SdmFormState, formData: FormData): Promise<SdmFormState> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const { data, state } = parseForm(sdmSchema, formData);
   if (!data) return state;
+  const scope = regionScope(session);
+  if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("sdm_tersertifikasi").insert(data);
@@ -28,11 +30,15 @@ export async function createSdm(_prev: SdmFormState, formData: FormData): Promis
 }
 
 export async function updateSdm(id: string, _prev: SdmFormState, formData: FormData): Promise<SdmFormState> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const { data, state } = parseForm(sdmSchema, formData);
   if (!data) return state;
+  const scope = regionScope(session);
+  if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
+  const { data: existing } = await supabase.from("sdm_tersertifikasi").select("region").eq("id", id).maybeSingle();
+  if (existing) assertRegion(session, existing.region);
   const { data: row, error } = await supabase.from("sdm_tersertifikasi").update(data).eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
   if (!row) return { error: "Data tidak ditemukan." };
@@ -42,8 +48,10 @@ export async function updateSdm(id: string, _prev: SdmFormState, formData: FormD
 }
 
 export async function deleteSdm(id: string): Promise<{ error?: string }> {
-  await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const supabase = await createServerSupabase();
+  const { data: existing } = await supabase.from("sdm_tersertifikasi").select("region").eq("id", id).maybeSingle();
+  if (existing) assertRegion(session, existing.region);
   const { data: row, error } = await supabase.from("sdm_tersertifikasi").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };
   if (!row) return { error: "Data tidak ditemukan." };
