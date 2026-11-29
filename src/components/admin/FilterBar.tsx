@@ -38,7 +38,7 @@ export default function FilterBar({ fields }: { fields: FilterField[] }) {
   const active = useMemo(() => fields.some((f) => params.get(f.name)), [fields, params]);
 
   return (
-    <div className="flex flex-wrap items-end gap-2 border-b border-slate-200 px-4 py-3">
+    <div className="flex flex-wrap items-end gap-2 border-b border-slate-100 px-5 py-3.5">
       {fields.map((f) =>
         f.type === "search" ? (
           <label key={f.name} className="relative min-w-0 flex-1 basis-56">

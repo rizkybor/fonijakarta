@@ -19,6 +19,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 6 | `20261129000600_storage_media.sql` | Bucket `media` + policy storage |
 | 7 | `20261129000700_pengurus_partners.sql` | Tabel `pengurus` & `partners` + seed dari data lama, izinkan SVG di bucket |
 | 8 | `20261129000800_roles_and_approvals.sql` | Level akun (superadmin/admin/cabang/klub), policy per wilayah, tabel `change_requests`, fungsi tinjau & kelola akun |
+| 9 | `20261129000900_my_admin_profile.sql` | RPC `my_admin_profile()`: profil peran + jumlah pengajuan dalam satu panggilan (performa admin) |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

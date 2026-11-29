@@ -22,7 +22,7 @@ export default function PengurusForm({
 
   return (
     <form action={formAction} className="max-w-2xl space-y-6">
-      <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-5">
+      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-5">
         <FormField required label="Kelompok / bidang" htmlFor="level" error={fe.level} hint="Pilih yang ada atau ketik kelompok baru.">
           <input id="level" name="level" list="pengurus-levels" className={inputClass} defaultValue={initial?.level} required />
           <datalist id="pengurus-levels">{levels.map((l) => <option key={l} value={l} />)}</datalist>

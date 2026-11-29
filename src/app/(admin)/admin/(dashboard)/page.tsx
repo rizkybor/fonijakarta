@@ -46,13 +46,13 @@ export default async function AdminDashboardPage({
       <PageHeader title="Dashboard" description={scope ? `Ringkasan konten wilayah ${scope}.` : "Ringkasan konten situs FONI Pengprov DKI Jakarta."} />
       {forbidden ? <div className="mb-4"><Notice tone="warning">Halaman itu tidak tersedia untuk peran akun Anda.</Notice></div> : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((c, i) => (
-          <Link key={c.href} href={c.href} className="group flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-100 text-foni-navy"><c.icon className="h-5 w-5" /></span>
+          <Link key={c.href} href={c.href} className="group flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-foni-navy/[0.06] text-foni-navy"><c.icon className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] text-slate-500">{c.label}</span>
-              <span className="block text-[22px] font-semibold tabular-nums leading-tight text-slate-900">{counts[i]}</span>
+              <span className="block text-[24px] font-semibold tabular-nums leading-tight text-slate-900">{counts[i]}</span>
             </span>
             <ArrowRight className="h-4 w-4 text-slate-300 transition-colors group-hover:text-slate-500" />
           </Link>

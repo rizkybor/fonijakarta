@@ -9,22 +9,30 @@ import { REGIONS } from "@/lib/regions";
 import { ASSIGNABLE_ROLES } from "@/lib/auth/roles";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 
-const schema = z
-  .object({
+const scopeRefine = <T extends { role: string; region: string | null; klub_id: string | null }>(obj: z.ZodType<T>) =>
+  obj
+    .refine((d) => d.role !== "cabang" || d.region, { path: ["region"], message: "Pilih wilayah untuk pengurus cabang." })
+    .refine((d) => d.role !== "klub" || d.klub_id, { path: ["klub_id"], message: "Pilih klub untuk akun klub." });
+
+const baseFields = {
     email: z.string().trim().email("Format email tidak valid."),
     password: z.preprocess(
       (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
       z.string().min(8, "Kata sandi minimal 8 karakter.").max(72).optional(),
     ),
     role: z.enum(ASSIGNABLE_ROLES, { message: "Peran tidak diizinkan." }),
-    region: z.preprocess((v) => (v === "" ? null : v), z.enum(REGIONS).nullable()),
+    // Field wilayah/klub hanya dirender untuk peran tertentu: tidak terkirim -> null.
+    region: z.preprocess((v) => (v == null || v === "" ? null : v), z.enum(REGIONS).nullable()),
     // Bukan z.uuid(): id klub lama berpola d0000000-... bukan UUID v4 yang sah.
-    klub_id: z.preprocess((v) => (v === "" ? null : v), z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "ID klub tidak valid.").nullable()),
-  })
-  .refine((d) => d.role !== "cabang" || d.region, { path: ["region"], message: "Pilih wilayah untuk pengurus cabang." })
-  .refine((d) => d.role !== "klub" || d.klub_id, { path: ["klub_id"], message: "Pilih klub untuk akun klub." });
+    klub_id: z.preprocess((v) => (v == null || v === "" ? null : v), z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "ID klub tidak valid.").nullable()),
+};
+
+const schema = scopeRefine(z.object(baseFields));
+const roleSchema = scopeRefine(z.object({ role: baseFields.role, region: baseFields.region, klub_id: baseFields.klub_id }));
 
 export type AkunInput = z.infer<typeof schema>;
+export type RoleInput = z.infer<typeof roleSchema>;
+export type RoleFormState = (FormState<RoleInput> & { ok?: boolean }) | undefined;
 export type AkunFormState =
   | (FormState<AkunInput> & { ok?: boolean; created?: boolean; email?: string; password?: string })
   | undefined;
@@ -116,6 +124,55 @@ export async function removeRole(userId: string): Promise<{ error?: string }> {
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("remove_admin_role", { p_user_id: userId });
   if (error) return { error: error.message };
+  revalidatePath("/admin/akun");
+  return {};
+}
+
+async function findAccount(userId: string) {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.rpc("list_admin_accounts");
+  return (data as { user_id: string; email: string; role: string }[] | null)?.find((a) => a.user_id === userId) ?? null;
+}
+
+/** Ubah peran / cakupan akun yang sudah ada. */
+export async function updateAccountRole(userId: string, _prev: RoleFormState, formData: FormData): Promise<RoleFormState> {
+  const session = await requireRole("superadmin");
+  const { data, state } = parseForm(roleSchema, formData);
+  if (!data) return state;
+  if (userId === session.userId) return { error: "Peran akun sendiri tidak bisa diubah." };
+
+  const target = await findAccount(userId);
+  if (!target) return { error: "Akun tidak ditemukan." };
+  if (target.role === "superadmin") return { error: "Akun superadmin tidak bisa diubah lewat form ini." };
+
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("assign_admin_role", {
+    p_email: target.email,
+    p_role: data.role,
+    p_region: data.role === "cabang" ? data.region : null,
+    p_klub_id: data.role === "klub" ? data.klub_id : null,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/admin/akun");
+  return { ok: true };
+}
+
+/** Hapus akun sepenuhnya dari Supabase Auth (baris admin_users ikut terhapus). */
+export async function deleteAccount(userId: string): Promise<{ error?: string }> {
+  const session = await requireRole("superadmin");
+  if (userId === session.userId) return { error: "Tidak bisa menghapus akun sendiri." };
+  const target = await findAccount(userId);
+  if (!target) return { error: "Akun tidak ditemukan." };
+  if (target.role === "superadmin") return { error: "Akun superadmin tidak bisa dihapus dari sini." };
+
+  let admin;
+  try {
+    admin = createAdminSupabase();
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Service role key tidak tersedia." };
+  }
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (error) return { error: `Gagal menghapus: ${friendly(error.message)}` };
   revalidatePath("/admin/akun");
   return {};
 }

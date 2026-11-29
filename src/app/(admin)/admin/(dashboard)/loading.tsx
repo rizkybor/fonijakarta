@@ -1,7 +1,7 @@
 export default function AdminLoading() {
   return (
     <div className="animate-pulse" aria-busy="true" aria-live="polite">
-      <div className="mb-6 flex items-end justify-between">
+      <div className="mb-8 flex items-end justify-between">
         <div className="space-y-2">
           <div className="h-6 w-48 rounded bg-slate-200" />
           <div className="h-3.5 w-72 rounded bg-slate-100" />
@@ -9,7 +9,7 @@ export default function AdminLoading() {
         <div className="h-10 w-32 rounded-md bg-slate-200" />
       </div>
       <div className="rounded-lg border border-slate-200 bg-white">
-        <div className="flex gap-2 border-b border-slate-200 p-3">
+        <div className="flex gap-2 border-b border-slate-100 px-5 py-3.5">
           <div className="h-10 flex-1 rounded-md bg-slate-100" />
           <div className="h-10 w-40 rounded-md bg-slate-100" />
         </div>

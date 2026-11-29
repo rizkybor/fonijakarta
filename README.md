@@ -54,6 +54,15 @@ npx -y pnpm@10 build && npx -y pnpm@10 exec next start -p 3005 &
 node --env-file=.env.local supabase/scripts/perf-admin.mjs
 ```
 
+## Uji fitur Akun (ujung ke ujung)
+
+Membuat akun percobaan di Supabase produksi (domain `fonijakarta.web.id`), menguji buat/edit/cabut/hapus/reset sandi
+dan batasan wilayah, lalu menghapusnya kembali:
+
+```bash
+BASE_URL=http://localhost:3005 node --env-file=.env.local supabase/scripts/test-akun.mjs
+```
+
 ## Perintah
 
 ```bash

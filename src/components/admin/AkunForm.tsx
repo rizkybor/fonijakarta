@@ -21,7 +21,7 @@ export default function AkunForm({
   const fe = state?.fieldErrors ?? {};
 
   return (
-    <form action={formAction} className="h-fit space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+    <form action={formAction} className="h-fit space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
       <div>
         <h2 className="text-[14px] font-semibold text-slate-900">Buat akun</h2>
         <p className="mt-0.5 text-[12.5px] text-slate-500">

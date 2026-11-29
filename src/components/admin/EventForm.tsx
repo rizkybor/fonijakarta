@@ -20,7 +20,7 @@ export default function EventForm({
 
   return (
     <form action={formAction} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-5 rounded-lg border border-slate-200 bg-white p-5">
+      <div className="lg:col-span-2 space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <FormField required label="Judul" htmlFor="title" error={fe.title}>
           <input id="title" name="title" className={inputClass} defaultValue={initial?.title} required />
         </FormField>
@@ -54,7 +54,7 @@ export default function EventForm({
       </div>
 
       <div className="space-y-6">
-        <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-5">
+        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-5">
           <FormField label="Poster / gambar" error={fe.image} hint="Opsional. Tanpa gambar, logo FONI yang tampil.">
             <ImageUpload name="image" folder="events" defaultValue={initial?.image ?? ""} />
           </FormField>
