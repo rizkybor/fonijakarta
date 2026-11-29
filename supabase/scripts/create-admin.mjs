@@ -14,7 +14,11 @@ for (const [k, v] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SE
 }
 if (password.length < 8) { console.error("ADMIN_PASSWORD minimal 8 karakter"); process.exit(1); }
 
-const supabase = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+const supabase = createClient(url, serviceKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+  // Endpoint admin Auth mewajibkan Bearer; kirim eksplisit agar key legacy (JWT) maupun sb_secret_ sama-sama diterima.
+  global: { headers: { Authorization: `Bearer ${serviceKey}` } },
+});
 
 // 1) Cari user yang sudah ada, atau buat baru (auto-confirm, tanpa email verifikasi)
 let userId;
