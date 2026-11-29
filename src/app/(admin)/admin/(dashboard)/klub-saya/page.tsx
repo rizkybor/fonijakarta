@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Plus, Pencil, ExternalLink, Trash2, X, Inbox } from "lucide-react";
+import { Plus, Pencil, ExternalLink, Trash2, X, Inbox, ArrowUpRight } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -89,6 +89,7 @@ export default async function KlubSayaPage({
                   {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
+                      <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
                       <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ajukan ubah</Link>
                       <ActionButton action={submitAthleteDelete.bind(null, a.id)} title="Ajukan penghapusan?" confirm={`Atlet ${a.name} dihapus setelah disetujui pengurus cabang.`} confirmLabel="Ajukan" variant="danger">
                         <Trash2 className="h-3.5 w-3.5" /> Ajukan hapus

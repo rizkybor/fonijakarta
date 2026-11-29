@@ -6,7 +6,7 @@ import type { Role } from "./roles";
  */
 export type PermissionKey =
   | "berita.manage" | "events.manage" | "peta.manage"
-  | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
+  | "atlet.view" | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
   | "pengurus.manage" | "partner.manage" | "pengumuman.manage" | "arsip.manage"
   | "aktivitas.view" | "penyimpanan.view";
 
@@ -16,6 +16,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
   { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event beserta dokumen kegiatannya." },
   { group: "Konten", key: "peta.manage", label: "Galeri peta", href: "/admin/peta", description: "Mengelola peta orienteering. Pengurus Cabang terbatas pada wilayahnya." },
+  { group: "Keanggotaan", key: "atlet.view", label: "Rekap atlet", href: "/admin/atlet", description: "Melihat rekap dan detail atlet sesuai cakupan: provinsi semua, cabang wilayahnya, klub atletnya sendiri." },
   { group: "Keanggotaan", key: "klub.manage", label: "Klub & atlet", href: "/admin/klub", description: "Menambah dan mengubah klub, atlet, foto, serta poin. Pengurus Cabang terbatas pada wilayahnya." },
   { group: "Keanggotaan", key: "sdm.manage", label: "SDM tersertifikasi", href: "/admin/sdm", description: "Mengelola daftar SDM tersertifikasi. Pengurus Cabang terbatas pada wilayahnya." },
   { group: "Keanggotaan", key: "persetujuan.review", label: "Persetujuan atlet", href: "/admin/persetujuan", description: "Menyetujui atau menolak pengajuan data atlet dari akun klub." },
@@ -43,9 +44,9 @@ export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KE
 
 /** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
 export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
-  admin: ["berita.manage", "events.manage", "peta.manage", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
-  cabang: ["peta.manage", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
-  klub: ["delegasi.view"],
+  admin: ["berita.manage", "events.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
+  cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
+  klub: ["atlet.view", "delegasi.view"],
 };
 
 /** Hak tetap per peran yang tidak bisa diubah (ditampilkan sebagai keterangan). */

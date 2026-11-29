@@ -1,0 +1,106 @@
+import "server-only";
+
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import type { AdminSession } from "@/lib/auth/admin";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/paging";
+import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
+import Avatar from "@/components/Avatar";
+import RowLink from "@/components/admin/RowLink";
+import type { PointSystem } from "@/lib/points";
+
+export type AtletFilters = { q?: string; region?: string; klub?: string; gender?: string; class?: string; status?: string; sort?: string; dir?: string };
+
+export type RecapRow = {
+  id: string; name: string; gender: "L" | "P"; class: string; photo: string | null; status: "active" | "inactive";
+  klub_id: string; klub_name: string; region: string; klub_registered: boolean;
+  birth_date: string | null; birth_place: string | null; phone: string | null; email: string | null; address: string | null;
+  joined_at: string | null; si_card: string | null; notes: string | null; age: number | null;
+  points: Record<string, number>; points_total: number; delegation_count: number; best_rank: number | null; last_delegation_at: string | null;
+  created_at: string; updated_at: string;
+};
+
+/** Kolom sort yang diizinkan (selain poin per sistem: "points:<system_id>"). */
+export const SORTS: Record<string, { column: string; nulls?: "first" | "last" }> = {
+  name: { column: "name" }, klub: { column: "klub_name" }, region: { column: "region" }, class: { column: "class" },
+  age: { column: "age", nulls: "last" }, joined: { column: "joined_at", nulls: "last" }, total: { column: "points_total" },
+  delegasi: { column: "delegation_count" }, rank: { column: "best_rank", nulls: "last" }, updated: { column: "updated_at" },
+};
+
+/** Cakupan berjenjang: provinsi semua, cabang wilayahnya, klub klubnya. */
+export function recapScope(session: AdminSession): { region?: string; klubId?: string } {
+  if (session.role === "cabang") return { region: session.region ?? "-" };
+  if (session.role === "klub") return { klubId: session.klubId ?? "-" };
+  return {};
+}
+
+export async function fetchRecap(filters: AtletFilters, page: number, session: AdminSession) {
+  const supabase = await createServerSupabase();
+  const [from, to] = pageRangePlusOne(page);
+  const scope = recapScope(session);
+  let q = supabase.from("athlete_recap").select("*").range(from, to);
+  if (scope.region) q = q.eq("region", scope.region); else if (filters.region) q = q.eq("region", filters.region);
+  if (scope.klubId) q = q.eq("klub_id", scope.klubId); else if (filters.klub) q = q.eq("klub_id", filters.klub);
+  if (filters.q) q = q.or(`name.ilike.${likePattern(filters.q)},klub_name.ilike.${likePattern(filters.q)},si_card.ilike.${likePattern(filters.q)}`);
+  if (filters.gender === "L" || filters.gender === "P") q = q.eq("gender", filters.gender);
+  if (filters.class) q = q.eq("class", filters.class.toUpperCase().slice(0, 10));
+  if (filters.status === "active" || filters.status === "inactive") q = q.eq("status", filters.status);
+
+  const dir = filters.dir === "desc" ? "desc" : "asc";
+  const sort = filters.sort ?? "name";
+  if (sort.startsWith("points:") && /^[0-9a-f-]{36}$/i.test(sort.slice(7))) {
+    q = q.order(`points->${sort.slice(7)}`, { ascending: dir === "asc", nullsFirst: false });
+  } else {
+    const s = SORTS[sort] ?? SORTS.name;
+    q = q.order(s.column, { ascending: dir === "asc", nullsFirst: s.nulls === "first" });
+  }
+  if (sort !== "name") q = q.order("name");
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return splitPage((data ?? []) as RecapRow[]);
+}
+
+/** Ringkasan angka sesuai cakupan & filter wilayah/klub (tanpa filter teks). */
+export async function fetchRecapStats(filters: AtletFilters, session: AdminSession) {
+  const supabase = await createServerSupabase();
+  const scope = recapScope(session);
+  const base = () => {
+    let q = supabase.from("athlete_recap").select("id", { count: "exact", head: true });
+    if (scope.region) q = q.eq("region", scope.region); else if (filters.region) q = q.eq("region", filters.region);
+    if (scope.klubId) q = q.eq("klub_id", scope.klubId); else if (filters.klub) q = q.eq("klub_id", filters.klub);
+    return q;
+  };
+  const [total, male, female, active, delegated] = await Promise.all([
+    base(), base().eq("gender", "L"), base().eq("gender", "P"), base().eq("status", "active"), base().gt("delegation_count", 0),
+  ]);
+  if (total.error) throw new Error(total.error.message);
+  return { total: total.count ?? 0, male: male.count ?? 0, female: female.count ?? 0, active: active.count ?? 0, delegated: delegated.count ?? 0 };
+}
+
+const fmtDate = (iso: string | null) => (iso ? new Date(iso + (iso.length === 10 ? "T00:00:00" : "")).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "–");
+
+export function renderRecapRows(rows: RecapRow[], page: number, systems: PointSystem[], showRegion: boolean, showKlub: boolean) {
+  const offset = (page - 1) * PAGE_SIZE;
+  return rows.map((row, i) => (
+    <RowLink key={row.id} href={`/admin/atlet/${row.id}`} className={trClass}>
+      <IndexTd n={offset + i + 1} />
+      <Td>
+        <span className="flex items-center gap-2.5">
+          <Avatar src={row.photo} alt="" size={32} className="rounded-lg" />
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-slate-900">{row.name}</span>
+            <span className="block text-[11.5px] text-slate-400">{row.gender === "L" ? "Laki-laki" : "Perempuan"}{row.age != null ? ` · ${row.age} th` : ""}{row.si_card ? ` · SI ${row.si_card}` : ""}</span>
+          </span>
+        </span>
+      </Td>
+      <Td><Badge tone="neutral">{row.class}</Badge></Td>
+      {showKlub ? <Td className="hidden md:table-cell"><span className="block truncate text-slate-800">{row.klub_name}</span>{showRegion ? <span className="block text-[11.5px] text-slate-400">{row.region}</span> : null}</Td> : null}
+      <Td className="hidden lg:table-cell">{row.status === "active" ? <Badge tone="success">Aktif</Badge> : <Badge tone="neutral">Nonaktif</Badge>}</Td>
+      {systems.map((s) => <Td key={s.id} align="right" className="hidden sm:table-cell tabular-nums">{row.points[s.id] || "–"}</Td>)}
+      <Td align="right" className="hidden lg:table-cell tabular-nums">{row.delegation_count ? `${row.delegation_count}×${row.best_rank ? ` · #${row.best_rank}` : ""}` : "–"}</Td>
+      <Td className="hidden xl:table-cell text-slate-500">{fmtDate(row.joined_at)}</Td>
+      <Td align="right"><Link href={`/admin/atlet/${row.id}`} className={buttonClass("ghost", "sm")}>Detail <ArrowUpRight className="h-3.5 w-3.5" /></Link></Td>
+    </RowLink>
+  ));
+}

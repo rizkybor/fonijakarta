@@ -99,6 +99,17 @@ export const GUIDE: GuideSection[] = [
     tips: ["Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan."],
   },
   {
+    id: "atlet", title: "Rekap atlet", roles: ALL, perms: ["atlet.view"], href: "/admin/atlet",
+    summary: "Daftar seluruh atlet sesuai cakupan: Provinsi melihat semua, Cabang wilayahnya, Klub atletnya sendiri. Lengkap dengan angka ringkas, filter, urutan, dan halaman detail.",
+    steps: [
+      "Saring dengan kotak cari (nama, klub, SI card), wilayah, klub, jenis kelamin, kelas, dan status.",
+      "Urutkan lewat pilihan Urutkan dan Arah, atau klik judul kolom tabel. Poin per sistem juga bisa diurutkan.",
+      "Klik baris untuk membuka detail: data diri, poin, riwayat delegasi beserta hasil, dan riwayat pengajuan.",
+      "Tombol Ubah data (atau Ajukan perubahan untuk akun klub) membuka form atlet. Data diri hanya terlihat oleh pengurus yang berwenang.",
+    ],
+    tips: ["Atlet berstatus Nonaktif tetap tercatat tetapi tidak tampil di situs publik."],
+  },
+  {
     id: "sdm", title: "SDM tersertifikasi", roles: REGION, perms: ["sdm.manage"], href: "/admin/sdm",
     summary: "Daftar mapper, course planner, dan event adviser bersertifikat per wilayah, tampil di halaman Keanggotaan.",
     steps: ["Klik Tambah SDM, isi nama, peran, wilayah, telepon, dan klub.", "Nomor telepon tampil di situs publik; pastikan sudah disetujui pemiliknya."],

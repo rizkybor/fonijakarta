@@ -32,7 +32,8 @@ try {
 
   // halaman peran
   const p = await get(cookieFor(saLogin.session), "/admin/peran");
-  ok("superadmin membuka /admin/peran", p.status === 200 && p.html.includes("Matriks hak akses") && (p.html.match(/role="switch"/g) || []).length === 51);
+  const { count: keyCount } = await sa.from("role_permissions").select("*", { count: "exact", head: true }).eq("role", "admin");
+  ok("superadmin membuka /admin/peran", p.status === 200 && p.html.includes("Matriks hak akses") && (p.html.match(/role="switch"/g) || []).length === keyCount * 3, `sakelar ${keyCount * 3}`);
   ok("admin tidak bisa membuka /admin/peran", (await get(adm.cookie, "/admin/peran")).redirected);
   ok("admin tidak bisa set_permission (RPC)", Boolean((await adm.c.rpc("set_permission", { p_role: "admin", p_key: "pengurus.manage", p_allowed: true })).error));
 

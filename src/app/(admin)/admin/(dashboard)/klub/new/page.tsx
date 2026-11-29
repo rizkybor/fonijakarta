@@ -11,8 +11,8 @@ export default async function NewKlubPage() {
   const scope = regionScope(session);
   return (
     <>
-      <PageHeader title="Tambah klub" description="Setelah disimpan, Anda bisa menambahkan atlet." />
-      <KlubForm action={createKlub} lockedRegion={scope} />
+      <PageHeader title="Tambah klub" description={scope ? `Klub baru di wilayah ${scope}. Setelah disimpan, Anda bisa menambahkan atlet.` : "Daftarkan klub baru beserta wilayah pembinaannya. Setelah disimpan, Anda bisa menambahkan atlet."} />
+      <KlubForm action={createKlub} lockedRegion={scope} preview />
     </>
   );
 }

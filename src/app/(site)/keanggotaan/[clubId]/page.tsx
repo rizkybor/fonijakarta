@@ -29,7 +29,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
   const club = (withPoints.error ? (await supabase.from("klub").select("*, athletes (*)").eq("id", clubId).maybeSingle()).data : withPoints.data) as Club | null;
   if (!club) notFound();
 
-  const athletes: RosterAthlete[] = (club.athletes || []).map((a) => ({ id: a.id, name: a.name, gender: a.gender, class: a.class, photo: a.photo ?? null, points: pointsBySystem(a.athlete_points) }));
+  const athletes: RosterAthlete[] = (club.athletes || []).filter((a) => (a as { status?: string }).status !== "inactive").map((a) => ({ id: a.id, name: a.name, gender: a.gender, class: a.class, photo: a.photo ?? null, points: pointsBySystem(a.athlete_points) }));
   const male = athletes.filter((a) => a.gender === "L").length, female = athletes.filter((a) => a.gender === "P").length;
   const classes = Array.from(new Set(athletes.map((a) => a.class))).sort();
   const withAnyPoint = athletes.filter((a) => Object.values(a.points).some((v) => v > 0)).length;

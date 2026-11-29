@@ -52,7 +52,7 @@ export default async function AdminDashboardPage({
       let q = supabase.from("athletes").select("id, klub!inner(region)", { count: "exact", head: true });
       if (scope) q = q.eq("klub.region", scope);
       const { count: c } = await q;
-      return { label: "Atlet", href: "/admin/klub", icon: UserRound, value: c ?? 0 } as Stat;
+      return { label: "Atlet", href: "/admin/atlet", icon: UserRound, value: c ?? 0 } as Stat;
     })(),
     count("sdm_tersertifikasi", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "SDM tersertifikasi", href: "/admin/sdm", icon: BadgeCheck, value: v })),
     count("galeripeta", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "Peta", href: "/admin/peta", icon: Map, value: v })),

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { athleteSchema, type AthleteInput } from "@/lib/validations/klub";
+import { athleteFormSchema, splitAthleteInput, type AthleteInput } from "@/lib/validations/klub";
 import { klubNameSchema } from "@/lib/validations/changeRequest";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
@@ -46,22 +46,24 @@ async function pointsPayload(formData: FormData) {
 
 export async function submitAthleteCreate(_prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
   const { session, klubId } = await klubSession();
-  const { data, state } = parseForm(athleteSchema, formData);
+  const { data, state } = parseForm(athleteFormSchema, formData);
   if (!data) return state;
+  const { base, profile } = splitAthleteInput(data);
   const { points, error: pointsErr } = await pointsPayload(formData);
   if (pointsErr) return { error: pointsErr };
-  const err = await submit(klubId, session.userId, "athlete_create", { ...data, photo: data.photo ?? "", points });
+  const err = await submit(klubId, session.userId, "athlete_create", { ...base, photo: base.photo ?? "", points, profile });
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }
 
 export async function submitAthleteUpdate(athleteId: string, _prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
   const { session, klubId } = await klubSession();
-  const { data, state } = parseForm(athleteSchema, formData);
+  const { data, state } = parseForm(athleteFormSchema, formData);
   if (!data) return state;
+  const { base, profile } = splitAthleteInput(data);
   const { points, error: pointsErr } = await pointsPayload(formData);
   if (pointsErr) return { error: pointsErr };
-  const err = await submit(klubId, session.userId, "athlete_update", { ...data, photo: data.photo ?? "", points }, athleteId);
+  const err = await submit(klubId, session.userId, "athlete_update", { ...base, photo: base.photo ?? "", points, profile }, athleteId);
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }

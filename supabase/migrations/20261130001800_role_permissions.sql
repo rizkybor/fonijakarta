@@ -128,8 +128,8 @@ DROP POLICY IF EXISTS "cabang tulis galeripeta" ON public.galeripeta;
 -- athlete_points: pengelola atlet
 CREATE OR REPLACE FUNCTION public.can_edit_athlete(p_athlete_id UUID)
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-    SELECT public.has_permission('klub.manage') OR EXISTS (
-        SELECT 1 FROM public.athletes a WHERE a.id = p_athlete_id AND public.cabang_manages_klub(a.klub_id)
+    SELECT public.has_permission('klub.manage') AND (
+        public.my_region() IS NULL OR EXISTS (SELECT 1 FROM public.athletes a WHERE a.id = p_athlete_id AND public.cabang_manages_klub(a.klub_id))
     );
 $$;
 

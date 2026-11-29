@@ -3,7 +3,7 @@ import { Badge } from "@/components/admin/ui";
 import { CR_STATUS, CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 
 const TONE: Record<string, "warning" | "success" | "danger"> = { pending: "warning", approved: "success", rejected: "danger" };
-const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas", logo: "Logo", banner: "Banner", photo: "Foto" };
+const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas", logo: "Logo", banner: "Banner", photo: "Foto", status: "Status", birth_date: "Tgl lahir", birth_place: "Tempat lahir", phone: "Telepon", email: "Email", address: "Alamat", joined_at: "Bergabung", si_card: "SI card", notes: "Catatan" };
 
 export default function RequestCard({ cr, index, actions }: { cr: ChangeRequestRow; index?: number; actions?: ReactNode }) {
   const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -11,6 +11,10 @@ export default function RequestCard({ cr, index, actions }: { cr: ChangeRequestR
     if (k === "points" && v && typeof v === "object") {
       return Object.entries(v as Record<string, unknown>).map(([code, n]) => [`Poin ${code.toUpperCase()}`, n]);
     }
+    if (k === "profile" && v && typeof v === "object") {
+      return Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== null && x !== "").map(([pk, x]) => [pk, x]);
+    }
+    if (k === "status") return [[k, v === "inactive" ? "Nonaktif" : "Aktif"]];
     if ((k === "logo" || k === "banner" || k === "photo") && v === "") return [[k, "(dikosongkan)"]];
     return v !== null && v !== "" && typeof v !== "object" ? [[k, v]] : [];
   });
