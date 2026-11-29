@@ -33,6 +33,9 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 20 | `20261130002000_audit_tracking_idcard.sql` | `created_by`/`updated_by` + trigger `set_audit()` di semua tabel inti, view `account_labels`, `status_history` + trigger pelacakan (change_requests/submissions/reports), `member_no` atlet (FDKI-A-xxxxx) & SDM (FDKI-S-xxxxx) + `sdm.photo` untuk kartu FIDI (FONI DKI Identity), `athlete_recap` dibuat ulang |
 | 21 | `20261130002100_fidi_member_no.sql` | Penomoran FIDI: `FIDI-<A\|S>-<kode wilayah>-<5 digit>` (P/U/B/S/T/K) dengan `member_counters` per jenis & wilayah, `region_code()`, `next_member_no()`; nomor FDKI lama dibuat ulang |
 | 22 | `20261130002200_account_labels_fn.sql` | View `account_labels` (SECURITY DEFINER view, ditandai Advisor) diganti fungsi `account_labels(uuid[])` SECURITY DEFINER untuk akun login; `athlete_recap` dipastikan `security_invoker` |
+| 23 | `20261130002300_club_account_requests.sql` | Jenis pengajuan `club_account` (cabang → provinsi), `klub_account_list()` (klub yang sudah punya akun, berjenjang), `create_klub_account_role()` (hak `akun_klub.review`), hak baru `akun_klub.review` (bawaan admin) |
+| 24 | `20261130002400_cabang_owner_only.sql` | `owns_row()`; policy tulis klub/athletes/sdm/galeripeta dipecah INSERT vs UPDATE/DELETE: cabang hanya boleh mengubah/menghapus baris yang `created_by`-nya miliknya (provinsi bebas); `can_edit_athlete` ikut kepemilikan atlet |
+| 25 | `20261130002500_one_account_per_region.sql` | Satu akun Pengurus Cabang per wilayah (index unik parsial) + pesan jelas di `assign_admin_role`; satu akun per klub sudah dijaga sejak 0800 |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

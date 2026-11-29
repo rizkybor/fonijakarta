@@ -10,7 +10,7 @@ export const klubSchema = z.object({
   banner: optionalUrl(),
 });
 export type KlubInput = z.infer<typeof klubSchema>;
-export type KlubRow = KlubInput & { id: string; created_at: string; updated_at: string };
+export type KlubRow = KlubInput & { id: string; created_at: string; updated_at: string; created_by?: string | null; updated_by?: string | null };
 
 export const ATHLETE_CLASSES = [
   "M10", "M12", "M14", "M16", "M18", "M20", "M21", "M35", "M40", "M45", "M50", "M55", "M60",
@@ -55,6 +55,8 @@ export type AthleteRow = z.infer<typeof athleteSchema> & {
   klub_id: string;
   created_at: string;
   updated_at: string;
+  created_by?: string | null;
+  updated_by?: string | null;
   /** relasi athlete_points(system_id, points) bila di-select */
   athlete_points?: { system_id: string; points: number }[];
   /** relasi athlete_profiles bila di-select (object atau array tergantung PostgREST) */

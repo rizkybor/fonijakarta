@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FileLink from "@/components/admin/FileLink";
 import ReviewBox from "@/components/admin/ReviewBox";
+import ClubAccountApprove from "@/components/admin/ClubAccountApprove";
 import ActionButton from "@/components/admin/ActionButton";
 import { Badge, ButtonLink, Notice, Panel, PanelBody, PanelHeader } from "@/components/admin/ui";
 import { EXTRA_FIELDS, PRIORITIES, SUBMISSION_STATUS, SUBMISSION_TYPES, type SubmissionRow } from "@/lib/validations/submission";
@@ -35,6 +36,11 @@ export default async function SubmissionDetailPage({
   ]);
   if (!data) notFound();
   const s = data as unknown as SubmissionRow;
+  if (s.type === "club_account" && s.data?.klub_id) {
+    const { data: tk } = await supabase.from("klub").select("id, name, region").eq("id", String(s.data.klub_id)).maybeSingle();
+    s.target_klub = (tk as SubmissionRow["target_klub"]) ?? null;
+  }
+  const canCreateAccount = s.type === "club_account" && hasPermission(session, "akun_klub.review");
 
   const isOwner = s.submitted_by === session.userId;
   const isReviewer = !isOwner && hasPermission(session, "pengajuan.review") && (session.role === "superadmin" || session.role === "admin" || (session.role === "cabang" && s.target_level === "cabang" && s.region === session.region));
@@ -70,7 +76,7 @@ export default async function SubmissionDetailPage({
               <PanelBody>
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                   {fields.map((f) => (
-                    <div key={f.name}><dt className="text-[11.5px] text-slate-400">{f.label}</dt><dd className="whitespace-pre-wrap text-[13.5px] font-medium text-slate-800">{f.type === "number" && f.name === "budget" ? `Rp ${Number(s.data[f.name]).toLocaleString("id-ID")}` : String(s.data[f.name])}</dd></div>
+                    <div key={f.name}><dt className="text-[11.5px] text-slate-400">{f.label}</dt><dd className="whitespace-pre-wrap text-[13.5px] font-medium text-slate-800">{f.type === "klub" ? (s.target_klub ? <Link href={`/admin/klub/${s.target_klub.id}`} className="text-foni-navy hover:underline">{s.target_klub.name} · {s.target_klub.region}</Link> : "Klub tidak ditemukan") : f.type === "number" && f.name === "budget" ? `Rp ${Number(s.data[f.name]).toLocaleString("id-ID")}` : String(s.data[f.name])}</dd></div>
                   ))}
                 </dl>
               </PanelBody>
@@ -101,7 +107,10 @@ export default async function SubmissionDetailPage({
             <PanelBody><StatusTimeline events={history} labels={SUBMISSION_STATUS} current={s.status} /></PanelBody>
           </Panel>
           <AuditTrail row={s} extra={[{ label: "Diajukan", at: s.submitted_at, by: s.submitted_by }, ...(s.reviewed_at ? [{ label: s.status === "approved" ? "Disetujui" : s.status === "rejected" ? "Ditolak" : "Ditinjau", at: s.reviewed_at, by: s.reviewed_by }] : [])]} />
-          {isReviewer && s.status === "pending" ? <ReviewBox id={s.id} /> : null}
+          {isReviewer && s.status === "pending" && s.type === "club_account" ? (canCreateAccount && s.target_klub
+            ? <ClubAccountApprove id={s.id} email={String(s.data.email ?? "")} klubName={s.target_klub.name} />
+            : <Notice tone="warning">Persetujuan permohonan akun klub hanya oleh Pengurus Provinsi dengan hak Setujui akun klub. Anda masih bisa menolak atau meminta perbaikan.</Notice>) : null}
+          {isReviewer && s.status === "pending" ? <ReviewBox id={s.id} hideApprove={s.type === "club_account"} /> : null}
           {isReviewer && s.status !== "pending" ? <Notice tone="neutral">Pengajuan ini sudah diputus.</Notice> : null}
         </div>
       </div>

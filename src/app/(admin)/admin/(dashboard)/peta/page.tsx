@@ -56,7 +56,7 @@ export default async function AdminPetaPage({
             </thead>
             <InfiniteTable
               key={JSON.stringify(filters)}
-              initial={{ rows: renderPetaRows(first.rows, 1), hasMore: first.hasMore }}
+              initial={{ rows: renderPetaRows(first.rows, 1, { role: session.role, userId: session.userId }), hasMore: first.hasMore }}
               loadMore={loadMorePeta.bind(null, filters)}
               colSpan={7}
               empty={<ListEmpty filtered={Object.values(filters).some(Boolean)} resetHref="/admin/peta" noun="peta" createHref="/admin/peta/new" createLabel="Tambah peta" />}

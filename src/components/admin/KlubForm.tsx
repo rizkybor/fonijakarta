@@ -17,12 +17,15 @@ export default function KlubForm({
   initial,
   lockedRegion,
   preview = false,
+  readOnly = false,
 }: {
   action: (prev: KlubFormState, formData: FormData) => Promise<KlubFormState>;
   lockedRegion?: string | null;
   initial?: KlubRow;
   /** Tata letak lebar dengan pratinjau kartu klub (halaman tambah). */
   preview?: boolean;
+  /** Baca-saja: semua isian dinonaktifkan dan tombol simpan disembunyikan. */
+  readOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<KlubFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
@@ -87,10 +90,10 @@ export default function KlubForm({
 
   if (!preview) {
     return (
-      <form action={formAction} className="max-w-2xl space-y-4">
+      <form action={formAction}><fieldset disabled={readOnly} className="max-w-2xl space-y-4">
         {fields}
-        <SubmitRow pending={pending} cancelHref="/admin/klub" error={state?.error} label="Simpan" />
-      </form>
+        {readOnly ? null : <SubmitRow pending={pending} cancelHref="/admin/klub" error={state?.error} label="Simpan" />}
+      </fieldset></form>
     );
   }
 
@@ -111,14 +114,14 @@ export default function KlubForm({
       <aside className="space-y-4 xl:sticky xl:top-16 xl:self-start">
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(8,8,89,0.04)]">
           <div className="border-b border-slate-100 px-4 py-2.5 text-[11px] font-bold uppercase tracking-widest text-slate-400">Pratinjau di situs</div>
-          <div className="relative h-24 bg-foni-navy">
-            {banner ? <Image src={banner} alt="" fill unoptimized className="object-cover" /> : (
+          <div className="relative h-24 overflow-hidden bg-foni-navy bg-cover bg-center" style={banner ? { backgroundImage: `url("${banner.replace(/"/g, "%22")}")` } : undefined} role={banner ? "img" : undefined} aria-label={banner ? "Banner klub" : undefined}>
+            {banner ? null : (
               <svg className="absolute inset-0 h-full w-full opacity-20" aria-hidden="true"><defs><pattern id="pv" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 12h24M12 0v24" stroke="#fff" strokeWidth="0.6" /></pattern></defs><rect width="100%" height="100%" fill="url(#pv)" /></svg>
             )}
           </div>
           <div className="px-4 pb-4">
-            <div className="-mt-7 flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-white shadow-md">
-              {logo ? <Image src={logo} alt="" width={56} height={56} unoptimized className="h-full w-full object-contain p-1" /> : <Shield className="h-6 w-6 text-slate-300" />}
+            <div className="relative z-10 -mt-7 flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-white shadow-md">
+              {logo ? <Image src={logo} alt="" width={56} height={56} unoptimized className="h-12 w-12 object-contain" /> : <Shield className="h-6 w-6 text-slate-300" />}
             </div>
             <div className={cn("mt-2 truncate text-[15px] font-bold", name ? "text-foni-navy" : "text-slate-300")}>{name || "Nama klub"}</div>
             <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-slate-500">

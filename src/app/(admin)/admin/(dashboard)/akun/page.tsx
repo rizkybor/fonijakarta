@@ -30,10 +30,10 @@ const SORTS: Record<string, (a: Account, b: Account) => number> = {
 export default async function AkunPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; role?: string; region?: string; sort?: string }>;
+  searchParams: Promise<{ q?: string; role?: string; region?: string; sort?: string; klub?: string }>;
 }) {
   const session = await requireRole("superadmin");
-  const { q = "", role = "", region = "", sort = "role" } = await searchParams;
+  const { q = "", role = "", region = "", sort = "role", klub: prefillKlub = "" } = await searchParams;
   const supabase = await createServerSupabase();
   const [{ data: accountsData, error }, { data: klubsData }] = await Promise.all([
     supabase.rpc("list_admin_accounts"),
@@ -108,7 +108,7 @@ export default async function AkunPage({
             </Table>
           </TableWrap>
         </Panel>
-        <AkunForm action={createAccount} klubs={klubs} />
+        <AkunForm action={createAccount} klubs={klubs} defaultKlubId={klubs.some((k) => k.id === prefillKlub) ? prefillKlub : undefined} takenRegions={all.filter((a) => a.role === "cabang" && a.region).map((a) => a.region as string)} takenKlubIds={all.filter((a) => a.role === "klub" && a.klub_id).map((a) => a.klub_id as string)} />
       </div>
     </>
   );

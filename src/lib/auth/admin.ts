@@ -100,6 +100,18 @@ export const isProv = (s: AdminSession) => s.role === "superadmin" || s.role ===
 /** Wilayah yang boleh dikelola; null = semua wilayah. */
 export const regionScope = (s: AdminSession): string | null => (s.role === "cabang" ? s.region : null);
 
+/**
+ * Pengurus Cabang hanya boleh mengubah/menghapus data yang dibuatnya sendiri (created_by).
+ * Provinsi selalu boleh. Data lama tanpa created_by dianggap bukan milik cabang.
+ */
+export const canManageRow = (s: AdminSession, createdBy: string | null | undefined) =>
+  s.role !== "cabang" || (Boolean(createdBy) && createdBy === s.userId);
+
+/** Lempar ke dashboard bila cabang mencoba mengubah data yang bukan buatannya. */
+export function assertOwner(s: AdminSession, createdBy: string | null | undefined) {
+  if (!canManageRow(s, createdBy)) redirect("/admin?forbidden=2");
+}
+
 /** Lempar ke dashboard bila cabang mencoba mengakses data wilayah lain. */
 export function assertRegion(s: AdminSession, region: string | null | undefined) {
   const scope = regionScope(s);

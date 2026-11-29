@@ -17,7 +17,7 @@ export type GuideSection = {
 export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
   superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun dan mengatur hak setiap peran di menu Peran & hak; bawaan: struktur pengurus dan mitra hanya superadmin." },
   admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun; hak lain (misalnya pengurus dan mitra) mengikuti pengaturan superadmin di Peran & hak." },
-  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, SDM tersertifikasi, dan peta di wilayah Anda. Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
+  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, SDM tersertifikasi, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
   klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan data atlet, mengirim pengajuan dan laporan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui." },
 };
 
@@ -96,7 +96,7 @@ export const GUIDE: GuideSection[] = [
       "Isi nama, jenis kelamin, kelas (misalnya M21, W18), dan poin untuk tiap sistem poin yang aktif.",
       "Menghapus klub ikut menghapus semua atletnya; pastikan sebelum mengonfirmasi.",
     ],
-    tips: ["Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan."],
+    tips: ["Pengurus Cabang hanya bisa mengubah atau menghapus data yang dibuat akunnya sendiri. Data yang dibuat Pengurus Provinsi (atau akun lain) tampil dengan tombol Lihat dan form baca-saja; minta Pengurus Provinsi bila perlu perubahan. Menambah data baru di wilayah sendiri tetap boleh.", "Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan.", "Kolom Akun klub menunjukkan klub mana yang sudah punya akun Pengurus Klub (beserta emailnya) dan mana yang belum; saring dengan filter Akun klub. Pengurus Cabang bisa klik Ajukan akun untuk klub di wilayahnya: permohonan masuk ke Pengajuan dan akunnya dibuat otomatis saat disetujui Pengurus Provinsi. Superadmin bisa langsung Buat akun."],
   },
   {
     id: "atlet", title: "Rekap atlet", roles: ALL, perms: ["atlet.view"], href: "/admin/atlet",
@@ -136,7 +136,7 @@ export const GUIDE: GuideSection[] = [
       "Peninjau: buka pengajuan, unduh lampiran, lalu Setujui, Minta perbaikan, atau Tolak. Catatan wajib untuk dua pilihan terakhir.",
       "Pengaju: bila diminta perbaikan, buka pengajuan, klik Perbaiki & ajukan ulang, lalu kirim lagi.",
     ],
-    tips: ["Pengajuan yang sudah disetujui atau ditolak tidak bisa diubah atau dihapus.", "Pengurus Provinsi dapat melihat dan meninjau semua pengajuan, termasuk yang ditujukan ke cabang."],
+    tips: ["Jenis Permohonan akun Pengurus Klub hanya untuk Pengurus Cabang: pilih klub di wilayah yang belum punya akun, isi email dan kontak pengurus klub. Pengurus Provinsi menyetujui lewat tombol Setujui & buat akun; sandi awal tampil sekali kepada penyetuju untuk diteruskan ke klub.", "Pengajuan yang sudah disetujui atau ditolak tidak bisa diubah atau dihapus.", "Pengurus Provinsi dapat melihat dan meninjau semua pengajuan, termasuk yang ditujukan ke cabang."],
   },
   {
     id: "laporan", title: "Laporan", roles: ALL, href: "/admin/laporan",
@@ -199,7 +199,7 @@ export const GUIDE: GuideSection[] = [
       "Kosongkan kata sandi agar dibuat otomatis. Setelah disimpan, salin email dan sandi yang tampil, lalu kirim ke pemiliknya; sandi tidak ditampilkan lagi.",
       "Reset sandi dari tombol di baris akun. Ubah peran membuka halaman tersendiri. Cabut melepas akses tanpa menghapus user; Hapus menghapus user sepenuhnya.",
     ],
-    tips: ["Superadmin tidak bisa dibuat dari halaman ini.", "Jika seseorang melihat pesan 'belum terdaftar sebagai admin' saat login, tetapkan perannya di sini lalu minta login kembali."],
+    tips: ["Satu wilayah hanya satu akun Pengurus Cabang dan satu klub hanya satu akun Pengurus Klub; pilihan yang sudah terpakai dinonaktifkan di form. Cabut akun lama dulu bila ingin mengganti pemegangnya.", "Superadmin tidak bisa dibuat dari halaman ini.", "Jika seseorang melihat pesan 'belum terdaftar sebagai admin' saat login, tetapkan perannya di sini lalu minta login kembali."],
   },
   {
     id: "pengumuman", title: "Pengumuman", roles: PROV, perms: ["pengumuman.manage"], href: "/admin/pengumuman",

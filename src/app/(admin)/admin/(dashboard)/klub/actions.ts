@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { regionScope, assertRegion, requirePermission, type AdminSession } from "@/lib/auth/admin";
+import { regionScope, assertRegion, requirePermission, assertOwner, type AdminSession } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { athleteFormSchema, klubSchema, splitAthleteInput, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -19,11 +19,20 @@ function revalidateKlub(klubId?: string) {
   if (klubId) revalidatePath(`/admin/klub/${klubId}`);
 }
 
-async function assertKlubInScope(session: AdminSession, klubId: string) {
+async function assertKlubInScope(session: AdminSession, klubId: string, mustOwn = false) {
   if (!regionScope(session)) return;
   const supabase = await createServerSupabase();
-  const { data } = await supabase.from("klub").select("region").eq("id", klubId).maybeSingle();
+  const { data } = await supabase.from("klub").select("region, created_by").eq("id", klubId).maybeSingle();
   assertRegion(session, data?.region ?? null);
+  if (mustOwn) assertOwner(session, data?.created_by);
+}
+
+/** Cabang hanya boleh mengubah/menghapus atlet yang dibuatnya sendiri. */
+async function assertAthleteOwner(session: AdminSession, athleteId: string) {
+  if (!regionScope(session)) return;
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.from("athletes").select("created_by").eq("id", athleteId).maybeSingle();
+  assertOwner(session, data?.created_by);
 }
 
 // ---------- Klub ----------
@@ -45,7 +54,7 @@ export async function createKlub(_prev: KlubFormState, formData: FormData): Prom
 
 export async function updateKlub(id: string, _prev: KlubFormState, formData: FormData): Promise<KlubFormState> {
   const session = await requirePermission("klub.manage");
-  await assertKlubInScope(session, id);
+  await assertKlubInScope(session, id, true);
   const { data, state } = parseForm(klubSchema, formData);
   if (!data) return state;
   const scope = regionScope(session);
@@ -63,7 +72,7 @@ export async function updateKlub(id: string, _prev: KlubFormState, formData: For
 /** Menghapus klub ikut menghapus atletnya (ON DELETE CASCADE). */
 export async function deleteKlub(id: string): Promise<{ error?: string }> {
   const session = await requirePermission("klub.manage");
-  await assertKlubInScope(session, id);
+  await assertKlubInScope(session, id, true);
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("klub").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };
@@ -118,6 +127,7 @@ export async function createAthlete(klubId: string, _prev: AthleteFormState, for
 export async function updateAthlete(klubId: string, athleteId: string, _prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
   const session = await requirePermission("klub.manage");
   await assertKlubInScope(session, klubId);
+  await assertAthleteOwner(session, athleteId);
   const { data, state } = parseForm(athleteFormSchema, formData);
   if (!data) return state;
   const { base, profile } = splitAthleteInput(data);
@@ -143,6 +153,7 @@ export async function updateAthlete(klubId: string, athleteId: string, _prev: At
 export async function deleteAthlete(klubId: string, athleteId: string): Promise<{ error?: string }> {
   const session = await requirePermission("klub.manage");
   await assertKlubInScope(session, klubId);
+  await assertAthleteOwner(session, athleteId);
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase
     .from("athletes").delete().eq("id", athleteId).eq("klub_id", klubId).select("id").maybeSingle();
@@ -155,7 +166,8 @@ export async function deleteAthlete(klubId: string, athleteId: string): Promise<
 
 export async function loadMoreKlub(filters: import("./data").KlubFilters, page: number) {
   const session = await requirePermission("klub.manage");
-  const { fetchKlub, renderKlubRows } = await import("./data");
-  const { rows, hasMore } = await fetchKlub(filters, page, regionScope(session));
-  return { rows: renderKlubRows(rows, page), hasMore };
+  const { fetchKlub, fetchKlubAccounts, renderKlubRows } = await import("./data");
+  const accounts = await fetchKlubAccounts();
+  const { rows, hasMore } = await fetchKlub(filters, page, regionScope(session), accounts);
+  return { rows: renderKlubRows(rows, page, accounts, session.role, session.userId), hasMore };
 }

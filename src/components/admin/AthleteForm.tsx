@@ -18,6 +18,7 @@ export default function AthleteForm({
   initialPoints = {},
   cancelHref,
   submitLabel,
+  readOnly = false,
 }: {
   action: (prev: AthleteFormState, formData: FormData) => Promise<AthleteFormState>;
   klubId: string;
@@ -28,13 +29,15 @@ export default function AthleteForm({
   initialPoints?: Record<string, number>;
   cancelHref?: string;
   submitLabel?: string;
+  /** Baca-saja: isian dinonaktifkan, tombol simpan disembunyikan. */
+  readOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<AthleteFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
   const prof = profileOf(initial);
 
   return (
-    <form action={formAction} className="max-w-2xl space-y-4">
+    <form action={formAction}><fieldset disabled={readOnly} className="max-w-2xl space-y-4">
       <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[180px_1fr]">
           <FormField label="Foto" error={fe.photo} hint="Opsional. Persegi, wajah terlihat jelas.">
@@ -119,7 +122,7 @@ export default function AthleteForm({
         </div>
       ) : null}
 
-      <SubmitRow pending={pending} cancelHref={cancelHref ?? `/admin/klub/${klubId}`} error={state?.error} label={submitLabel} />
-    </form>
+      {readOnly ? null : <SubmitRow pending={pending} cancelHref={cancelHref ?? `/admin/klub/${klubId}`} error={state?.error} label={submitLabel} />}
+    </fieldset></form>
   );
 }

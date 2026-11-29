@@ -38,4 +38,4 @@ export const petaSchema = z.object({
 
 export type PetaInput = z.infer<typeof petaSchema>;
 
-export type PetaRow = PetaInput & { id: string; created_at: string; updated_at: string };
+export type PetaRow = PetaInput & { id: string; created_by?: string | null; created_at: string; updated_at: string };

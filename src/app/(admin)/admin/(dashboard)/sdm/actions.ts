@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { regionScope, assertRegion, requirePermission } from "@/lib/auth/admin";
+import { regionScope, assertRegion, requirePermission, assertOwner } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { sdmSchema, type SdmInput } from "@/lib/validations/sdm";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -37,8 +37,8 @@ export async function updateSdm(id: string, _prev: SdmFormState, formData: FormD
   if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
-  const { data: existing } = await supabase.from("sdm_tersertifikasi").select("region").eq("id", id).maybeSingle();
-  if (existing) assertRegion(session, existing.region);
+  const { data: existing } = await supabase.from("sdm_tersertifikasi").select("region, created_by").eq("id", id).maybeSingle();
+  if (existing) { assertRegion(session, existing.region); assertOwner(session, existing.created_by); }
   const { data: row, error } = await supabase.from("sdm_tersertifikasi").update(data).eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
   if (!row) return { error: "Data tidak ditemukan." };
@@ -50,8 +50,8 @@ export async function updateSdm(id: string, _prev: SdmFormState, formData: FormD
 export async function deleteSdm(id: string): Promise<{ error?: string }> {
   const session = await requirePermission("sdm.manage");
   const supabase = await createServerSupabase();
-  const { data: existing } = await supabase.from("sdm_tersertifikasi").select("region").eq("id", id).maybeSingle();
-  if (existing) assertRegion(session, existing.region);
+  const { data: existing } = await supabase.from("sdm_tersertifikasi").select("region, created_by").eq("id", id).maybeSingle();
+  if (existing) { assertRegion(session, existing.region); assertOwner(session, existing.created_by); }
   const { data: row, error } = await supabase.from("sdm_tersertifikasi").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };
   if (!row) return { error: "Data tidak ditemukan." };
@@ -64,5 +64,5 @@ export async function loadMoreSdm(filters: import("./data").SdmFilters, page: nu
   const session = await requirePermission("sdm.manage");
   const { fetchSdm, renderSdmRows } = await import("./data");
   const { rows, hasMore } = await fetchSdm(filters, page, regionScope(session));
-  return { rows: renderSdmRows(rows, page), hasMore };
+  return { rows: renderSdmRows(rows, page, { role: session.role, userId: session.userId }), hasMore };
 }

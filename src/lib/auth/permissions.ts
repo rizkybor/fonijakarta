@@ -6,7 +6,7 @@ import type { Role } from "./roles";
  */
 export type PermissionKey =
   | "berita.manage" | "events.manage" | "peta.manage"
-  | "atlet.view" | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
+  | "atlet.view" | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "akun_klub.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
   | "pengurus.manage" | "partner.manage" | "pengumuman.manage" | "arsip.manage"
   | "aktivitas.view" | "penyimpanan.view";
 
@@ -21,6 +21,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Keanggotaan", key: "sdm.manage", label: "SDM tersertifikasi", href: "/admin/sdm", description: "Mengelola daftar SDM tersertifikasi. Pengurus Cabang terbatas pada wilayahnya." },
   { group: "Keanggotaan", key: "persetujuan.review", label: "Persetujuan atlet", href: "/admin/persetujuan", description: "Menyetujui atau menolak pengajuan data atlet dari akun klub." },
   { group: "Keanggotaan", key: "pengajuan.review", label: "Tinjau pengajuan", href: "/admin/pengajuan", description: "Meninjau pengajuan umum (kegiatan, peta, sertifikasi) sesuai cakupan." },
+  { group: "Keanggotaan", key: "akun_klub.review", label: "Setujui akun klub", href: "/admin/pengajuan", description: "Menyetujui permohonan akun Pengurus Klub dari cabang; saat disetujui, akunnya langsung dibuat." },
   { group: "Keanggotaan", key: "laporan.review", label: "Tinjau laporan", href: "/admin/laporan", description: "Menerima atau meminta revisi laporan berjenjang dari tingkat di bawahnya." },
   { group: "Keanggotaan", key: "delegasi.view", label: "Lihat delegasi", href: "/admin/delegasi", description: "Melihat kontingen dan hasil delegasi FONI DKI Jakarta." },
   { group: "Keanggotaan", key: "delegasi.manage", label: "Kelola delegasi", href: "/admin/delegasi", description: "Membuat delegasi, menyusun kategori, memilih atlet, dan mencatat hasil." },
@@ -44,7 +45,7 @@ export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KE
 
 /** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
 export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
-  admin: ["berita.manage", "events.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
+  admin: ["berita.manage", "events.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
   cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
   klub: ["atlet.view", "delegasi.view"],
 };
