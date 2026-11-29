@@ -11,6 +11,7 @@ import RowLink from "@/components/admin/RowLink";
 import KlubForm from "@/components/admin/KlubForm";
 import { ButtonLink, EmptyState, IndexTd, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
+import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
 import { deleteAthlete, updateKlub } from "../actions";
 
 export const metadata: Metadata = { title: "Ubah Klub" };
@@ -28,9 +29,10 @@ export default async function EditKlubPage({
   const { saved } = await searchParams;
 
   const supabase = await createServerSupabase();
-  const [{ data: klubData }, { data: athletesData }] = await Promise.all([
+  const [{ data: klubData }, { data: athletesData }, systems] = await Promise.all([
     supabase.from("klub").select("*").eq("id", id).maybeSingle(),
-    supabase.from("athletes").select("*").eq("klub_id", id).order("name"),
+    supabase.from("athletes").select("*, athlete_points(system_id, points)").eq("klub_id", id).order("name"),
+    fetchActivePointSystems(supabase),
   ]);
   if (!klubData) notFound();
   const klub = klubData as KlubRow;
@@ -60,22 +62,20 @@ export default async function EditKlubPage({
                   <Th>Nama</Th>
                   <Th>L/P</Th>
                   <Th>Kelas</Th>
-                  <Th align="right" className="hidden sm:table-cell">NRE</Th>
-                  <Th align="right" className="hidden sm:table-cell">WRE</Th>
+                  {systems.map((sys) => <Th key={sys.id} align="right" className="hidden sm:table-cell">{sys.name}</Th>)}
                   <Th />
                 </tr>
               </thead>
               <tbody>
                 {athletes.length === 0 ? (
-                  <tr><td colSpan={7}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Tambahkan atlet pertama klub ini." action={<ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm">Tambah atlet</ButtonLink>} /></td></tr>
+                  <tr><td colSpan={5 + systems.length}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Tambahkan atlet pertama klub ini." action={<ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm">Tambah atlet</ButtonLink>} /></td></tr>
                 ) : athletes.map((a, i) => (
                   <RowLink key={a.id} href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={trClass}>
                     <IndexTd n={i + 1} />
                     <Td className="font-medium text-slate-900">{a.name}</Td>
                     <Td>{a.gender}</Td>
                     <Td>{a.class}</Td>
-                    <Td align="right" className="hidden sm:table-cell tabular-nums">{a.nre || "–"}</Td>
-                    <Td align="right" className="hidden sm:table-cell tabular-nums">{a.wre || "–"}</Td>
+                    {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                     <Td align="right">
                       <div className="flex items-center justify-end gap-0.5">
                         <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>

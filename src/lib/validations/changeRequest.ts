@@ -20,7 +20,7 @@ export type ChangeRequestRow = {
   requested_by: string;
   type: CrType;
   target_id: string | null;
-  payload: Record<string, string | number | null>;
+  payload: Record<string, string | number | null | Record<string, number>>;
   note: string | null;
   status: keyof typeof CR_STATUS;
   reviewed_by: string | null;

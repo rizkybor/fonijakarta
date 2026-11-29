@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { ArrowLeft, ShieldCheck, MapPin, Users, Globe, Building } from "lucide-react";
+import { ArrowLeft, ShieldCheck, MapPin, Users, Globe, Building, Medal } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
 
 type Athlete = {
   id: string;
   name: string;
   gender: string;
   class: string;
-  nre: number;
-  wre: number;
+  athlete_points?: { system_id: string; points: number }[];
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ clubId: string }> }): Promise<Metadata> {
@@ -37,20 +37,27 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
   const resolvedParams = await params;
   const clubId = resolvedParams.clubId;
   
-  const { data: club } = await supabase
-    .from('klub')
-    .select(`
-      *,
-      athletes (*)
-    `)
-    .eq('id', clubId)
-    .single();
+  const [withPoints, systems] = await Promise.all([
+    supabase
+      .from('klub')
+      .select(`
+        *,
+        athletes (*, athlete_points (system_id, points))
+      `)
+      .eq('id', clubId)
+      .maybeSingle(),
+    fetchActivePointSystems(supabase),
+  ]);
+  // Fallback bila tabel athlete_points belum ada (migrasi 1100 belum dijalankan): tetap tampilkan atlet.
+  const club = withPoints.error
+    ? (await supabase.from('klub').select('*, athletes (*)').eq('id', clubId).maybeSingle()).data
+    : withPoints.data;
 
   if (!club) {
     notFound();
   }
 
-  const athletes = club.athletes || [];
+  const athletes = ((club.athletes || []) as Athlete[]).slice().sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="min-h-screen bg-slate-50 pb-32">
@@ -108,8 +115,11 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
                     <th className="px-8 py-5 text-xs font-bold text-slate-400 uppercase tracking-widest">Nama Lengkap</th>
                     <th className="px-8 py-5 text-xs font-bold text-slate-400 uppercase tracking-widest">L/P</th>
                     <th className="px-8 py-5 text-xs font-bold text-slate-400 uppercase tracking-widest">Kategori</th>
-                    {/* <th className="px-8 py-5 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">NRE Score</th> */}
-                    <th className="px-8 py-5 text-xs font-bold text-slate-400 uppercase tracking-widest text-right">WRE Ranking</th>
+                    {systems.map((sys) => (
+                      <th key={sys.id} className="px-8 py-5 text-xs font-bold text-slate-400 uppercase tracking-widest text-right" title={sys.description ?? undefined}>
+                        {sys.name}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -130,23 +140,24 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
                           {athlete.class}
                         </span>
                       </td>
-                      {/* <td className="px-8 py-5 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <span className="font-mono font-bold text-slate-700 text-lg">{athlete.nre}</span>
-                          <Medal className="w-4 h-4 text-amber-500" />
-                        </div>
-                      </td> */}
-                      <td className="px-8 py-5 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <span className="font-mono font-bold text-slate-700 text-lg">{athlete.wre > 0 ? athlete.wre : '-'}</span>
-                          <Globe className={`w-4 h-4 ${athlete.wre > 0 ? 'text-blue-500' : 'text-slate-300'}`} />
-                        </div>
-                      </td>
+                      {systems.map((sys) => {
+                        const value = pointsBySystem(athlete.athlete_points)[sys.id] ?? 0;
+                        return (
+                          <td key={sys.id} className="px-8 py-5 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <span className="font-mono font-bold text-slate-700 text-lg">{value > 0 ? value : '-'}</span>
+                              {sys.code === 'wre'
+                                ? <Globe className={`w-4 h-4 ${value > 0 ? 'text-blue-500' : 'text-slate-300'}`} />
+                                : <Medal className={`w-4 h-4 ${value > 0 ? 'text-amber-500' : 'text-slate-300'}`} />}
+                            </div>
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
                   {athletes.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-8 py-16 text-center">
+                      <td colSpan={3 + systems.length} className="px-8 py-16 text-center">
                         <div className="inline-flex flex-col items-center justify-center text-slate-400">
                           <Users className="w-8 h-8 mb-3 opacity-50" />
                           <p className="font-medium">Belum ada data atlet yang terdaftar.</p>

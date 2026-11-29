@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, ExternalLink, LogOut, Menu, X,
+  ClipboardCheck, Shield, KeyRound, Trophy, ExternalLink, LogOut, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
@@ -23,6 +23,7 @@ const NAV: Item[] = [
   { group: "Keanggotaan", href: "/admin/klub", label: "Klub & atlet", icon: Users, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/sdm", label: "SDM tersertifikasi", icon: BadgeCheck, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan", icon: ClipboardCheck, roles: ["superadmin", "admin", "cabang"] },
+  { group: "Keanggotaan", href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy, roles: ["superadmin", "admin"] },
   { group: "Organisasi", href: "/admin/pengurus", label: "Pengurus", icon: Network, roles: ["superadmin"] },
   { group: "Organisasi", href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake, roles: ["superadmin"] },
   { group: "Organisasi", href: "/admin/akun", label: "Akun", icon: KeyRound, roles: ["superadmin"] },

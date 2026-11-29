@@ -37,7 +37,8 @@ export default function ImageUpload({
     setUploading(true);
     try {
       const supabase = createBrowserSupabase();
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" };
+      const ext = EXT[file.type] ?? "jpg";
       const path = `${folder}/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("media")

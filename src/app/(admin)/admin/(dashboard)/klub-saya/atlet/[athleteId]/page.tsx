@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AthleteForm from "@/components/admin/AthleteForm";
+import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
 import type { AthleteRow } from "@/lib/validations/klub";
 import { submitAthleteUpdate } from "../../actions";
 
@@ -13,14 +14,19 @@ export default async function AjukanUbahAtletPage({ params }: { params: Promise<
   const session = await requireRole("klub");
   const { athleteId } = await params;
   const supabase = await createServerSupabase();
-  const { data } = await supabase.from("athletes").select("*").eq("id", athleteId).eq("klub_id", session.klubId!).maybeSingle();
+  const [{ data }, systems] = await Promise.all([
+    supabase.from("athletes").select("*, athlete_points(system_id, points)").eq("id", athleteId).eq("klub_id", session.klubId!).maybeSingle(),
+    fetchActivePointSystems(supabase),
+  ]);
   if (!data) notFound();
   const athlete = data as AthleteRow;
+  const bySystem = pointsBySystem(athlete.athlete_points);
+  const initialPoints = Object.fromEntries(systems.map((s) => [s.code, bySystem[s.id] ?? 0]));
 
   return (
     <>
       <PageHeader title="Ajukan perubahan atlet" description={athlete.name} />
-      <AthleteForm action={submitAthleteUpdate.bind(null, athlete.id)} klubId={session.klubId!} initial={athlete} cancelHref="/admin/klub-saya" />
+      <AthleteForm action={submitAthleteUpdate.bind(null, athlete.id)} klubId={session.klubId!} initial={athlete} systems={systems} initialPoints={initialPoints} cancelHref="/admin/klub-saya" submitLabel="Ajukan perubahan" />
     </>
   );
 }

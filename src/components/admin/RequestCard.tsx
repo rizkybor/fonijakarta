@@ -3,11 +3,16 @@ import { Badge } from "@/components/admin/ui";
 import { CR_STATUS, CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 
 const TONE: Record<string, "warning" | "success" | "danger"> = { pending: "warning", approved: "success", rejected: "danger" };
-const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas", nre: "NRE", wre: "WRE" };
+const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas" };
 
 export default function RequestCard({ cr, index, actions }: { cr: ChangeRequestRow; index?: number; actions?: ReactNode }) {
   const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  const entries = Object.entries(cr.payload ?? {}).filter(([, v]) => v !== null && v !== "");
+  const entries = Object.entries(cr.payload ?? {}).flatMap(([k, v]): [string, unknown][] => {
+    if (k === "points" && v && typeof v === "object") {
+      return Object.entries(v as Record<string, unknown>).map(([code, n]) => [`Poin ${code.toUpperCase()}`, n]);
+    }
+    return v !== null && v !== "" && typeof v !== "object" ? [[k, v]] : [];
+  });
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">

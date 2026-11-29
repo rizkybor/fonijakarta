@@ -9,6 +9,7 @@ import RowLink from "@/components/admin/RowLink";
 import RequestCard from "@/components/admin/RequestCard";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
+import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
 import type { ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { cancelRequest, submitAthleteDelete } from "./actions";
 
@@ -24,10 +25,11 @@ export default async function KlubSayaPage({
   const klubId = session.klubId!;
 
   const supabase = await createServerSupabase();
-  const [{ data: klubData }, { data: athletesData }, { data: requestsData }] = await Promise.all([
+  const [{ data: klubData }, { data: athletesData }, { data: requestsData }, systems] = await Promise.all([
     supabase.from("klub").select("*").eq("id", klubId).maybeSingle(),
-    supabase.from("athletes").select("*").eq("klub_id", klubId).order("name"),
+    supabase.from("athletes").select("*, athlete_points(system_id, points)").eq("klub_id", klubId).order("name"),
     supabase.from("change_requests").select("*").eq("klub_id", klubId).order("created_at", { ascending: false }).limit(30),
+    fetchActivePointSystems(supabase),
   ]);
   const klub = klubData as KlubRow | null;
   const athletes = (athletesData ?? []) as AthleteRow[];
@@ -61,14 +63,13 @@ export default async function KlubSayaPage({
                 <Th>Nama</Th>
                 <Th>L/P</Th>
                 <Th>Kelas</Th>
-                <Th align="right" className="hidden sm:table-cell">NRE</Th>
-                <Th align="right" className="hidden sm:table-cell">WRE</Th>
+                {systems.map((sys) => <Th key={sys.id} align="right" className="hidden sm:table-cell">{sys.name}</Th>)}
                 <Th />
               </tr>
             </thead>
             <tbody>
               {athletes.length === 0 ? (
-                <tr><td colSpan={7}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Ajukan atlet pertama klub Anda; tampil setelah disetujui cabang." action={<ButtonLink href="/admin/klub-saya/atlet/new" size="sm">Ajukan atlet baru</ButtonLink>} /></td></tr>
+                <tr><td colSpan={5 + systems.length}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Ajukan atlet pertama klub Anda; tampil setelah disetujui cabang." action={<ButtonLink href="/admin/klub-saya/atlet/new" size="sm">Ajukan atlet baru</ButtonLink>} /></td></tr>
               ) : athletes.map((a, i) => (
                 <RowLink key={a.id} href={`/admin/klub-saya/atlet/${a.id}`} className={trClass}>
                   <IndexTd n={i + 1} />
@@ -78,8 +79,7 @@ export default async function KlubSayaPage({
                   </Td>
                   <Td>{a.gender}</Td>
                   <Td>{a.class}</Td>
-                  <Td align="right" className="hidden sm:table-cell tabular-nums">{a.nre || "–"}</Td>
-                  <Td align="right" className="hidden sm:table-cell tabular-nums">{a.wre || "–"}</Td>
+                  {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
                       <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ajukan ubah</Link>

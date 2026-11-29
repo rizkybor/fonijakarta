@@ -16,7 +16,11 @@ export function splitPage<T>(rows: T[]): { rows: T[]; hasMore: boolean } {
   return rows.length > PAGE_SIZE ? { rows: rows.slice(0, PAGE_SIZE), hasMore: true } : { rows, hasMore: false };
 }
 
-/** Escape untuk pola ilike. */
+/**
+ * Pola ilike yang aman: escape wildcard dan buang karakter yang bisa
+ * menyusup ke sintaks filter PostgREST (koma, kurung, titik dua) saat dipakai di .or().
+ */
 export function likePattern(q: string) {
-  return `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const cleaned = q.replace(/[,()\\:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+  return `%${cleaned.replace(/[%_]/g, (c) => `\\${c}`)}%`;
 }
