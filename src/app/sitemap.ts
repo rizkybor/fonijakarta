@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { data, error } = await supabase
       .from("berita")
       .select("slug, published_at, created_at")
+      .eq("is_published", true)
       .order("published_at", { ascending: false })
       .limit(500);
 

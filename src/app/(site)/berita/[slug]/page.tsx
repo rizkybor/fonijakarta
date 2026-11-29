@@ -16,6 +16,7 @@ const getArticle = cache(async (slug: string) => {
     .from("berita")
     .select("*")
     .eq("slug", slug)
+    .eq("is_published", true)
     .single();
 
   return { data, error };

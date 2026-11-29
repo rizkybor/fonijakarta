@@ -1,8 +1,13 @@
 import Link from 'next/link';
+import Navbar from '@/components/layout/Navbar';
+import Footer from '@/components/layout/Footer';
 import { Compass, Map, Home } from 'lucide-react';
 
 export default function NotFound() {
   return (
+    <>
+    <Navbar />
+    <main className="flex-1 flex flex-col">
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 pt-24">
       <div className="max-w-md w-full bg-white rounded-3xl p-8 md:p-12 shadow-xl shadow-slate-200/50 border border-slate-100 text-center relative overflow-hidden">
         {/* Background Decorative Elements */}
@@ -35,5 +40,8 @@ export default function NotFound() {
         </div>
       </div>
     </div>
+    </main>
+    <Footer />
+    </>
   );
 }

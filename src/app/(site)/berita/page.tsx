@@ -32,6 +32,7 @@ export default async function BeritaPage() {
   const { data: newsArticles, error } = await supabase
     .from("berita")
     .select("*")
+    .eq("is_published", true)
     .order("published_at", { ascending: false });
 
   if (error) {
