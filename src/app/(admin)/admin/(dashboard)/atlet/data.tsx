@@ -8,6 +8,7 @@ import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/pagin
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
 import Avatar from "@/components/Avatar";
 import RowLink from "@/components/admin/RowLink";
+import { RowSelectBox } from "@/components/admin/BatchSelect";
 import type { PointSystem } from "@/lib/points";
 import { fmtDate } from "@/lib/datetime";
 
@@ -84,6 +85,7 @@ export function renderRecapRows(rows: RecapRow[], page: number, systems: PointSy
   const offset = (page - 1) * PAGE_SIZE;
   return rows.map((row, i) => (
     <RowLink key={row.id} href={`/admin/atlet/${row.id}`} className={trClass}>
+      <Td className="w-8 pr-0"><RowSelectBox id={row.id} label={row.name} /></Td>
       <IndexTd n={offset + i + 1} />
       <Td>
         <span className="flex items-center gap-2.5">

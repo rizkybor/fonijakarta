@@ -32,8 +32,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
   },
 );
 
-export function ButtonLink({ href, variant = "primary", size = "md", className, children, target }: { href: string; variant?: Variant; size?: Size; className?: string; children: ReactNode; target?: string }) {
-  return <Link href={href} target={target} className={buttonClass(variant, size, className)}>{children}</Link>;
+export function ButtonLink({ href, variant = "primary", size = "md", className, children, target, title }: { href: string; variant?: Variant; size?: Size; className?: string; children: ReactNode; target?: string; title?: string }) {
+  return <Link href={href} target={target} title={title} className={buttonClass(variant, size, className)}>{children}</Link>;
 }
 
 /* ---------- Badge (titik status) ---------- */

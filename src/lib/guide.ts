@@ -106,6 +106,7 @@ export const GUIDE: GuideSection[] = [
       "Urutkan lewat pilihan Urutkan dan Arah, atau klik judul kolom tabel. Poin per sistem juga bisa diurutkan.",
       "Klik baris untuk membuka detail: data diri, poin, riwayat delegasi beserta hasil, dan riwayat pengajuan.",
       "Tombol Ubah data (atau Ajukan perubahan untuk akun klub) membuka form atlet. Data diri hanya terlihat oleh pengurus yang berwenang.",
+      "Centang beberapa atlet di daftar lalu pilih Unduh ZIP (PDF per orang, tersusun folder wilayah/klub dengan nama file otomatis \"<nomor> - <nama>.pdf\") atau Cetak 1 PDF (gabungan). Di halaman klub ada tombol FIDI semua untuk seluruh atlet klub.",
       "Tombol FIDI (PDF) mengunduh kartu anggota FIDI (FONI DKI Identity) ukuran CR80 (depan & belakang) lengkap dengan nomor anggota dan kode QR verifikasi. Bisa diunduh oleh Pengurus Klub, Pengurus Cabang wilayahnya, atau Provinsi.",
     ],
     tips: ["Atlet berstatus Nonaktif tetap tercatat tetapi tidak tampil di situs publik.", "Nomor anggota FIDI-A-<wilayah>-xxxxx (P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu) diberikan otomatis per wilayah dan tidak berubah. FIDI diverifikasi publik di /verifikasi/<nomor>."],

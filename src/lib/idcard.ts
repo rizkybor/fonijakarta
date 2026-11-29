@@ -5,7 +5,9 @@ import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type PDFImage } from "pdf-lib";
 import QRCode from "qrcode";
 import sharp from "sharp";
+import { zipSync } from "fflate";
 import { WORDMARK_DOTS, WORDMARK_H, WORDMARK_PATHS, WORDMARK_W } from "@/lib/fidiWordmark";
+import { fmtDate, todayJakartaIso } from "@/lib/datetime";
 
 /**
  * FIDI (FONI DKI Identity), kartu anggota FONI DKI Jakarta: CR80 portrait (54 × 85,6 mm), 2 halaman.
@@ -228,3 +230,76 @@ export const pdfResponse = (bytes: Uint8Array, filename: string) =>
   new Response(Buffer.from(bytes), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${filename}"`, "Cache-Control": "private, no-store" } });
 
 export const safeFilename = (s: string) => s.replace(/[^a-z0-9-]+/gi, "-").replace(/^-|-$/g, "").slice(0, 60);
+
+/* ---------- Pembentuk data kartu dari baris database ---------- */
+export type AthleteCardRow = { id: string; member_no: string | null; name: string; gender: string; class: string; photo: string | null; status: string; klub_name: string; region: string;
+  birth_date: string | null; birth_place: string | null; si_card: string | null; joined_at: string | null };
+export type SdmCardRow = { id: string; member_no?: string | null; name: string; role: string; club: string; region: string; phone: string; photo?: string | null };
+
+const validUntil = () => `31 Des ${new Date().getFullYear() + 1}`;
+
+export function athleteCard(a: AthleteCardRow): CardPerson {
+  return {
+    kind: "atlet", memberNo: a.member_no ?? "–", name: a.name, title: `Atlet · Kelas ${a.class} · ${a.gender === "L" ? "Putra" : "Putri"}`,
+    klub: a.klub_name, region: a.region, photo: a.photo,
+    details: [
+      ...(a.birth_date ? [["Tanggal lahir", `${a.birth_place ? `${a.birth_place}, ` : ""}${fmtDate(a.birth_date, "long")}`] as [string, string]] : []),
+      ...(a.si_card ? [["SI card", a.si_card] as [string, string]] : []),
+      ...(a.joined_at ? [["Bergabung", fmtDate(a.joined_at, "long")] as [string, string]] : []),
+      ["Status", a.status === "active" ? "Aktif" : "Nonaktif"],
+    ],
+    validUntil: validUntil(), verifyUrl: `${SITE_URL}/verifikasi/${a.member_no ?? ""}`,
+  };
+}
+export function sdmCard(s: SdmCardRow, roleLabel: string): CardPerson {
+  return {
+    kind: "sdm", memberNo: s.member_no ?? "–", name: s.name, title: `${roleLabel.replace(/\s*\(.*\)/, "")} tersertifikasi`,
+    klub: s.club, region: s.region, photo: s.photo,
+    details: [["Sertifikasi", roleLabel], ["Telepon", s.phone]],
+    validUntil: validUntil(), verifyUrl: `${SITE_URL}/verifikasi/${s.member_no ?? ""}`,
+  };
+}
+
+/* ---------- Penamaan file otomatis ---------- */
+/** Nama file aman tapi tetap terbaca: "FIDI-A-P-00012 - Rafi Adiwinata.pdf" */
+export const cardFilename = (p: CardPerson) => `${p.memberNo} - ${p.name.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)}.pdf`;
+const folderName = (s: string) => s.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+/** Folder di dalam ZIP: "Jakarta Pusat/Monas Orienteering Club/" (atlet) atau "Jakarta Pusat/" (SDM). */
+export const cardFolder = (p: CardPerson) => (p.kind === "atlet" ? `${folderName(p.region)}/${folderName(p.klub)}/` : `${folderName(p.region)}/`);
+/** Nama berkas batch: "FIDI-Atlet-Monas Orienteering Club-20261130.zip" */
+export const batchFilename = (kind: "atlet" | "sdm", scope: string, ext: "zip" | "pdf") =>
+  `FIDI-${kind === "atlet" ? "Atlet" : "Tenaga Ahli"}-${folderName(scope) || "Pilihan"}-${todayJakartaIso().replace(/-/g, "")}.${ext}`;
+
+/* ---------- Batch ---------- */
+export const BATCH_LIMIT = 200;
+
+/** Bangun banyak kartu dengan paralel terbatas (foto diunduh dari storage). */
+export async function buildMany(people: CardPerson[], concurrency = 4): Promise<Uint8Array[]> {
+  const out: Uint8Array[] = new Array(people.length);
+  let next = 0;
+  const worker = async () => { while (next < people.length) { const i = next++; out[i] = await buildIdCard(people[i]); } };
+  await Promise.all(Array.from({ length: Math.min(concurrency, people.length) }, worker));
+  return out;
+}
+
+/** ZIP berisi PDF per orang, tersusun per folder wilayah/klub. */
+export function zipCards(people: CardPerson[], pdfs: Uint8Array[]): Uint8Array {
+  const files: Record<string, Uint8Array> = {};
+  people.forEach((p, i) => { let name = cardFolder(p) + cardFilename(p); if (files[name]) name = name.replace(/\.pdf$/, ` (${i + 1}).pdf`); files[name] = pdfs[i]; });
+  return zipSync(files, { level: 0 }); // PDF sudah terkompresi
+}
+
+/** Satu PDF gabungan (urut sesuai daftar) untuk dicetak sekaligus. */
+export async function mergeCards(pdfs: Uint8Array[], title: string): Promise<Uint8Array> {
+  const out = await PDFDocument.create();
+  out.setTitle(title); out.setAuthor("FONI DKI Jakarta"); out.setSubject(CARD_FULL_NAME);
+  for (const bytes of pdfs) {
+    const doc = await PDFDocument.load(bytes);
+    const pages = await out.copyPages(doc, doc.getPageIndices());
+    for (const pg of pages) out.addPage(pg);
+  }
+  return out.save({ useObjectStreams: true });
+}
+
+export const zipResponse = (bytes: Uint8Array, filename: string) =>
+  new Response(Buffer.from(bytes), { headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${filename}"`, "Cache-Control": "private, no-store" } });

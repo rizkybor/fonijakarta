@@ -1,6 +1,8 @@
 // Uji Rekap atlet berjenjang (perlu migrasi 1900 di Supabase produksi + server `next start` lokal).
 //   BASE_URL=http://localhost:3005 node --env-file=.env.local supabase/scripts/test-atlet.mjs
 import { createClient } from "@supabase/supabase-js";
+import { PDFDocument } from "pdf-lib";
+import { unzipSync } from "fflate";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, svc = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const BASE = process.env.BASE_URL || "http://localhost:3005";
@@ -79,6 +81,19 @@ try {
     const other = await pdf(sessions.cabang.cookie, `/admin/atlet/${atlSelatan.id}/kartu`); ok("cabang", "FIDI atlet wilayah lain ditolak", other.status === 404);
     const { data: sdmRow } = await sa.from("sdm_tersertifikasi").select("id, region").eq("region", "Jakarta Pusat").limit(1).maybeSingle();
     if (sdmRow) { const sc = await pdf(sessions.cabang.cookie, `/admin/sdm/${sdmRow.id}/kartu`); ok("cabang", "unduh FIDI SDM", sc.status === 200 && sc.isPdf && sc.size < 250_000, `${sc.status} ${sc.size}B`); }
+    // batch: ZIP & PDF gabungan
+    const isZip = (b) => b.subarray(0, 2).toString() === "PK";
+    const fetchBin = async (cookie, path) => { const r = await fetch(BASE + path, { headers: { cookie } }); const buf = Buffer.from(await r.arrayBuffer()); return { status: r.status, buf, type: r.headers.get("content-type") ?? "", disp: r.headers.get("content-disposition") ?? "" }; };
+    const { data: two } = await sa.from("athletes").select("id").eq("klub_id", klubPusat.id).limit(2);
+    const z = await fetchBin(sessions.cabang.cookie, `/admin/atlet/kartu?ids=${two.map((x) => x.id).join(",")}&mode=zip`);
+    const entries = z.status === 200 && isZip(z.buf) ? Object.keys(unzipSync(new Uint8Array(z.buf))) : [];
+    ok("cabang", "unduh ZIP beberapa atlet (nama file otomatis)", entries.length === 2 && entries.every((n) => /^Jakarta Pusat\/[^/]+\/FIDI-A-P-\d{5} - .+\.pdf$/.test(n)) && /FIDI-Atlet-.*\.zip/.test(z.disp), `${z.status} ${entries[0] ?? z.disp}`);
+    const m = await fetchBin(sessions.klub.cookie, `/admin/atlet/kartu?klub=${klubPusat.id}&mode=pdf`);
+    const pages = m.status === 200 ? (await PDFDocument.load(new Uint8Array(m.buf))).getPageCount() : 0;
+    ok("klub", "unduh 1 PDF gabungan semua atlet klub (2 halaman per atlet)", m.status === 200 && pages >= 4 && pages % 2 === 0, `${m.status} ${pages} halaman, ${m.buf.length}B`);
+    const zo = await fetchBin(sessions.klub.cookie, `/admin/atlet/kartu?klub=${klubSelatan.id}&mode=zip`); ok("klub", "batch klub lain ditolak", zo.status === 404);
+    const zs = await fetchBin(sessions.cabang.cookie, `/admin/sdm/kartu?region=Jakarta%20Pusat&mode=zip`); ok("cabang", "unduh ZIP semua SDM wilayah", zs.status === 200 && isZip(zs.buf), `${zs.status}`);
+    const zs2 = await fetchBin(sessions.cabang.cookie, `/admin/sdm/kartu?region=Jakarta%20Selatan&mode=zip`); ok("cabang", "batch SDM wilayah lain ditolak", zs2.status === 404);
     const { data: mn } = await sa.from("athletes").select("member_no").eq("id", atlPusat.id).single();
     ok("sistem", "nomor FIDI per wilayah (FIDI-A-P-xxxxx)", /^FIDI-A-P-\d{5}$/.test(mn.member_no ?? ""), mn.member_no);
     const v = await fetch(`${BASE}/verifikasi/${mn.member_no}`); const vh = await v.text(); ok("publik", "halaman verifikasi kartu", v.status === 200 && vh.includes(atlPusat.name) && vh.includes("FIDI terdaftar"));

@@ -7,6 +7,8 @@ import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
 import InfiniteTable from "@/components/admin/InfiniteTable";
 import { ButtonLink, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
 import ListEmpty from "@/components/admin/ListEmpty";
+import { BatchBar, SelectAllBox } from "@/components/admin/BatchSelect";
+import { IdCard } from "lucide-react";
 import { REGIONS } from "@/lib/regions";
 import { SDM_ROLES } from "@/lib/validations/sdm";
 import { fetchSdm, renderSdmRows, type SdmFilters } from "./data";
@@ -35,16 +37,21 @@ export default async function AdminSdmPage({
       <PageHeader
         title="SDM tersertifikasi"
         description={scope ? `Mapper, course planner, dan event adviser di ${scope}.` : "Mapper, course planner, dan event adviser bersertifikat per wilayah."}
-        actions={<ButtonLink href="/admin/sdm/new"><Plus className="h-4 w-4" /> Tambah SDM</ButtonLink>}
+        actions={<>
+          {(scope ?? filters.region) ? <ButtonLink href={`/admin/sdm/kartu?region=${encodeURIComponent(scope ?? filters.region!)}&mode=zip`} variant="secondary" target="_blank"><IdCard className="h-4 w-4" /> FIDI semua {scope ?? filters.region}</ButtonLink> : null}
+          <ButtonLink href="/admin/sdm/new"><Plus className="h-4 w-4" /> Tambah SDM</ButtonLink>
+        </>}
       />
       <SavedNotice show={Boolean(saved)} />
 
       <Panel>
         <FilterBar fields={fields} />
+        <form method="GET" action="/admin/sdm/kartu" target="_blank">
         <TableWrap>
           <Table>
             <thead>
               <tr>
+                <Th className="w-8 pr-0"><SelectAllBox /></Th>
                 <Th align="right">No</Th>
                 <Th>Nama</Th>
                 <Th>Peran</Th>
@@ -58,11 +65,13 @@ export default async function AdminSdmPage({
               key={JSON.stringify(filters)}
               initial={{ rows: renderSdmRows(first.rows, 1), hasMore: first.hasMore }}
               loadMore={loadMoreSdm.bind(null, filters)}
-              colSpan={7}
+              colSpan={8}
               empty={<ListEmpty filtered={Object.values(filters).some(Boolean)} resetHref="/admin/sdm" noun="data SDM" createHref="/admin/sdm/new" createLabel="Tambah SDM" />}
             />
           </Table>
         </TableWrap>
+        <BatchBar action="/admin/sdm/kartu" noun="tenaga ahli" />
+        </form>
       </Panel>
     </>
   );
