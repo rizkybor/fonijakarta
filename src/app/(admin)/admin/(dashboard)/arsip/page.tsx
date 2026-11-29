@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Plus, Archive, Lock } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
@@ -12,7 +12,7 @@ import { likePattern } from "@/lib/paging";
 export const metadata: Metadata = { title: "Arsip" };
 
 export default async function ArsipPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; year?: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("arsip.manage");
   const { q, category, year } = await searchParams;
   const supabase = await createServerSupabase();
   let query = supabase.from("archives").select("id, title, category, doc_number, doc_date, issuer, recipient, tags, confidentiality, created_at, archive_files(count)").order("doc_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(200);

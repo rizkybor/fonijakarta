@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatIndoRange } from "@/lib/dates";
 import { eventSchema, type EventInput } from "@/lib/validations/events";
@@ -23,7 +23,7 @@ function toRow(data: EventInput) {
 }
 
 export async function createEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("events.manage");
   const { data, state } = parseForm(eventSchema, formData);
   if (!data) return state;
 
@@ -36,7 +36,7 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
 }
 
 export async function updateEvent(id: string, _prev: EventFormState, formData: FormData): Promise<EventFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("events.manage");
   const { data, state } = parseForm(eventSchema, formData);
   if (!data) return state;
 
@@ -50,7 +50,7 @@ export async function updateEvent(id: string, _prev: EventFormState, formData: F
 }
 
 export async function deleteEvent(id: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("events.manage");
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("events").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };
@@ -61,7 +61,7 @@ export async function deleteEvent(id: string): Promise<{ error?: string }> {
 }
 
 export async function loadMoreEvents(filters: import("./data").EventFilters, page: number) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("events.manage");
   const { fetchEvents, renderEventRows } = await import("./data");
   const { rows, hasMore } = await fetchEvents(filters, page);
   return { rows: renderEventRows(rows, page), hasMore };
@@ -71,7 +71,7 @@ export async function loadMoreEvents(filters: import("./data").EventFilters, pag
 type ClientFile = { path: string; name: string; size: number; mime: string };
 
 export async function saveEventDocuments(eventId: string, _prev: { error?: string; ok?: boolean } | undefined, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("events.manage");
   const { FILE_ACCEPT, FILE_MAX_BYTES } = await import("@/lib/validations/submission");
   let wanted: ClientFile[] = [];
   try { wanted = JSON.parse(String(formData.get("files") ?? "[]")) as ClientFile[]; } catch { return { error: "Daftar dokumen tidak valid." }; }
@@ -99,7 +99,7 @@ export async function saveEventDocuments(eventId: string, _prev: { error?: strin
 }
 
 export async function deleteEventDocument(id: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("events.manage");
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("event_documents").delete().eq("id", id).select("path, event_id").maybeSingle();
   if (error) return { error: error.message };

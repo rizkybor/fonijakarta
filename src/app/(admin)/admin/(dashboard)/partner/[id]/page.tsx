@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import PartnerForm from "@/components/admin/PartnerForm";
@@ -10,7 +10,7 @@ import { updatePartner } from "../actions";
 export const metadata: Metadata = { title: "Ubah Mitra" };
 
 export default async function EditPartnerPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("superadmin");
+  await requirePermission("partner.manage");
   const { id } = await params;
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("partners").select("*").eq("id", id).maybeSingle();

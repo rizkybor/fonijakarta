@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
-import { requireRole, regionScope } from "@/lib/auth/admin";
+import { regionScope, requirePermission } from "@/lib/auth/admin";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
@@ -19,7 +19,7 @@ export default async function AdminPetaPage({
 }: {
   searchParams: Promise<PetaFilters & { saved?: string }>;
 }) {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("peta.manage");
   const scope = regionScope(session);
   const { saved, ...filters } = await searchParams;
   const first = await fetchPeta(filters, 1, scope);

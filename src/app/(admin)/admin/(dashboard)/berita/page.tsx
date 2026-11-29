@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import FilterBar from "@/components/admin/FilterBar";
@@ -18,7 +18,7 @@ export default async function AdminBeritaPage({
 }: {
   searchParams: Promise<BeritaFilters & { saved?: string }>;
 }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("berita.manage");
   const { saved, ...filters } = await searchParams;
   const first = await fetchBerita(filters, 1);
   const key = JSON.stringify(filters);

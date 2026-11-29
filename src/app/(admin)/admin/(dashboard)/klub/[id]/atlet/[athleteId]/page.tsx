@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireRole, assertRegion } from "@/lib/auth/admin";
+import { assertRegion, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AthleteForm from "@/components/admin/AthleteForm";
@@ -11,7 +11,7 @@ import { updateAthlete } from "../../../actions";
 export const metadata: Metadata = { title: "Ubah Atlet" };
 
 export default async function EditAthletePage({ params }: { params: Promise<{ id: string; athleteId: string }> }) {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   const { id, athleteId } = await params;
   const supabase = await createServerSupabase();
   const [data, { data: klub }, systems] = await Promise.all([

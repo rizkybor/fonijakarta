@@ -28,6 +28,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 15 | `20261129001500_event_documents_delegations.sql` | `event_documents` (dokumen event, bucket dokumen `events/`), `delegations` + kategori + atlet + hasil, notifikasi ke cabang/klub, akses baca cabang/klub |
 | 16 | `20261129001600_reports_archives.sql` | `reports` berjenjang (klub→cabang→provinsi→pusat) + `report_files`, `review_report()`, notifikasi; `archives` + `archive_files` khusus provinsi; `my_admin_profile` tambah `report_count` |
 | 17 | `20261129001700_activity_announcements_storage.sql` | `activity_log` + trigger audit di semua tabel inti, `log_activity()` (login/logout), `announcements` (banner dashboard per peran/jadwal), `storage_usage()` & `storage_largest()` untuk superadmin |
+| 18 | `20261130001800_role_permissions.sql` | `role_permissions` (hak per peran, diatur superadmin di `/admin/peran`), `has_permission(key)`, `set_permission()`, `my_admin_profile()` mengembalikan `permissions`; policy tulis modul & storage diganti ke `has_permission(...)`, tabel berwilayah tetap dibatasi `my_region()` untuk cabang |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

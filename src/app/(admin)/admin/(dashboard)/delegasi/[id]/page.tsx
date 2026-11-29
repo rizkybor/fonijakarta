@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil, Trash2, X, Users, CalendarDays, MapPin, Building2 } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission, hasPermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -18,8 +18,8 @@ import { deleteCategory, deleteDelegation, removeAthlete } from "../actions";
 export const metadata: Metadata = { title: "Detail Delegasi" };
 
 export default async function DelegasiDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
-  const session = await requireRole("superadmin", "admin", "cabang", "klub");
-  const canEdit = session.role === "superadmin" || session.role === "admin";
+  const session = await requirePermission("delegasi.view");
+  const canEdit = hasPermission(session, "delegasi.manage");
   const { id } = await params;
   const { saved } = await searchParams;
   const supabase = await createServerSupabase();

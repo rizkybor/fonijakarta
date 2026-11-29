@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DelegasiForm from "@/components/admin/DelegasiForm";
@@ -10,7 +10,7 @@ import { updateDelegation } from "../../actions";
 export const metadata: Metadata = { title: "Ubah Delegasi" };
 
 export default async function EditDelegasiPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const { id } = await params;
   const supabase = await createServerSupabase();
   const [{ data }, { data: events }] = await Promise.all([

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Check, X, CheckCircle2, Inbox } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ActionButton from "@/components/admin/ActionButton";
@@ -12,7 +12,7 @@ import { reviewRequest } from "./actions";
 export const metadata: Metadata = { title: "Persetujuan" };
 
 export default async function PersetujuanPage() {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("persetujuan.review");
   const supabase = await createServerSupabase();
 
   const [{ data: pendingData, error }, { data: historyData }] = await Promise.all([

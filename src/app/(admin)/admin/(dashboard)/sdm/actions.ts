@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
+import { regionScope, assertRegion, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { sdmSchema, type SdmInput } from "@/lib/validations/sdm";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -15,7 +15,7 @@ function revalidateSdm() {
 }
 
 export async function createSdm(_prev: SdmFormState, formData: FormData): Promise<SdmFormState> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("sdm.manage");
   const { data, state } = parseForm(sdmSchema, formData);
   if (!data) return state;
   const scope = regionScope(session);
@@ -30,7 +30,7 @@ export async function createSdm(_prev: SdmFormState, formData: FormData): Promis
 }
 
 export async function updateSdm(id: string, _prev: SdmFormState, formData: FormData): Promise<SdmFormState> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("sdm.manage");
   const { data, state } = parseForm(sdmSchema, formData);
   if (!data) return state;
   const scope = regionScope(session);
@@ -48,7 +48,7 @@ export async function updateSdm(id: string, _prev: SdmFormState, formData: FormD
 }
 
 export async function deleteSdm(id: string): Promise<{ error?: string }> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("sdm.manage");
   const supabase = await createServerSupabase();
   const { data: existing } = await supabase.from("sdm_tersertifikasi").select("region").eq("id", id).maybeSingle();
   if (existing) assertRegion(session, existing.region);
@@ -61,7 +61,7 @@ export async function deleteSdm(id: string): Promise<{ error?: string }> {
 }
 
 export async function loadMoreSdm(filters: import("./data").SdmFilters, page: number) {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("sdm.manage");
   const { fetchSdm, renderSdmRows } = await import("./data");
   const { rows, hasMore } = await fetchSdm(filters, page, regionScope(session));
   return { rows: renderSdmRows(rows, page), hasMore };

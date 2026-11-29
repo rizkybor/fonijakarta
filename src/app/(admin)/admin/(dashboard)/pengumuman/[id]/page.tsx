@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AnnouncementForm from "@/components/admin/AnnouncementForm";
@@ -10,7 +10,7 @@ import { updateAnnouncement } from "../actions";
 export const metadata: Metadata = { title: "Ubah Pengumuman" };
 
 export default async function EditPengumumanPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("pengumuman.manage");
   const { id } = await params;
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("announcements").select("*").eq("id", id).maybeSingle();

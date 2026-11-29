@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function reviewRequest(id: string, approve: boolean, note?: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin", "cabang");
+  await requirePermission("persetujuan.review");
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("review_change_request", {
     p_id: id, p_approve: approve, p_note: note?.trim() || null,

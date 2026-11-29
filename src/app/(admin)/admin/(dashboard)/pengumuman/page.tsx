@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Plus, Pencil, Power, Megaphone } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Pengumuman" };
 function nowMs() { return new Date().getTime(); }
 
 export default async function PengumumanPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("pengumuman.manage");
   const { saved } = await searchParams;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("announcements").select("*").order("is_active", { ascending: false }).order("sort_order").order("created_at", { ascending: false });

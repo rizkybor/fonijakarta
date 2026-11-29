@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Trash2, Lock } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ArchiveForm from "@/components/admin/ArchiveForm";
@@ -15,7 +15,7 @@ import { deleteArchive, updateArchive } from "../actions";
 export const metadata: Metadata = { title: "Arsip" };
 
 export default async function ArsipDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("arsip.manage");
   const { id } = await params;
   const { saved } = await searchParams;
   const supabase = await createServerSupabase();

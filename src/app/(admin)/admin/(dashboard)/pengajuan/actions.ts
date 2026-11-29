@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin, requireRole } from "@/lib/auth/admin";
+import { requireAdmin, requireRole, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { FILE_ACCEPT, FILE_MAX_BYTES, FILE_MAX_COUNT, parseExtra, submissionSchema, type SubmissionInput } from "@/lib/validations/submission";
@@ -122,7 +122,7 @@ export async function deleteSubmission(id: string): Promise<{ error?: string }> 
 }
 
 export async function reviewSubmission(id: string, decision: "approved" | "rejected" | "revision", note?: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin", "cabang");
+  await requirePermission("pengajuan.review");
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("review_submission", { p_id: id, p_decision: decision, p_note: note?.trim() || null });
   if (error) return { error: error.message };

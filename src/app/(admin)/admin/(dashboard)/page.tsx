@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
-  Newspaper, CalendarDays, Map, Users, BadgeCheck, ClipboardCheck, ArrowRight, Plus, Trophy, KeyRound, Network, UserRound,
+  Newspaper, CalendarDays, Map, Users, BadgeCheck, ClipboardCheck, ArrowRight, Plus, Trophy, KeyRound, Network, UserRound, ShieldCheck,
 } from "lucide-react";
 import { requireAdmin, regionScope } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -71,7 +71,8 @@ export default async function AdminDashboardPage({
         { href: "/admin/events/new", label: "Tambah event", icon: CalendarDays },
         { href: "/admin/klub/new", label: "Tambah klub", icon: Users },
         { href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy },
-        ...(session.role === "superadmin" ? [{ href: "/admin/akun", label: "Kelola akun", icon: KeyRound }, { href: "/admin/pengurus", label: "Pengurus", icon: Network }] : []),
+        ...(session.role === "superadmin" ? [{ href: "/admin/akun", label: "Kelola akun", icon: KeyRound }, { href: "/admin/peran", label: "Peran & hak", icon: ShieldCheck }] : []),
+        ...(session.permissions.includes("pengurus.manage") ? [{ href: "/admin/pengurus", label: "Pengurus", icon: Network }] : []),
       ]
     : [
         { href: "/admin/klub/new", label: "Tambah klub", icon: Users },

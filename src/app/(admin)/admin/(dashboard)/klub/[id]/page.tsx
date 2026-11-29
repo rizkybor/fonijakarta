@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Plus, Pencil, Inbox } from "lucide-react";
-import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
+import { regionScope, assertRegion, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import Avatar from "@/components/Avatar";
@@ -24,7 +24,7 @@ export default async function EditKlubPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ saved?: string }>;
 }) {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   const scope = regionScope(session);
   const { id } = await params;
   const { saved } = await searchParams;

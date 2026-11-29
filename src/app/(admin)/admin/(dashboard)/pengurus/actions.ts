@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { pengurusSchema, type PengurusInput } from "@/lib/validations/pengurus";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -15,7 +15,7 @@ function revalidate() {
 }
 
 export async function createPengurus(_prev: PengurusFormState, formData: FormData): Promise<PengurusFormState> {
-  await requireRole("superadmin");
+  await requirePermission("pengurus.manage");
   const { data, state } = parseForm(pengurusSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -26,7 +26,7 @@ export async function createPengurus(_prev: PengurusFormState, formData: FormDat
 }
 
 export async function updatePengurus(id: string, _prev: PengurusFormState, formData: FormData): Promise<PengurusFormState> {
-  await requireRole("superadmin");
+  await requirePermission("pengurus.manage");
   const { data, state } = parseForm(pengurusSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -38,7 +38,7 @@ export async function updatePengurus(id: string, _prev: PengurusFormState, formD
 }
 
 export async function deletePengurus(id: string): Promise<{ error?: string }> {
-  await requireRole("superadmin");
+  await requirePermission("pengurus.manage");
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("pengurus").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };

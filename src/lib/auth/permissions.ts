@@ -1,0 +1,57 @@
+import type { Role } from "./roles";
+
+/**
+ * Katalog hak akses. Kunci harus sama dengan seed di migrasi 1800 (role_permissions).
+ * Superadmin selalu memiliki semua hak; hak "akun" tidak bisa didelegasikan.
+ */
+export type PermissionKey =
+  | "berita.manage" | "events.manage" | "peta.manage"
+  | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
+  | "pengurus.manage" | "partner.manage" | "pengumuman.manage" | "arsip.manage"
+  | "aktivitas.view" | "penyimpanan.view";
+
+export type Permission = { key: PermissionKey; label: string; group: string; description: string; href: string };
+
+export const PERMISSIONS: Permission[] = [
+  { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
+  { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event beserta dokumen kegiatannya." },
+  { group: "Konten", key: "peta.manage", label: "Galeri peta", href: "/admin/peta", description: "Mengelola peta orienteering. Pengurus Cabang terbatas pada wilayahnya." },
+  { group: "Keanggotaan", key: "klub.manage", label: "Klub & atlet", href: "/admin/klub", description: "Menambah dan mengubah klub, atlet, foto, serta poin. Pengurus Cabang terbatas pada wilayahnya." },
+  { group: "Keanggotaan", key: "sdm.manage", label: "SDM tersertifikasi", href: "/admin/sdm", description: "Mengelola daftar SDM tersertifikasi. Pengurus Cabang terbatas pada wilayahnya." },
+  { group: "Keanggotaan", key: "persetujuan.review", label: "Persetujuan atlet", href: "/admin/persetujuan", description: "Menyetujui atau menolak pengajuan data atlet dari akun klub." },
+  { group: "Keanggotaan", key: "pengajuan.review", label: "Tinjau pengajuan", href: "/admin/pengajuan", description: "Meninjau pengajuan umum (kegiatan, peta, sertifikasi) sesuai cakupan." },
+  { group: "Keanggotaan", key: "laporan.review", label: "Tinjau laporan", href: "/admin/laporan", description: "Menerima atau meminta revisi laporan berjenjang dari tingkat di bawahnya." },
+  { group: "Keanggotaan", key: "delegasi.view", label: "Lihat delegasi", href: "/admin/delegasi", description: "Melihat kontingen dan hasil delegasi FONI DKI Jakarta." },
+  { group: "Keanggotaan", key: "delegasi.manage", label: "Kelola delegasi", href: "/admin/delegasi", description: "Membuat delegasi, menyusun kategori, memilih atlet, dan mencatat hasil." },
+  { group: "Keanggotaan", key: "sistem_poin.manage", label: "Sistem poin", href: "/admin/sistem-poin", description: "Mengaktifkan, menonaktifkan, dan menambah sistem poin atlet." },
+  { group: "Organisasi", key: "pengurus.manage", label: "Pengurus", href: "/admin/pengurus", description: "Mengubah struktur kepengurusan di halaman Profil." },
+  { group: "Organisasi", key: "partner.manage", label: "Mitra & sponsor", href: "/admin/partner", description: "Mengelola logo pendukung dan sponsor." },
+  { group: "Organisasi", key: "pengumuman.manage", label: "Pengumuman", href: "/admin/pengumuman", description: "Mengirim banner pengumuman ke dashboard pengguna." },
+  { group: "Organisasi", key: "arsip.manage", label: "Arsip", href: "/admin/arsip", description: "Menyimpan dan mengelola dokumen arsip FONI DKI Jakarta." },
+  { group: "Sistem", key: "aktivitas.view", label: "Riwayat aktivitas", href: "/admin/aktivitas", description: "Melihat catatan seluruh aktivitas akun." },
+  { group: "Sistem", key: "penyimpanan.view", label: "Penyimpanan", href: "/admin/penyimpanan", description: "Melihat pemakaian storage per akun dan file terbesar." },
+];
+
+export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);
+export const PERMISSION_GROUPS = Array.from(new Set(PERMISSIONS.map((p) => p.group)));
+
+/** Peran yang haknya bisa diatur dari menu Peran & hak. */
+export const CONFIGURABLE_ROLES = ["admin", "cabang", "klub"] as const satisfies readonly Role[];
+export type ConfigurableRole = (typeof CONFIGURABLE_ROLES)[number];
+
+export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KEYS as string[]).includes(v);
+
+/** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
+export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
+  admin: ["berita.manage", "events.manage", "peta.manage", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
+  cabang: ["peta.manage", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
+  klub: ["delegasi.view"],
+};
+
+/** Hak tetap per peran yang tidak bisa diubah (ditampilkan sebagai keterangan). */
+export const FIXED_RIGHTS: Record<Role, string[]> = {
+  superadmin: ["Semua hak di bawah ini", "Kelola akun & peran (Akun, Peran & hak)"],
+  admin: ["Dashboard provinsi", "Mengirim laporan ke Pusat"],
+  cabang: ["Dashboard wilayah", "Mengajukan pengajuan & laporan ke Provinsi", "Semua hak kelola dibatasi ke wilayahnya"],
+  klub: ["Klub saya (data klub & atlet sendiri)", "Mengajukan perubahan atlet, pengajuan, dan laporan ke Cabang"],
+};

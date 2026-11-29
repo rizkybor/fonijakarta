@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import PointSystemForm from "@/components/admin/PointSystemForm";
@@ -10,7 +10,7 @@ import { updatePointSystem } from "../actions";
 export const metadata: Metadata = { title: "Ubah Sistem Poin" };
 
 export default async function EditPointSystemPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("sistem_poin.manage");
   const { id } = await params;
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("point_systems").select("id, code, name, description, is_active, sort_order").eq("id", id).maybeSingle();

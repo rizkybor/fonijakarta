@@ -1,10 +1,13 @@
 import type { Role } from "@/lib/auth/roles";
+import type { PermissionKey } from "@/lib/auth/permissions";
 
 export type GuideStep = string;
 export type GuideSection = {
   id: string;
   title: string;
   roles: Role[];
+  /** Bila diisi, bagian tampil untuk akun yang memiliki salah satu hak ini (menggantikan `roles`). */
+  perms?: PermissionKey[];
   href?: string;            // menu terkait
   summary: string;
   steps?: GuideStep[];      // langkah berurutan
@@ -40,7 +43,7 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
-    id: "berita", title: "Berita", roles: PROV, href: "/admin/berita",
+    id: "berita", title: "Berita", roles: PROV, perms: ["berita.manage"], href: "/admin/berita",
     summary: "Artikel di halaman Berita situs. Mendukung draf, sorotan utama, dan editor teks kaya.",
     steps: [
       "Buka Berita, klik Tulis berita.",
@@ -53,7 +56,7 @@ export const GUIDE: GuideSection[] = [
     tips: ["Mengubah slug berita yang sudah terbit akan mengubah alamatnya; tautan lama tidak lagi berfungsi."],
   },
   {
-    id: "events", title: "Events", roles: PROV, href: "/admin/events",
+    id: "events", title: "Events", roles: PROV, perms: ["events.manage"], href: "/admin/events",
     summary: "Jadwal kegiatan, kompetisi, dan workshop. Status lewat atau akan datang dihitung otomatis dari tanggal.",
     steps: [
       "Klik Tambah event, isi judul, tanggal mulai, dan tanggal selesai bila lebih dari satu hari.",
@@ -64,7 +67,7 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
-    id: "delegasi", title: "Delegasi", roles: ALL, href: "/admin/delegasi",
+    id: "delegasi", title: "Delegasi", roles: ALL, perms: ["delegasi.view","delegasi.manage"], href: "/admin/delegasi",
     summary: "Kontingen FONI DKI Jakarta untuk agenda di luar, misalnya FORNAS: kategori lomba, atlet yang diberangkatkan, dan hasilnya.",
     steps: [
       "Pengurus Provinsi: klik Buat delegasi, isi nama agenda, penyelenggara, lokasi, tanggal; tautkan ke event bila ada.",
@@ -75,7 +78,7 @@ export const GUIDE: GuideSection[] = [
     tips: ["Pengurus Cabang dan akun klub hanya melihat atlet dari wilayah atau klubnya sendiri, tanpa bisa mengubah.", "Atlet berlomba atas nama FONI DKI Jakarta, bukan atas nama klub."],
   },
   {
-    id: "peta", title: "Galeri peta", roles: REGION, href: "/admin/peta",
+    id: "peta", title: "Galeri peta", roles: REGION, perms: ["peta.manage"], href: "/admin/peta",
     summary: "Koleksi peta orienteering yang tampil di halaman Maps, dikelompokkan per wilayah.",
     steps: [
       "Klik Tambah peta, isi nama, wilayah, skala, interval kontur, tahun, standar, dan luas area.",
@@ -85,7 +88,7 @@ export const GUIDE: GuideSection[] = [
     tips: ["Akun cabang hanya melihat dan mengelola peta di wilayahnya; kolom wilayah terkunci otomatis."],
   },
   {
-    id: "klub", title: "Klub & atlet", roles: REGION, href: "/admin/klub",
+    id: "klub", title: "Klub & atlet", roles: REGION, perms: ["klub.manage"], href: "/admin/klub",
     summary: "Klub anggota beserta atletnya. Buka klub untuk mengelola daftar atlet dan poinnya.",
     steps: [
       "Klik Tambah klub, isi nama dan wilayah, centang Terdaftar resmi bila sudah terdaftar di FONI DKI.",
@@ -96,12 +99,12 @@ export const GUIDE: GuideSection[] = [
     tips: ["Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan."],
   },
   {
-    id: "sdm", title: "SDM tersertifikasi", roles: REGION, href: "/admin/sdm",
+    id: "sdm", title: "SDM tersertifikasi", roles: REGION, perms: ["sdm.manage"], href: "/admin/sdm",
     summary: "Daftar mapper, course planner, dan event adviser bersertifikat per wilayah, tampil di halaman Keanggotaan.",
     steps: ["Klik Tambah SDM, isi nama, peran, wilayah, telepon, dan klub.", "Nomor telepon tampil di situs publik; pastikan sudah disetujui pemiliknya."],
   },
   {
-    id: "persetujuan", title: "Persetujuan atlet", roles: REGION, href: "/admin/persetujuan",
+    id: "persetujuan", title: "Persetujuan atlet", roles: REGION, perms: ["persetujuan.review"], href: "/admin/persetujuan",
     summary: "Pengajuan perubahan data atlet dari akun klub: tambah, ubah, hapus atlet, dan ubah nama klub.",
     steps: [
       "Buka Persetujuan atlet; pengajuan yang menunggu tampil paling atas.",
@@ -134,7 +137,7 @@ export const GUIDE: GuideSection[] = [
     tips: ["Laporan yang sudah diterima terkunci dan tidak bisa diubah.", "Bagian Angka ringkas memudahkan rekap tahunan; isi dengan angka saja."],
   },
   {
-    id: "arsip", title: "Arsip", roles: PROV, href: "/admin/arsip",
+    id: "arsip", title: "Arsip", roles: PROV, perms: ["arsip.manage"], href: "/admin/arsip",
     summary: "Penyimpanan dokumen organisasi FONI DKI Jakarta: SK, surat masuk dan keluar, notulen, legalitas, kerja sama, keuangan, dokumentasi.",
     steps: [
       "Klik Tambah arsip, isi judul, kategori, nomor dan tanggal dokumen, penerbit, tujuan, keterangan, dan tag.",
@@ -155,7 +158,7 @@ export const GUIDE: GuideSection[] = [
     tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang."],
   },
   {
-    id: "sistem-poin", title: "Sistem poin", roles: PROV, href: "/admin/sistem-poin",
+    id: "sistem-poin", title: "Sistem poin", roles: PROV, perms: ["sistem_poin.manage"], href: "/admin/sistem-poin",
     summary: "Kolom poin atlet seperti NRE dan WRE. Bisa dinonaktifkan atau ditambah sistem baru, misalnya poin seri lokal.",
     steps: [
       "Klik Nonaktifkan untuk menyembunyikan kolom dari situs dan form tanpa menghapus datanya; klik Aktifkan untuk mengembalikan.",
@@ -164,12 +167,12 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
-    id: "pengurus", title: "Pengurus", roles: ["superadmin"], href: "/admin/pengurus",
+    id: "pengurus", title: "Pengurus", roles: ["superadmin"], perms: ["pengurus.manage"], href: "/admin/pengurus",
     summary: "Struktur kepengurusan di halaman Profil situs, dikelompokkan per bidang.",
     steps: ["Klik Tambah pengurus, pilih atau ketik kelompok, isi nama, jabatan, dan urutan.", "Pola urutan: nomor kelompok dikali 100 ditambah urutan anggota, misalnya 701, 702 untuk kelompok ke-7."],
   },
   {
-    id: "partner", title: "Mitra & sponsor", roles: ["superadmin"], href: "/admin/partner",
+    id: "partner", title: "Mitra & sponsor", roles: ["superadmin"], perms: ["partner.manage"], href: "/admin/partner",
     summary: "Logo pendukung di beranda dan daftar sponsor di sidebar Berita.",
     steps: ["Pilih jenis Pendukung (logo wajib) atau Sponsor (tingkat platinum, gold, silver).", "Gunakan Tampilkan di situs untuk menyembunyikan sementara tanpa menghapus."],
   },
@@ -184,17 +187,27 @@ export const GUIDE: GuideSection[] = [
     tips: ["Superadmin tidak bisa dibuat dari halaman ini.", "Jika seseorang melihat pesan 'belum terdaftar sebagai admin' saat login, tetapkan perannya di sini lalu minta login kembali."],
   },
   {
-    id: "pengumuman", title: "Pengumuman", roles: PROV, href: "/admin/pengumuman",
+    id: "pengumuman", title: "Pengumuman", roles: PROV, perms: ["pengumuman.manage"], href: "/admin/pengumuman",
     summary: "Banner yang tampil di dashboard pengguna. Pilih penerima (peran), jadwal tayang, dan nonaktifkan kapan saja.",
     steps: ["Klik Buat pengumuman, isi judul dan isi singkat, pilih jenis (informasi, kabar baik, perhatian, penting).", "Centang penerima dan atur jadwal bila perlu; gambar banner opsional.", "Gunakan Nonaktifkan untuk menyembunyikan tanpa menghapus."],
   },
   {
-    id: "aktivitas", title: "Riwayat aktivitas", roles: ["superadmin"], href: "/admin/aktivitas",
+    id: "peran", title: "Peran & hak akses", roles: ["superadmin"], href: "/admin/peran",
+    summary: "Matriks menu dan tindakan per peran (Admin, Pengurus Cabang, Pengurus Klub). Superadmin selalu memiliki semua hak dan tidak bisa diubah.",
+    steps: [
+      "Klik sakelar pada baris hak dan kolom peran. Perubahan tersimpan seketika dan langsung berlaku untuk semua akun peran itu, termasuk pembatasan di database.",
+      "Tanda Diubah berarti berbeda dari bawaan sistem. Klik Kembalikan bawaan di kepala kolom untuk mengembalikan seluruh hak peran tersebut.",
+      "Hak Pengurus Cabang tetap dibatasi ke wilayahnya sendiri meski diberi hak kelola.",
+    ],
+    tips: ["Hak kelola akun dan peran hanya untuk superadmin dan tidak bisa didelegasikan.", "Untuk memberi hak berbeda pada satu orang, ubah perannya di menu Akun."],
+  },
+  {
+    id: "aktivitas", title: "Riwayat aktivitas", roles: ["superadmin"], perms: ["aktivitas.view"], href: "/admin/aktivitas",
     summary: "Catatan otomatis setiap tambah, ubah, hapus data, serta masuk dan keluar akun, lengkap dengan siapa, kapan, dan kolom yang berubah.",
     tips: ["Saring per akun, aksi, modul, atau rentang waktu. Catatan tidak bisa diubah atau dihapus dari aplikasi."],
   },
   {
-    id: "penyimpanan", title: "Penyimpanan", roles: ["superadmin"], href: "/admin/penyimpanan",
+    id: "penyimpanan", title: "Penyimpanan", roles: ["superadmin"], perms: ["penyimpanan.view"], href: "/admin/penyimpanan",
     summary: "Pemakaian Storage per akun dan per bucket, plus daftar file terbesar. Batas: gambar 5 MB, dokumen 1,5 MB per file, ditegakkan di bucket dan aplikasi.",
   },
   {

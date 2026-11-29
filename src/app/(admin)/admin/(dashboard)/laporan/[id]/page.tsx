@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdmin, hasPermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FileLink from "@/components/admin/FileLink";
@@ -24,7 +24,7 @@ export default async function LaporanDetailPage({ params, searchParams }: { para
   const r = data as unknown as ReportRow;
   const isOwner = r.submitted_by === session.userId;
   const isProv = session.role === "superadmin" || session.role === "admin";
-  const isReviewer = !isOwner && (isProv || (session.role === "cabang" && r.target_level === "cabang" && r.region === session.region));
+  const isReviewer = !isOwner && hasPermission(session, "laporan.review") && (isProv || (session.role === "cabang" && r.target_level === "cabang" && r.region === session.region));
   const pusatSelf = isOwner && r.target_level === "pusat" && isProv;
   const canEdit = isOwner && r.status !== "reviewed";
   const fmt = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });

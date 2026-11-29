@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Plus, Inbox, Users } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission, hasPermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -13,9 +13,9 @@ export const metadata: Metadata = { title: "Delegasi" };
 type Row = DelegationRow & { delegation_athletes: { count: number }[]; delegation_categories: { count: number }[] };
 
 export default async function DelegasiPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  const session = await requireRole("superadmin", "admin", "cabang", "klub");
+  const session = await requirePermission("delegasi.view");
   const { saved } = await searchParams;
-  const canEdit = session.role === "superadmin" || session.role === "admin";
+  const canEdit = hasPermission(session, "delegasi.manage");
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("delegations")

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { History } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
@@ -25,7 +25,7 @@ const ACTION_LABEL: Record<string, { label: string; tone: "info" | "success" | "
 };
 
 export default async function AktivitasPage({ searchParams }: { searchParams: Promise<{ q?: string; action?: string; entity?: string; day?: string; page?: string }> }) {
-  await requireRole("superadmin");
+  await requirePermission("aktivitas.view");
   const { q, action, entity, day, page } = await searchParams;
   const p = Math.max(1, Number(page) || 1), size = 60;
   const supabase = await createServerSupabase();

@@ -6,42 +6,46 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X,
+  ClipboardCheck, Shield, KeyRound, ShieldCheck, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
 import { ConfirmProvider } from "@/components/admin/ConfirmDialog";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
+import type { PermissionKey } from "@/lib/auth/permissions";
 
-type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles: Role[]; exact?: boolean; group: string };
+/** Tampil bila peran termasuk `roles` ATAU akun punya salah satu hak di `perms`. */
+type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles?: Role[]; perms?: PermissionKey[]; exact?: boolean; group: string };
 
 const NAV: Item[] = [
   { group: "Umum", href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["superadmin", "admin", "cabang"], exact: true },
   { group: "Umum", href: "/admin/klub-saya", label: "Klub saya", icon: Shield, roles: ["klub"] },
   { group: "Umum", href: "/admin/notifikasi", label: "Notifikasi", icon: Bell, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Umum", href: "/admin/panduan", label: "Panduan", icon: BookOpen, roles: ["superadmin", "admin", "cabang", "klub"] },
-  { group: "Konten", href: "/admin/berita", label: "Berita", icon: Newspaper, roles: ["superadmin", "admin"] },
-  { group: "Konten", href: "/admin/events", label: "Events", icon: CalendarDays, roles: ["superadmin", "admin"] },
-  { group: "Keanggotaan", href: "/admin/delegasi", label: "Delegasi", icon: Flag, roles: ["superadmin", "admin", "cabang", "klub"] },
-  { group: "Konten", href: "/admin/peta", label: "Galeri peta", icon: Map, roles: ["superadmin", "admin", "cabang"] },
-  { group: "Keanggotaan", href: "/admin/klub", label: "Klub & atlet", icon: Users, roles: ["superadmin", "admin", "cabang"] },
-  { group: "Keanggotaan", href: "/admin/sdm", label: "SDM tersertifikasi", icon: BadgeCheck, roles: ["superadmin", "admin", "cabang"] },
-  { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan atlet", icon: ClipboardCheck, roles: ["superadmin", "admin", "cabang"] },
+  { group: "Konten", href: "/admin/berita", label: "Berita", icon: Newspaper, perms: ["berita.manage"] },
+  { group: "Konten", href: "/admin/events", label: "Events", icon: CalendarDays, perms: ["events.manage"] },
+  { group: "Konten", href: "/admin/peta", label: "Galeri peta", icon: Map, perms: ["peta.manage"] },
+  { group: "Keanggotaan", href: "/admin/klub", label: "Klub & atlet", icon: Users, perms: ["klub.manage"] },
+  { group: "Keanggotaan", href: "/admin/sdm", label: "SDM tersertifikasi", icon: BadgeCheck, perms: ["sdm.manage"] },
+  { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan atlet", icon: ClipboardCheck, perms: ["persetujuan.review"] },
   { group: "Keanggotaan", href: "/admin/pengajuan", label: "Pengajuan", icon: FileText, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Keanggotaan", href: "/admin/laporan", label: "Laporan", icon: FileBarChart2, roles: ["superadmin", "admin", "cabang", "klub"] },
-  { group: "Organisasi", href: "/admin/arsip", label: "Arsip", icon: Archive, roles: ["superadmin", "admin"] },
-  { group: "Keanggotaan", href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy, roles: ["superadmin", "admin"] },
-  { group: "Organisasi", href: "/admin/pengurus", label: "Pengurus", icon: Network, roles: ["superadmin"] },
-  { group: "Organisasi", href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake, roles: ["superadmin"] },
-  { group: "Organisasi", href: "/admin/pengumuman", label: "Pengumuman", icon: Megaphone, roles: ["superadmin", "admin"] },
+  { group: "Keanggotaan", href: "/admin/delegasi", label: "Delegasi", icon: Flag, perms: ["delegasi.view", "delegasi.manage"] },
+  { group: "Keanggotaan", href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy, perms: ["sistem_poin.manage"] },
+  { group: "Organisasi", href: "/admin/arsip", label: "Arsip", icon: Archive, perms: ["arsip.manage"] },
+  { group: "Organisasi", href: "/admin/pengurus", label: "Pengurus", icon: Network, perms: ["pengurus.manage"] },
+  { group: "Organisasi", href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake, perms: ["partner.manage"] },
+  { group: "Organisasi", href: "/admin/pengumuman", label: "Pengumuman", icon: Megaphone, perms: ["pengumuman.manage"] },
   { group: "Organisasi", href: "/admin/akun", label: "Akun", icon: KeyRound, roles: ["superadmin"] },
-  { group: "Sistem", href: "/admin/aktivitas", label: "Riwayat aktivitas", icon: History, roles: ["superadmin"] },
-  { group: "Sistem", href: "/admin/penyimpanan", label: "Penyimpanan", icon: HardDrive, roles: ["superadmin"] },
+  { group: "Organisasi", href: "/admin/peran", label: "Peran & hak", icon: ShieldCheck, roles: ["superadmin"] },
+  { group: "Sistem", href: "/admin/aktivitas", label: "Riwayat aktivitas", icon: History, perms: ["aktivitas.view"] },
+  { group: "Sistem", href: "/admin/penyimpanan", label: "Penyimpanan", icon: HardDrive, perms: ["penyimpanan.view"] },
 ];
 
 export default function AdminShell({
   email,
   role,
+  permissions = [],
   scope,
   pendingCount,
   submissionCount = 0,
@@ -52,6 +56,7 @@ export default function AdminShell({
 }: {
   email: string;
   role: Role;
+  permissions?: PermissionKey[];
   scope?: string | null;
   pendingCount?: number;
   submissionCount?: number;
@@ -63,7 +68,7 @@ export default function AdminShell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const items = NAV.filter((i) => i.roles.includes(role));
+  const items = NAV.filter((i) => (i.roles?.includes(role) ?? false) || role === "superadmin" && Boolean(i.perms) || (i.perms?.some((p) => permissions.includes(p)) ?? false));
   const groups = Array.from(new Set(items.map((i) => i.group)));
   const current = items.find((i) => (i.exact ? pathname === i.href : pathname.startsWith(i.href)));
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
+import { regionScope, assertRegion, requirePermission, type AdminSession } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { athleteSchema, klubSchema, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -19,7 +19,7 @@ function revalidateKlub(klubId?: string) {
   if (klubId) revalidatePath(`/admin/klub/${klubId}`);
 }
 
-async function assertKlubInScope(session: Awaited<ReturnType<typeof requireRole>>, klubId: string) {
+async function assertKlubInScope(session: AdminSession, klubId: string) {
   if (!regionScope(session)) return;
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("klub").select("region").eq("id", klubId).maybeSingle();
@@ -29,7 +29,7 @@ async function assertKlubInScope(session: Awaited<ReturnType<typeof requireRole>
 // ---------- Klub ----------
 
 export async function createKlub(_prev: KlubFormState, formData: FormData): Promise<KlubFormState> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   const { data, state } = parseForm(klubSchema, formData);
   if (!data) return state;
   const scope = regionScope(session);
@@ -44,7 +44,7 @@ export async function createKlub(_prev: KlubFormState, formData: FormData): Prom
 }
 
 export async function updateKlub(id: string, _prev: KlubFormState, formData: FormData): Promise<KlubFormState> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   await assertKlubInScope(session, id);
   const { data, state } = parseForm(klubSchema, formData);
   if (!data) return state;
@@ -62,7 +62,7 @@ export async function updateKlub(id: string, _prev: KlubFormState, formData: For
 
 /** Menghapus klub ikut menghapus atletnya (ON DELETE CASCADE). */
 export async function deleteKlub(id: string): Promise<{ error?: string }> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   await assertKlubInScope(session, id);
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("klub").delete().eq("id", id).select("id").maybeSingle();
@@ -86,7 +86,7 @@ async function saveAthletePoints(athleteId: string, points: Record<string, numbe
 }
 
 export async function createAthlete(klubId: string, _prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   await assertKlubInScope(session, klubId);
   const { data, state } = parseForm(athleteSchema, formData);
   if (!data) return state;
@@ -106,7 +106,7 @@ export async function createAthlete(klubId: string, _prev: AthleteFormState, for
 }
 
 export async function updateAthlete(klubId: string, athleteId: string, _prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   await assertKlubInScope(session, klubId);
   const { data, state } = parseForm(athleteSchema, formData);
   if (!data) return state;
@@ -128,7 +128,7 @@ export async function updateAthlete(klubId: string, athleteId: string, _prev: At
 }
 
 export async function deleteAthlete(klubId: string, athleteId: string): Promise<{ error?: string }> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   await assertKlubInScope(session, klubId);
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase
@@ -141,7 +141,7 @@ export async function deleteAthlete(klubId: string, athleteId: string): Promise<
 }
 
 export async function loadMoreKlub(filters: import("./data").KlubFilters, page: number) {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   const { fetchKlub, renderKlubRows } = await import("./data");
   const { rows, hasMore } = await fetchKlub(filters, page, regionScope(session));
   return { rows: renderKlubRows(rows, page), hasMore };

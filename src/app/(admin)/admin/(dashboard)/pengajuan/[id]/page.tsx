@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil, Trash2, AlertTriangle } from "lucide-react";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdmin, hasPermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FileLink from "@/components/admin/FileLink";
@@ -30,7 +30,7 @@ export default async function SubmissionDetailPage({
   const s = data as unknown as SubmissionRow;
 
   const isOwner = s.submitted_by === session.userId;
-  const isReviewer = !isOwner && (session.role === "superadmin" || session.role === "admin" || (session.role === "cabang" && s.target_level === "cabang" && s.region === session.region));
+  const isReviewer = !isOwner && hasPermission(session, "pengajuan.review") && (session.role === "superadmin" || session.role === "admin" || (session.role === "cabang" && s.target_level === "cabang" && s.region === session.region));
   const canEdit = isOwner && (s.status === "pending" || s.status === "revision");
   const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const st = SUBMISSION_STATUS[s.status];

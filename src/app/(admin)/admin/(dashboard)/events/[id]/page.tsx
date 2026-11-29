@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import EventForm from "@/components/admin/EventForm";
@@ -11,7 +11,7 @@ import { updateEvent } from "../actions";
 export const metadata: Metadata = { title: "Ubah Event" };
 
 export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("events.manage");
   const { id } = await params;
   const supabase = await createServerSupabase();
   const [{ data }, { data: docs }] = await Promise.all([
