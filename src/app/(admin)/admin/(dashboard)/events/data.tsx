@@ -33,7 +33,7 @@ export async function fetchEvents(filters: EventFilters, page: number) {
   return splitPage((data ?? []) as Row[]);
 }
 
-const TONE: Record<string, "success" | "info" | "neutral"> = { registration_open: "success", upcoming: "info", completed: "neutral" };
+const TONE: Record<string, "success" | "info" | "neutral" | "warning"> = { registration_open: "success", upcoming: "info", ongoing: "warning", completed: "neutral" };
 
 export function renderEventRows(rows: Row[], page: number) {
   const offset = (page - 1) * PAGE_SIZE;

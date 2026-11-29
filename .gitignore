@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# gambar promosi (dibuat scripts/launch-images.mjs, tidak di-commit)
+/assets/launch/

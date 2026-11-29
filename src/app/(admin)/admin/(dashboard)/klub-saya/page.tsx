@@ -4,6 +4,7 @@ import { Plus, Pencil, ExternalLink, Trash2, X, Inbox } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
+import AnnouncementBanner from "@/components/admin/AnnouncementBanner";
 import Avatar from "@/components/Avatar";
 import ActionButton from "@/components/admin/ActionButton";
 import RowLink from "@/components/admin/RowLink";
@@ -56,6 +57,7 @@ export default async function KlubSayaPage({
         }
       />
       {submitted ? <div className="mb-4"><Notice tone="success">Pengajuan terkirim dan menunggu persetujuan pengurus cabang.</Notice></div> : null}
+      <AnnouncementBanner />
 
       <Panel className="mb-6">
         <PanelHeader title={`Atlet (${athletes.length})`} />

@@ -121,6 +121,9 @@ export default async function EventsPage() {
                           Daftar Buka
                         </div>
                       )}
+                      {evt.status === 'ongoing' && (
+                        <span className="inline-flex items-center gap-2 bg-foni-orange/15 px-3 py-1 rounded-full text-[11px] font-bold text-amber-800 uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-foni-orange animate-pulse" />Sedang berlangsung</span>
+                      )}
                       {evt.status === 'upcoming' && (
                         <div className="absolute top-6 left-6 bg-white/95 backdrop-blur-md px-4 py-2 rounded-full text-xs font-bold text-slate-500 shadow-sm flex items-center gap-2 z-10">
                           <span className="w-2 h-2 rounded-full bg-slate-400"></span>

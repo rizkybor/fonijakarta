@@ -25,6 +25,9 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 12 | `20261129001200_submissions_notifications.sql` | Pengajuan umum (`submissions`, `submission_files`), bucket privat `dokumen` 1,5 MB/file, `notifications` + trigger notifikasi, `review_submission()` |
 | 13 | `20261129001300_klub_logo_banner.sql` | Kolom `klub.logo` & `klub.banner`; `review_change_request` menerapkan logo/banner dari pengajuan klub |
 | 14 | `20261129001400_athlete_photo.sql` | Kolom `athletes.photo`; pengajuan atlet membawa foto; avatar default `/image/avatar-default.svg` |
+| 15 | `20261129001500_event_documents_delegations.sql` | `event_documents` (dokumen event, bucket dokumen `events/`), `delegations` + kategori + atlet + hasil, notifikasi ke cabang/klub, akses baca cabang/klub |
+| 16 | `20261129001600_reports_archives.sql` | `reports` berjenjang (klub→cabang→provinsi→pusat) + `report_files`, `review_report()`, notifikasi; `archives` + `archive_files` khusus provinsi; `my_admin_profile` tambah `report_count` |
+| 17 | `20261129001700_activity_announcements_storage.sql` | `activity_log` + trigger audit di semua tabel inti, `log_activity()` (login/logout), `announcements` (banner dashboard per peran/jadwal), `storage_usage()` & `storage_largest()` untuk superadmin |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

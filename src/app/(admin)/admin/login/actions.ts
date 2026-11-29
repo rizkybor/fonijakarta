@@ -58,6 +58,7 @@ export async function signIn(
     return { error: "Email atau kata sandi salah." };
   }
   attempts.delete(key);
+  await supabase.rpc("log_activity", { p_action: "login", p_entity: "auth", p_entity_id: data.user.id, p_summary: `Masuk dari ${ip}` }).then(() => undefined, () => undefined);
 
   const { data: admin } = await supabase
     .from("admin_users")
@@ -78,6 +79,7 @@ export async function signIn(
 
 export async function signOut() {
   const supabase = await createServerSupabase();
+  await supabase.rpc("log_activity", { p_action: "logout", p_entity: "auth", p_summary: "Keluar" }).then(() => undefined, () => undefined);
   await supabase.auth.signOut();
   redirect("/admin/login");
 }
