@@ -102,3 +102,15 @@ body {
   .admin-root button:not(:disabled):active,
   .admin-root a[href]:active { transform: none; }
 }
+
+/* ---------- Admin: karakter FONI ---------- */
+.admin-root .font-display {
+  font-family: var(--font-russo-one), var(--font-sans), sans-serif;
+  letter-spacing: -0.01em;
+}
+/* skeleton bernuansa navy */
+.admin-root .skel { background: color-mix(in srgb, #080859 6%, white); border-radius: 0.375rem; }
+.admin-root .skel-wrap { animation: skel-pulse 1.4s ease-in-out infinite; }
+@keyframes skel-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+/* progress bar navigasi */
+.admin-root .route-progress { position: fixed; top: 0; left: 0; z-index: 60; height: 2px; background: #faae47; box-shadow: 0 0 8px rgba(250, 174, 71, 0.7); transition: width 0.25s ease, opacity 0.3s ease; }

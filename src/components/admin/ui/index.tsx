@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /* ---------- Inputs ---------- */
 export const inputClass =
-  "h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-[13.5px] text-slate-900 placeholder:text-slate-400 outline-none transition-[border-color,box-shadow] hover:border-slate-300 focus:border-foni-navy focus:ring-2 focus:ring-foni-navy/15 disabled:bg-slate-50 disabled:text-slate-500 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-500/15";
+  "h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13.5px] text-slate-900 placeholder:text-slate-400 outline-none transition-[border-color,box-shadow] hover:border-slate-300 focus:border-foni-navy focus:ring-2 focus:ring-foni-navy/15 disabled:bg-slate-50 disabled:text-slate-500 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-500/15";
 export const textareaClass = inputClass.replace("h-9", "min-h-24 py-2");
 export const selectClass = inputClass + " pr-9 appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2364748b%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[length:16px_16px] bg-[right_0.6rem_center] bg-no-repeat";
 export const checkboxClass = "h-4 w-4 rounded border-slate-300 text-foni-navy accent-foni-navy";
@@ -13,14 +13,14 @@ export const checkboxClass = "h-4 w-4 rounded border-slate-300 text-foni-navy ac
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
 
-const base = "inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-[background-color,border-color,color,box-shadow] duration-150 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foni-navy/30";
+const base = "inline-flex cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foni-navy/30";
 const variants: Record<Variant, string> = {
-  primary: "bg-foni-navy text-white shadow-sm hover:bg-foni-stardust active:bg-[#06063f]",
-  secondary: "border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100",
-  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200",
+  primary: "bg-foni-navy text-white shadow-md shadow-foni-navy/20 hover:-translate-y-px hover:bg-foni-stardust active:translate-y-0 active:bg-[#06063f]",
+  secondary: "border border-slate-200 bg-white text-foni-navy hover:border-foni-navy/30 hover:bg-foni-navy/[0.04] active:bg-foni-navy/[0.08]",
+  ghost: "text-slate-600 hover:bg-foni-navy/[0.06] hover:text-foni-navy active:bg-foni-navy/10",
   danger: "text-red-600 hover:bg-red-50 active:bg-red-100",
 };
-const sizes: Record<Size, string> = { sm: "h-7 px-2 text-[12.5px]", md: "h-9 px-3.5 text-[13px]" };
+const sizes: Record<Size, string> = { sm: "h-7 px-2.5 text-[12.5px]", md: "h-9 px-4 text-[13px]" };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(base, variants[variant], sizes[size], className);
@@ -39,7 +39,7 @@ type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 const dots: Record<Tone, string> = {
   neutral: "bg-slate-300",
   success: "bg-emerald-500",
-  warning: "bg-amber-500",
+  warning: "bg-foni-orange",
   danger: "bg-red-500",
   info: "bg-blue-500",
 };
@@ -54,13 +54,13 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
 
 /* ---------- Panel ---------- */
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]", className)}>{children}</section>;
+  return <section className={cn("rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(8,8,89,0.04)]", className)}>{children}</section>;
 }
 export function PanelHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-2.5">
       <div>
-        <h2 className="text-[14px] font-semibold text-slate-900">{title}</h2>
+        <h2 className="text-[13.5px] font-bold text-foni-navy">{title}</h2>
         {description ? <p className="text-[13px] text-slate-500">{description}</p> : null}
       </div>
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
@@ -97,9 +97,9 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
       {icon ? (
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400 [&>svg]:h-5 [&>svg]:w-5">{icon}</div>
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-foni-navy/[0.06] text-foni-navy [&>svg]:h-5 [&>svg]:w-5">{icon}</div>
       ) : null}
-      <p className="text-[14px] font-medium text-slate-900">{title}</p>
+      <p className="text-[14px] font-bold text-foni-navy">{title}</p>
       {description ? <p className="mt-1 max-w-sm text-[13px] text-slate-500">{description}</p> : null}
       {action ? <div className="mt-4 flex items-center gap-2">{action}</div> : null}
     </div>
@@ -115,7 +115,7 @@ export function Table({ children, className }: { children: ReactNode; className?
 }
 export function Th({ children, className, align = "left" }: { children?: ReactNode; className?: string; align?: "left" | "right" | "center" }) {
   return (
-    <th scope="col" className={cn("sticky top-0 z-[1] border-b border-slate-200 bg-slate-50/80 px-3 py-2 text-[11.5px] font-medium text-slate-500 backdrop-blur first:pl-4 last:pr-4", align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left", className)}>
+    <th scope="col" className={cn("sticky top-0 z-[1] border-b border-slate-200 bg-foni-navy/[0.035] px-3 py-2 text-[10.5px] font-bold uppercase tracking-widest text-foni-navy/70 backdrop-blur first:pl-4 last:pr-4", align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left", className)}>
       {children}
     </th>
   );
@@ -126,4 +126,4 @@ export function Td({ children, className, align = "left" }: { children?: ReactNo
 export function IndexTd({ n }: { n: number }) {
   return <Td className="w-12 text-right tabular-nums text-slate-400" align="right">{n}</Td>;
 }
-export const trClass = "border-t border-slate-100 transition-colors hover:bg-slate-50/60";
+export const trClass = "border-t border-slate-100 transition-colors hover:bg-foni-navy/[0.03]";

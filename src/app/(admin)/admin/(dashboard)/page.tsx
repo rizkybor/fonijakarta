@@ -48,13 +48,13 @@ export default async function AdminDashboardPage({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((c, i) => (
-          <Link key={c.href} href={c.href} className="group flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-foni-navy/[0.06] text-foni-navy"><c.icon className="h-5 w-5" /></span>
+          <Link key={c.href} href={c.href} className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-px hover:border-foni-navy/30 hover:shadow-md hover:shadow-foni-navy/5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-foni-navy text-foni-orange"><c.icon className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] text-slate-500">{c.label}</span>
-              <span className="block text-[22px] font-semibold tabular-nums leading-tight text-slate-900">{counts[i]}</span>
+              <span className="font-display block text-[22px] tabular-nums leading-tight text-foni-navy">{counts[i]}</span>
             </span>
-            <ArrowRight className="h-4 w-4 text-slate-300 transition-colors group-hover:text-slate-500" />
+            <ArrowRight className="h-4 w-4 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-foni-orange" />
           </Link>
         ))}
       </div>
