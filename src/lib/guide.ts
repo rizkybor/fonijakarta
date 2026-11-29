@@ -15,10 +15,10 @@ export type GuideSection = {
 };
 
 export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
-  superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun, mengubah struktur pengurus, dan mitra." },
-  admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun, struktur pengurus, dan mitra." },
-  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, SDM tersertifikasi, dan peta di wilayah Anda. Meninjau pengajuan dari akun klub di wilayah Anda, dan mengajukan usulan ke Pengurus Provinsi." },
-  klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan data atlet, serta mengirim pengajuan kegiatan, peta, atau sertifikasi ke Pengurus Cabang. Setiap perubahan berlaku setelah disetujui." },
+  superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun dan mengatur hak setiap peran di menu Peran & hak; bawaan: struktur pengurus dan mitra hanya superadmin." },
+  admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun; hak lain (misalnya pengurus dan mitra) mengikuti pengaturan superadmin di Peran & hak." },
+  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, SDM tersertifikasi, dan peta di wilayah Anda. Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
+  klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan data atlet, mengirim pengajuan dan laporan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui." },
 };
 
 const ALL: Role[] = ["superadmin", "admin", "cabang", "klub"];
@@ -167,9 +167,10 @@ export const GUIDE: GuideSection[] = [
       "Klik Ajukan atlet baru, isi data dan poin, lalu Ajukan.",
       "Untuk mengubah atlet, klik Ajukan ubah pada barisnya. Untuk menghapus, klik Ajukan hapus.",
       "Untuk mengganti nama klub, klik Ubah nama klub dan sertakan alasan.",
-      "Pantau statusnya di Riwayat pengajuan. Pengajuan yang masih menunggu bisa dibatalkan.",
+      "Pantau statusnya di Riwayat pengajuan (buka bagian Pelacakan untuk melihat siapa dan kapan). Pengajuan yang masih menunggu bisa dibatalkan.",
+      "Unduh kartu anggota FIDI: tombol FIDI di baris atlet untuk satu kartu, atau FIDI semua / Cetak 1 PDF di kepala tabel untuk seluruh atlet klub.",
     ],
-    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang."],
+    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang.", "Data diri atlet (tanggal lahir, kontak, alamat, SI card) diajukan lewat form yang sama dan tidak tampil di situs publik."],
   },
   {
     id: "sistem-poin", title: "Sistem poin", roles: PROV, perms: ["sistem_poin.manage"], href: "/admin/sistem-poin",
@@ -225,6 +226,23 @@ export const GUIDE: GuideSection[] = [
     summary: "Pemakaian Storage per akun dan per bucket, plus daftar file terbesar. Batas: gambar 5 MB, dokumen 1,5 MB per file, ditegakkan di bucket dan aplikasi.",
   },
   {
+    id: "fidi", title: "FIDI, kartu anggota", roles: ALL,
+    summary: "FIDI (FONI DKI Identity) adalah kartu anggota resmi untuk atlet dan tenaga ahli tersertifikasi: ukuran kartu nama CR80 (54 × 85,6 mm), dua halaman (depan & belakang), berisi foto, nomor anggota, klub, wilayah, masa berlaku, dan kode QR verifikasi.",
+    steps: [
+      "Satu kartu: buka Detail atlet (menu Rekap atlet) atau halaman Ubah SDM, klik FIDI (PDF). Tombol FIDI juga ada di baris tabel atlet dan SDM.",
+      "Banyak kartu: centang baris di Rekap atlet atau SDM, lalu pilih Unduh ZIP (PDF per orang, tersusun folder Wilayah/Klub dengan nama file \"<nomor> - <nama>.pdf\") atau Cetak 1 PDF (gabungan, dua halaman per orang). Maksimal 200 kartu per unduhan.",
+      "Seluruh atlet satu klub: tombol FIDI semua di halaman klub (Pengurus Cabang/Provinsi) atau di Klub saya (Pengurus Klub). Seluruh SDM satu wilayah: tombol FIDI semua di daftar SDM.",
+      "Cetak pada kertas atau PVC ukuran CR80 dengan skala 100% (tanpa fit to page) agar ukurannya tepat; halaman 1 sisi depan, halaman 2 sisi belakang.",
+      "Verifikasi: pindai QR, atau buka fonijakarta.web.id/verifikasi/<nomor anggota>. Halaman itu publik dan hanya menampilkan nama, jenis, klub, wilayah, dan status.",
+    ],
+    tips: [
+      "Siapa yang boleh mengunduh: Pengurus Klub untuk atletnya, Pengurus Cabang untuk atlet dan SDM wilayahnya, Pengurus Provinsi untuk semua.",
+      "Nomor anggota: FIDI-A-<wilayah>-<urut> untuk atlet dan FIDI-S-<wilayah>-<urut> untuk tenaga ahli; kode wilayah P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu. Diberikan otomatis saat data dibuat dan tidak berubah.",
+      "Lengkapi foto (persegi, wajah jelas) sebelum mencetak; tanpa foto kartu memakai siluet. Nama yang sangat panjang otomatis disingkat nama belakangnya pada sisi depan, sisi belakang tetap nama lengkap.",
+      "Masa berlaku tercetak sampai 31 Desember tahun berikutnya; unduh ulang untuk memperbarui. Atlet berstatus Nonaktif tetap bisa dicetak, tetapi halaman verifikasi menampilkan status nonaktif.",
+    ],
+  },
+  {
     id: "pelacakan", title: "Pelacakan & jejak audit", roles: ALL,
     summary: "Setiap pengajuan (atlet, pengajuan umum, laporan) punya linimasa status: diajukan, ditinjau, disetujui/ditolak, diajukan ulang, lengkap dengan siapa dan kapan (WIB). Setiap data juga mencatat dibuat dan terakhir diubah oleh siapa.",
     tips: ["Seluruh waktu di CMS ditampilkan dalam Waktu Indonesia Barat (WIB).", "Linimasa ada di halaman detail pengajuan/laporan, kartu pengajuan atlet (bagian Pelacakan), dan detail atlet."],
@@ -240,6 +258,10 @@ export const FAQ: { q: string; a: string; roles: Role[] }[] = [
   { q: "Perubahan tidak muncul di situs publik?", a: "Situs diperbarui seketika setelah disimpan. Jika belum, muat ulang halaman tanpa cache (Ctrl+Shift+R atau Cmd+Shift+R).", roles: ALL },
   { q: "Lupa kata sandi?", a: "Hubungi superadmin untuk mereset sandi dari menu Akun. Belum ada reset mandiri lewat email.", roles: ALL },
   { q: "Unggahan gambar gagal?", a: "Pastikan format JPG, PNG, WebP, atau GIF dan ukuran di bawah 5 MB. Lampiran pengajuan dibatasi 1,5 MB per file.", roles: ALL },
-  { q: "Kenapa saya tidak bisa membuka menu tertentu?", a: "Menu mengikuti peran akun. Halaman di luar peran Anda akan mengarahkan kembali ke dashboard.", roles: ALL },
+  { q: "Kenapa saya tidak bisa membuka menu tertentu?", a: "Menu mengikuti hak peran akun yang diatur superadmin di Peran & hak. Halaman di luar hak Anda akan mengarahkan kembali ke dashboard; minta superadmin bila Anda memerlukan hak tambahan.", roles: ALL },
+  { q: "QR pada kartu FIDI menampilkan 'nomor tidak ditemukan'?", a: "Kartu dicetak dengan nomor lama (format FDKI) sebelum penomoran FIDI per wilayah berlaku, atau datanya sudah dihapus. Unduh ulang kartunya; nomor anggota yang berlaku tampil di detail atlet atau halaman ubah SDM.", roles: ALL },
+  { q: "Ukuran cetak kartu FIDI?", a: "CR80 (54 × 85,6 mm), sama dengan kartu ATM. Cetak skala 100%; halaman 1 depan, halaman 2 belakang. Untuk cetak massal pakai Cetak 1 PDF agar urutannya tetap depan-belakang per orang.", roles: ALL },
+  { q: "Foto di kartu FIDI terpotong atau kosong?", a: "Unggah foto persegi dengan wajah di tengah di form atlet atau SDM; kartu otomatis memotong bulat. Tanpa foto, kartu memakai siluet.", roles: ALL },
+  { q: "Jam di CMS berbeda dengan jam komputer saya?", a: "Semua waktu ditampilkan dalam WIB (Asia/Jakarta) agar seragam untuk seluruh pengurus, apa pun zona waktu perangkat.", roles: ALL },
   { q: "Bagaimana memberi akses ke klub baru?", a: "Pastikan klubnya sudah ada di menu Klub, lalu buat akun berperan Pengurus Klub dan pilih klub tersebut.", roles: ["superadmin"] },
 ];
