@@ -21,7 +21,7 @@ export default function PartnerForm({
 
   return (
     <form action={formAction} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 rounded-lg border border-slate-200 bg-white p-5 space-y-5">
+      <div className="lg:col-span-2 rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-5">
         <FormField label="Jenis" htmlFor="kind" error={fe.kind}>
           <select id="kind" name="kind" className={selectClass} value={kind} onChange={(e) => setKind(e.target.value)}>
             {PARTNER_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
@@ -52,7 +52,7 @@ export default function PartnerForm({
       </div>
 
       <div className="space-y-6">
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <FormField label="Logo" error={fe.logo} hint={kind === "partner" ? "Wajib. Disarankan SVG/PNG transparan." : "Opsional untuk sponsor."}>
             <ImageUpload name="logo" folder="logos" defaultValue={initial?.logo ?? ""} />
           </FormField>

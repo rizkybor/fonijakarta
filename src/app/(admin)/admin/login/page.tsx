@@ -17,7 +17,7 @@ export default async function LoginPage({
   const { next, error } = await searchParams;
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-12">
+    <div className="flex flex-1 items-center justify-center bg-slate-50/60 px-4 py-12">
       <div className="w-full max-w-[380px]">
         <div className="mb-6 flex items-center gap-3">
           <Image src="/logo/logofonidki.png" alt="FONI DKI Jakarta" width={40} height={40} />
@@ -26,7 +26,7 @@ export default async function LoginPage({
             <div className="text-[12.5px] text-slate-500">Panel admin</div>
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="rounded-lg border border-slate-200 bg-white p-7 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <h1 className="mb-4 text-[16px] font-semibold text-slate-900">Masuk</h1>
           <LoginForm next={next} initialError={error ? ERROR_MESSAGES[error] : undefined} />
         </div>

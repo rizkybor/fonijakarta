@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Pencil, Trash2, UserMinus } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ActionButton from "@/components/admin/ActionButton";
 import AkunForm from "@/components/admin/AkunForm";
-import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
+import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import ResetPasswordButton from "@/components/admin/ResetPasswordButton";
-import { createAccount, removeRole, resetPassword } from "./actions";
+import { createAccount, deleteAccount, removeRole, resetPassword } from "./actions";
 
 export const metadata: Metadata = { title: "Akun" };
 
@@ -56,9 +57,15 @@ export default async function AkunPage() {
                       <div className="flex items-start justify-end gap-0.5">
                         <ResetPasswordButton email={a.email} action={resetPassword.bind(null, a.user_id)} />
                         {a.user_id !== session.userId && a.role !== "superadmin" ? (
-                          <ActionButton action={removeRole.bind(null, a.user_id)} confirm={`Cabut akses ${a.email}?\nUser tetap ada di Auth tapi tidak bisa masuk admin.`} variant="danger">
-                            <Trash2 className="h-3.5 w-3.5" /> Cabut
-                          </ActionButton>
+                          <>
+                            <Link href={`/admin/akun/${a.user_id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah peran</Link>
+                            <ActionButton action={removeRole.bind(null, a.user_id)} confirm={`Cabut akses ${a.email}?\nUser tetap ada di Auth tapi tidak bisa masuk admin.`}>
+                              <UserMinus className="h-3.5 w-3.5" /> Cabut
+                            </ActionButton>
+                            <ActionButton action={deleteAccount.bind(null, a.user_id)} confirm={`Hapus akun ${a.email} sepenuhnya dari Supabase Auth?\nTidak bisa dibatalkan.`} variant="danger">
+                              <Trash2 className="h-3.5 w-3.5" /> Hapus
+                            </ActionButton>
+                          </>
                         ) : null}
                       </div>
                     </Td>

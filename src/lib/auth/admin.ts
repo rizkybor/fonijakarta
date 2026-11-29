@@ -13,32 +13,43 @@ export type AdminSession = {
   region: string | null;
   /** Hanya untuk role klub. */
   klubId: string | null;
+  /** Nama klub untuk role klub. */
+  klubName: string | null;
+  /** Pengajuan menunggu sesuai cakupan (0 untuk role klub). */
+  pendingCount: number;
 };
+
+type Profile = { role: Role; region: string | null; klub_id: string | null; klub_name: string | null; pending_count: number };
 
 /**
  * Data Access Layer: sesi akun admin (semua level), atau null bila
  * belum login / tidak terdaftar di admin_users. Di-cache per request.
+ * Verifikasi user (Auth) dan profil peran (RPC) berjalan paralel: 1 round trip, bukan 3-4.
  */
 export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
   const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [{ data: { user } }, rpc] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("my_admin_profile"),
+  ]);
   if (!user) return null;
 
-  const { data: admin } = await supabase
-    .from("admin_users")
-    .select("role, region, klub_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (!admin) return null;
+  let profile = (rpc.data ?? null) as Profile | null;
+  if (rpc.error) {
+    // Fallback bila migrasi 0900 belum dijalankan.
+    const { data } = await supabase.from("admin_users").select("role, region, klub_id").eq("user_id", user.id).maybeSingle();
+    profile = data ? { ...(data as Omit<Profile, "klub_name" | "pending_count">), klub_name: null, pending_count: 0 } : null;
+  }
+  if (!profile) return null;
 
   return {
     userId: user.id,
     email: user.email ?? "",
-    role: admin.role as Role,
-    region: admin.region ?? null,
-    klubId: admin.klub_id ?? null,
+    role: profile.role,
+    region: profile.region ?? null,
+    klubId: profile.klub_id ?? null,
+    klubName: profile.klub_name ?? null,
+    pendingCount: Number(profile.pending_count ?? 0),
   };
 });
 
@@ -61,7 +72,7 @@ export const isProv = (s: AdminSession) => s.role === "superadmin" || s.role ===
 /** Wilayah yang boleh dikelola; null = semua wilayah. */
 export const regionScope = (s: AdminSession): string | null => (s.role === "cabang" ? s.region : null);
 
-/** Lempar ke 404 bila cabang mencoba mengakses data wilayah lain. */
+/** Lempar ke dashboard bila cabang mencoba mengakses data wilayah lain. */
 export function assertRegion(s: AdminSession, region: string | null | undefined) {
   const scope = regionScope(s);
   if (scope && region !== scope) redirect("/admin?forbidden=1");
