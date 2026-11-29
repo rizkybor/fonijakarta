@@ -15,7 +15,7 @@ Catatan: perintah `pnpm` lewat corepack bisa gagal di Node 25; gunakan `npx -y p
 ## CMS admin
 
 - URL: `/admin` (login di `/admin/login`). Area ini `noindex`.
-- Modul: Berita, Events, Galeri Peta, Klub & Atlet (poin per sistem yang dapat dikonfigurasi), SDM Tersertifikasi, Persetujuan, Pengurus, Mitra & Sponsor, Sistem Poin, Akun.
+- Modul: Berita, Events, Galeri Peta, Klub & Atlet (poin per sistem yang dapat dikonfigurasi), SDM Tersertifikasi, Persetujuan atlet, Pengajuan berjenjang (klub → cabang → provinsi) dengan lampiran & notifikasi, Pengurus, Mitra & Sponsor, Sistem Poin, Akun.
 - Akses: hanya user yang ada di tabel `admin_users`, dengan empat level: superadmin, admin (provinsi), cabang (per wilayah), klub (satu akun per klub, perubahan lewat persetujuan). Rincian di `supabase/README.md`. Keamanan ditegakkan oleh RLS di database, bukan hanya UI.
 - Membuat admin pertama: lihat `supabase/README.md` (Dashboard) atau jalankan
   `node --env-file=.env.local supabase/scripts/create-admin.mjs` setelah mengisi
@@ -86,6 +86,12 @@ BASE_URL=http://localhost:3005 node --env-file=.env.local supabase/scripts/test-
 
 Catatan: halaman yang ditolak dikirim sebagai 200 + redirect ter-stream (karena `loading.tsx`), bukan 307;
 skrip mendeteksi tag `__next-page-redirect`. Konten halaman tidak pernah dirender untuk peran yang ditolak.
+
+## Uji alur Pengajuan & notifikasi
+
+```bash
+BASE_URL=http://localhost:3005 node --env-file=.env.local supabase/scripts/test-pengajuan.mjs
+```
 
 ## Perintah
 
