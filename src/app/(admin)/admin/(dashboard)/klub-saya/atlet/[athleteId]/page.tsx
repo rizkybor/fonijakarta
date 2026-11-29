@@ -4,8 +4,8 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AthleteForm from "@/components/admin/AthleteForm";
-import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
-import type { AthleteRow } from "@/lib/validations/klub";
+import { fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
+import { ATHLETE_FULL, type AthleteRow } from "@/lib/validations/klub";
 import { submitAthleteUpdate } from "../../actions";
 
 export const metadata: Metadata = { title: "Ajukan Ubah Atlet" };
@@ -16,7 +16,7 @@ export default async function AjukanUbahAtletPage({ params }: { params: Promise<
   const supabase = await createServerSupabase();
   const [data, systems] = await Promise.all([
     withPointsFallback(
-      () => supabase.from("athletes").select(ATHLETE_WITH_POINTS).eq("id", athleteId).eq("klub_id", session.klubId!).maybeSingle(),
+      () => supabase.from("athletes").select(ATHLETE_FULL).eq("id", athleteId).eq("klub_id", session.klubId!).maybeSingle(),
       () => supabase.from("athletes").select("*").eq("id", athleteId).eq("klub_id", session.klubId!).maybeSingle(),
     ),
     fetchActivePointSystems(supabase),

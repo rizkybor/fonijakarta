@@ -8,6 +8,7 @@ import RowLink from "@/components/admin/RowLink";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { REPORT_STATUS, REPORT_TYPES, TARGET_LABEL, type ReportRow } from "@/lib/validations/laporan";
 import { likePattern } from "@/lib/paging";
+import { fmtDate } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Laporan" };
 
@@ -24,7 +25,7 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
   if (view === "review") query = query.neq("submitted_by", session.userId);
   const { data, error } = await query;
   const rows = (data ?? []) as unknown as ReportRow[];
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  const fmt = (iso: string) => fmtDate(iso);
   const desc = session.role === "klub" ? "Laporan klub Anda ke Pengurus Cabang wilayah." : session.role === "cabang" ? `Laporan dari klub di ${session.region} untuk ditinjau, dan laporan Anda ke Pengurus Provinsi.` : "Laporan dari cabang untuk ditinjau, dan laporan Pengurus Provinsi ke Pengurus Pusat.";
 
   const fields: FilterField[] = [

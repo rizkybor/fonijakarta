@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { History } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
 import { Badge, EmptyState, IndexTd, Notice, Panel, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { likePattern } from "@/lib/paging";
+import { fmtDateTime } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Riwayat Aktivitas" };
 
@@ -25,7 +26,7 @@ const ACTION_LABEL: Record<string, { label: string; tone: "info" | "success" | "
 };
 
 export default async function AktivitasPage({ searchParams }: { searchParams: Promise<{ q?: string; action?: string; entity?: string; day?: string; page?: string }> }) {
-  await requireRole("superadmin");
+  await requirePermission("aktivitas.view");
   const { q, action, entity, day, page } = await searchParams;
   const p = Math.max(1, Number(page) || 1), size = 60;
   const supabase = await createServerSupabase();
@@ -39,7 +40,7 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
   const { data, error, count } = await query;
   const rows = (data ?? []) as Row[];
   const total = count ?? 0, pages = Math.max(1, Math.ceil(total / size));
-  const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const fmt = (iso: string) => fmtDateTime(iso, { seconds: true });
   const fields: FilterField[] = [
     { name: "q", label: "Cari email atau ringkasan", type: "search", placeholder: "Cari email atau ringkasan…" },
     { name: "action", label: "Aksi", type: "select", options: Object.entries(ACTION_LABEL).map(([v, a]) => ({ value: v, label: a.label })) },

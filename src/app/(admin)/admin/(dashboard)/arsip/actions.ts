@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { archiveSchema, type ArchiveInput } from "@/lib/validations/arsip";
@@ -14,7 +14,7 @@ const MAX_FILES = 20;
 function revalidate(id?: string) { revalidatePath("/admin/arsip"); if (id) revalidatePath(`/admin/arsip/${id}`); }
 
 export async function createArchive(_prev: ArchiveFormState, formData: FormData): Promise<ArchiveFormState> {
-  const session = await requireRole("superadmin", "admin");
+  const session = await requirePermission("arsip.manage");
   const { data, state } = parseForm(archiveSchema, formData);
   if (!data) return state;
   const { files, error: ferr } = await verifyFolderFiles("arsip", data.folder, data.files, MAX_FILES);
@@ -30,7 +30,7 @@ export async function createArchive(_prev: ArchiveFormState, formData: FormData)
 }
 
 export async function updateArchive(id: string, _prev: ArchiveFormState, formData: FormData): Promise<ArchiveFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("arsip.manage");
   const { data, state } = parseForm(archiveSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -49,7 +49,7 @@ export async function updateArchive(id: string, _prev: ArchiveFormState, formDat
 }
 
 export async function deleteArchive(id: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("arsip.manage");
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("archives").delete().eq("id", id).select("folder").maybeSingle();
   if (error) return { error: error.message };

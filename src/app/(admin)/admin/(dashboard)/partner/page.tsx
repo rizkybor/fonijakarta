@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { Plus, Pencil, Inbox } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -19,7 +19,7 @@ export default async function AdminPartnerPage({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
-  await requireRole("superadmin");
+  await requirePermission("partner.manage");
   const { saved } = await searchParams;
 
   const supabase = await createServerSupabase();

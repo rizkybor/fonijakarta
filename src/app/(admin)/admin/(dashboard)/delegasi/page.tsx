@@ -1,28 +1,29 @@
 import type { Metadata } from "next";
 import { Plus, Inbox, Users } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission, hasPermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import RowLink from "@/components/admin/RowLink";
 import { Badge, ButtonLink, EmptyState, IndexTd, Panel, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { DELEGATION_STATUS, type DelegationRow } from "@/lib/validations/delegasi";
+import { fmtDate } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Delegasi" };
 
 type Row = DelegationRow & { delegation_athletes: { count: number }[]; delegation_categories: { count: number }[] };
 
 export default async function DelegasiPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  const session = await requireRole("superadmin", "admin", "cabang", "klub");
+  const session = await requirePermission("delegasi.view");
   const { saved } = await searchParams;
-  const canEdit = session.role === "superadmin" || session.role === "admin";
+  const canEdit = hasPermission(session, "delegasi.manage");
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("delegations")
     .select("id, event_id, name, organizer, location, starts_at, ends_at, status, delegation_athletes(count), delegation_categories(count)")
     .order("starts_at", { ascending: false, nullsFirst: false }).limit(100);
   const rows = (data ?? []) as unknown as Row[];
-  const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "–");
+  const fmt = (d: string | null) => fmtDate(d);
 
   return (
     <>

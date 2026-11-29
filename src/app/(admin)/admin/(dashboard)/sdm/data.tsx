@@ -1,7 +1,7 @@
 import "server-only";
 
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { Pencil, IdCard } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/paging";
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
@@ -45,6 +45,7 @@ export function renderSdmRows(rows: Row[], page: number) {
       <Td className="hidden lg:table-cell tabular-nums">{row.phone}</Td>
       <Td align="right">
         <div className="flex items-center justify-end gap-0.5">
+          <a href={`/admin/sdm/${row.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
           <Link href={`/admin/sdm/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
           <DeleteButton label={row.name} action={deleteSdm.bind(null, row.id)} />
         </div>

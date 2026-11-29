@@ -18,6 +18,7 @@ export default function ImageUpload({
   defaultValue,
   error,
   aspect = "video",
+  onChange,
 }: {
   name: string;
   folder: "berita" | "events" | "maps" | "logos" | "klub";
@@ -25,8 +26,11 @@ export default function ImageUpload({
   error?: string;
   /** Rasio pratinjau: "video" (default) atau "square". */
   aspect?: "video" | "square";
+  /** Dipanggil saat URL berubah (unggah selesai / dihapus). */
+  onChange?: (url: string) => void;
 }) {
-  const [url, setUrl] = useState(defaultValue ?? "");
+  const [url, setUrlState] = useState(defaultValue ?? "");
+  const setUrl = (u: string) => { setUrlState(u); onChange?.(u); };
   const [uploading, setUploading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);

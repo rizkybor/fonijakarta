@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Plus, Pencil, ExternalLink, Trash2, X, Inbox } from "lucide-react";
+import { Plus, Pencil, ExternalLink, Trash2, X, Inbox, ArrowUpRight, IdCard } from "lucide-react";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -9,6 +9,7 @@ import Avatar from "@/components/Avatar";
 import ActionButton from "@/components/admin/ActionButton";
 import RowLink from "@/components/admin/RowLink";
 import RequestCard from "@/components/admin/RequestCard";
+import { fetchStatusHistory } from "@/lib/audit";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
 import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
@@ -39,6 +40,7 @@ export default async function KlubSayaPage({
   const klub = klubData as KlubRow | null;
   const athletes = (athletesData ?? []) as AthleteRow[];
   const requests = (requestsData ?? []) as ChangeRequestRow[];
+  const events = await fetchStatusHistory("change_requests", requests.map((c) => c.id));
   const pendingTargets = new Set(requests.filter((r) => r.status === "pending").map((r) => r.target_id).filter(Boolean));
 
   if (!klub) return <PageHeader title="Klub saya" description="Akun ini belum terhubung ke klub. Hubungi pengurus cabang." />;
@@ -89,6 +91,8 @@ export default async function KlubSayaPage({
                   {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
+                      <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
+                      <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
                       <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ajukan ubah</Link>
                       <ActionButton action={submitAthleteDelete.bind(null, a.id)} title="Ajukan penghapusan?" confirm={`Atlet ${a.name} dihapus setelah disetujui pengurus cabang.`} confirmLabel="Ajukan" variant="danger">
                         <Trash2 className="h-3.5 w-3.5" /> Ajukan hapus
@@ -112,6 +116,7 @@ export default async function KlubSayaPage({
               key={cr.id}
               cr={cr}
               index={i + 1}
+              history={events.filter((e) => e.entity_id === cr.id)}
               actions={cr.status === "pending" ? (
                 <ActionButton action={cancelRequest.bind(null, cr.id)} title="Batalkan pengajuan?" confirm="Pengajuan dihapus dan tidak akan ditinjau." confirmLabel="Ya, batalkan"><X className="h-3.5 w-3.5" /> Batalkan</ActionButton>
               ) : null}

@@ -9,6 +9,7 @@ import RowLink from "@/components/admin/RowLink";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { SUBMISSION_STATUS, SUBMISSION_TYPES, type SubmissionRow } from "@/lib/validations/submission";
 import { likePattern } from "@/lib/paging";
+import { fmtDate } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Pengajuan" };
 
@@ -32,7 +33,7 @@ export default async function PengajuanPage({
   if (view === "review") query = query.neq("submitted_by", session.userId);
   const { data, error } = await query;
   const rows = (data ?? []) as unknown as SubmissionRow[];
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  const fmt = (iso: string) => fmtDate(iso);
 
   const fields: FilterField[] = [
     { name: "q", label: "Cari judul", type: "search", placeholder: "Cari judul…" },

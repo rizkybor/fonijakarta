@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil, Trash2, AlertTriangle } from "lucide-react";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdmin, hasPermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FileLink from "@/components/admin/FileLink";
@@ -11,6 +11,10 @@ import ActionButton from "@/components/admin/ActionButton";
 import { Badge, ButtonLink, Notice, Panel, PanelBody, PanelHeader } from "@/components/admin/ui";
 import { EXTRA_FIELDS, PRIORITIES, SUBMISSION_STATUS, SUBMISSION_TYPES, type SubmissionRow } from "@/lib/validations/submission";
 import { deleteSubmission } from "../actions";
+import { fmtDate, fmtDateTime } from "@/lib/datetime";
+import AuditTrail from "@/components/admin/AuditTrail";
+import StatusTimeline from "@/components/admin/StatusTimeline";
+import { fetchStatusHistory } from "@/lib/audit";
 
 export const metadata: Metadata = { title: "Detail Pengajuan" };
 
@@ -25,14 +29,17 @@ export default async function SubmissionDetailPage({
   const { id } = await params;
   const { sent } = await searchParams;
   const supabase = await createServerSupabase();
-  const { data } = await supabase.from("submissions").select("*, klub(name), submission_files(id, path, name, size, mime)").eq("id", id).maybeSingle();
+  const [{ data }, history] = await Promise.all([
+    supabase.from("submissions").select("*, klub(name), submission_files(id, path, name, size, mime)").eq("id", id).maybeSingle(),
+    fetchStatusHistory("submissions", [id]),
+  ]);
   if (!data) notFound();
   const s = data as unknown as SubmissionRow;
 
   const isOwner = s.submitted_by === session.userId;
-  const isReviewer = !isOwner && (session.role === "superadmin" || session.role === "admin" || (session.role === "cabang" && s.target_level === "cabang" && s.region === session.region));
+  const isReviewer = !isOwner && hasPermission(session, "pengajuan.review") && (session.role === "superadmin" || session.role === "admin" || (session.role === "cabang" && s.target_level === "cabang" && s.region === session.region));
   const canEdit = isOwner && (s.status === "pending" || s.status === "revision");
-  const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const fmt = (iso: string) => fmtDateTime(iso);
   const st = SUBMISSION_STATUS[s.status];
   const fields = EXTRA_FIELDS[s.type].filter((f) => s.data?.[f.name] !== undefined && s.data?.[f.name] !== "");
 
@@ -83,12 +90,17 @@ export default async function SubmissionDetailPage({
             <PanelBody className="space-y-3 text-[13px]">
               <div className="flex items-center justify-between"><span className="text-slate-500">Status</span><Badge tone={st.tone}>{st.label}</Badge></div>
               <div className="flex items-center justify-between"><span className="text-slate-500">Prioritas</span><span className="inline-flex items-center gap-1 font-medium text-slate-800">{s.priority === "urgent" ? <AlertTriangle className="h-3.5 w-3.5 text-foni-orange" /> : null}{PRIORITIES[s.priority]}</span></div>
-              {s.due_date ? <div className="flex items-center justify-between"><span className="text-slate-500">Dibutuhkan sebelum</span><span className="font-medium text-slate-800">{new Date(s.due_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</span></div> : null}
+              {s.due_date ? <div className="flex items-center justify-between"><span className="text-slate-500">Dibutuhkan sebelum</span><span className="font-medium text-slate-800">{fmtDate(s.due_date)}</span></div> : null}
               <div className="flex items-center justify-between"><span className="text-slate-500">Diajukan</span><span className="font-medium text-slate-800">{fmt(s.submitted_at)}</span></div>
               {s.reviewed_at ? <div className="flex items-center justify-between"><span className="text-slate-500">Ditinjau</span><span className="font-medium text-slate-800">{fmt(s.reviewed_at)}</span></div> : null}
               {s.review_note && s.status !== "pending" ? <div className="rounded-md bg-slate-50 px-3 py-2 text-slate-700"><span className="block text-[11.5px] text-slate-400">Catatan peninjau</span>{s.review_note}</div> : null}
             </PanelBody>
           </Panel>
+          <Panel>
+            <PanelHeader title="Pelacakan" description="Riwayat status pengajuan ini." />
+            <PanelBody><StatusTimeline events={history} labels={SUBMISSION_STATUS} current={s.status} /></PanelBody>
+          </Panel>
+          <AuditTrail row={s} extra={[{ label: "Diajukan", at: s.submitted_at, by: s.submitted_by }, ...(s.reviewed_at ? [{ label: s.status === "approved" ? "Disetujui" : s.status === "rejected" ? "Ditolak" : "Ditinjau", at: s.reviewed_at, by: s.reviewed_by }] : [])]} />
           {isReviewer && s.status === "pending" ? <ReviewBox id={s.id} /> : null}
           {isReviewer && s.status !== "pending" ? <Notice tone="neutral">Pengajuan ini sudah diputus.</Notice> : null}
         </div>

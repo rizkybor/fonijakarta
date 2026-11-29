@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
+import { regionScope, assertRegion, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import PetaForm from "@/components/admin/PetaForm";
 import type { PetaRow } from "@/lib/validations/peta";
 import { updatePeta } from "../actions";
+import AuditTrail from "@/components/admin/AuditTrail";
 
 export const metadata: Metadata = { title: "Ubah Peta" };
 
 export default async function EditPetaPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("peta.manage");
   const scope = regionScope(session);
   const { id } = await params;
   const supabase = await createServerSupabase();
@@ -23,6 +24,7 @@ export default async function EditPetaPage({ params }: { params: Promise<{ id: s
     <>
       <PageHeader title="Ubah peta" description={peta.name} />
       <PetaForm action={updatePeta.bind(null, peta.id)} lockedRegion={scope} initial={peta} />
+      <AuditTrail row={peta} className="mt-5 max-w-2xl" />
     </>
   );
 }

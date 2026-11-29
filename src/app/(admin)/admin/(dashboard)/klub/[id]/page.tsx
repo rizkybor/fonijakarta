@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Plus, Pencil, Inbox } from "lucide-react";
-import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
+import { Plus, Pencil, Inbox, ArrowUpRight, IdCard } from "lucide-react";
+import { regionScope, assertRegion, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import Avatar from "@/components/Avatar";
@@ -14,6 +14,7 @@ import { ButtonLink, EmptyState, IndexTd, Panel, PanelHeader, Table, TableWrap, 
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
 import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
 import { deleteAthlete, updateKlub } from "../actions";
+import AuditTrail from "@/components/admin/AuditTrail";
 
 export const metadata: Metadata = { title: "Ubah Klub" };
 
@@ -24,7 +25,7 @@ export default async function EditKlubPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ saved?: string }>;
 }) {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("klub.manage");
   const scope = regionScope(session);
   const { id } = await params;
   const { saved } = await searchParams;
@@ -82,6 +83,8 @@ export default async function EditKlubPage({
                     {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                     <Td align="right">
                       <div className="flex items-center justify-end gap-0.5">
+                        <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
+                        <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
                         <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
                         <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} />
                       </div>
@@ -93,6 +96,7 @@ export default async function EditKlubPage({
           </TableWrap>
         </Panel>
       </div>
+      <AuditTrail row={klub} className="mt-5 max-w-2xl" />
     </>
   );
 }

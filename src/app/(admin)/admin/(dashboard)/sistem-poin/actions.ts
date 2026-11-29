@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { pointSystemSchema, type PointSystemInput } from "@/lib/validations/pointSystem";
 import { parseForm, isUniqueViolation, type FormState } from "@/lib/validations/parse";
@@ -18,7 +18,7 @@ function revalidate() {
 }
 
 export async function createPointSystem(_prev: PointSystemFormState, formData: FormData): Promise<PointSystemFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("sistem_poin.manage");
   const { data, state } = parseForm(pointSystemSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -29,7 +29,7 @@ export async function createPointSystem(_prev: PointSystemFormState, formData: F
 }
 
 export async function updatePointSystem(id: string, _prev: PointSystemFormState, formData: FormData): Promise<PointSystemFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("sistem_poin.manage");
   const { data, state } = parseForm(pointSystemSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -42,7 +42,7 @@ export async function updatePointSystem(id: string, _prev: PointSystemFormState,
 
 /** Aktif/nonaktif tanpa menghapus data poin. */
 export async function togglePointSystem(id: string, active: boolean): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("sistem_poin.manage");
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("point_systems").update({ is_active: active }).eq("id", id);
   if (error) return { error: error.message };
@@ -52,7 +52,7 @@ export async function togglePointSystem(id: string, active: boolean): Promise<{ 
 
 /** Hapus sistem beserta seluruh nilai poinnya (cascade). */
 export async function deletePointSystem(id: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("sistem_poin.manage");
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("point_systems").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Plus, Pencil, Power, Inbox } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -21,7 +21,7 @@ export default async function SistemPoinPage({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("sistem_poin.manage");
   const { saved } = await searchParams;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase

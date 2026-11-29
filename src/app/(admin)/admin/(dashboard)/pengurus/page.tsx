@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Plus, Pencil, ExternalLink, Inbox } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -18,7 +18,7 @@ export default async function AdminPengurusPage({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
-  await requireRole("superadmin");
+  await requirePermission("pengurus.manage");
   const { saved } = await searchParams;
 
   const supabase = await createServerSupabase();

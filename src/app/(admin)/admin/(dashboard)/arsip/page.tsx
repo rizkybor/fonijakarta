@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Plus, Archive, Lock } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
@@ -8,11 +8,12 @@ import RowLink from "@/components/admin/RowLink";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { ARCHIVE_CATEGORIES, type ArchiveRow } from "@/lib/validations/arsip";
 import { likePattern } from "@/lib/paging";
+import { fmtDate } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Arsip" };
 
 export default async function ArsipPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; year?: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("arsip.manage");
   const { q, category, year } = await searchParams;
   const supabase = await createServerSupabase();
   let query = supabase.from("archives").select("id, title, category, doc_number, doc_date, issuer, recipient, tags, confidentiality, created_at, archive_files(count)").order("doc_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(200);
@@ -27,7 +28,7 @@ export default async function ArsipPage({ searchParams }: { searchParams: Promis
     { name: "category", label: "Kategori", type: "select", options: Object.entries(ARCHIVE_CATEGORIES).map(([v, l]) => ({ value: v, label: l })) },
     { name: "year", label: "Tahun", type: "select", options: Array.from({ length: 8 }, (_, i) => String(thisYear + 1 - i)).map((y) => ({ value: y, label: y })) },
   ];
-  const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "–");
+  const fmt = (d: string | null) => fmtDate(d);
 
   return (
     <>

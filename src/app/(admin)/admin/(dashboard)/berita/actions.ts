@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { beritaSchema, type BeritaInput } from "@/lib/validations/berita";
 import { parseForm, isUniqueViolation, type FormState } from "@/lib/validations/parse";
@@ -26,7 +26,7 @@ export async function createBerita(
   _prev: BeritaFormState,
   formData: FormData,
 ): Promise<BeritaFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("berita.manage");
   const { data, state } = parseForm(beritaSchema, formData);
   if (!data) return state;
 
@@ -48,7 +48,7 @@ export async function updateBerita(
   _prev: BeritaFormState,
   formData: FormData,
 ): Promise<BeritaFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("berita.manage");
   const { data, state } = parseForm(beritaSchema, formData);
   if (!data) return state;
 
@@ -69,7 +69,7 @@ export async function updateBerita(
 }
 
 export async function deleteBerita(id: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("berita.manage");
   const supabase = await createServerSupabase();
 
   const { data: row, error } = await supabase
@@ -86,7 +86,7 @@ export async function deleteBerita(id: string): Promise<{ error?: string }> {
 }
 
 export async function loadMoreBerita(filters: import("./data").BeritaFilters, page: number) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("berita.manage");
   const { fetchBerita, renderBeritaRows } = await import("./data");
   const { rows, hasMore } = await fetchBerita(filters, page);
   return { rows: renderBeritaRows(rows, page), hasMore };

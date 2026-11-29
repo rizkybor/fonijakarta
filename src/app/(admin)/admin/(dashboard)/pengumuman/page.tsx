@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Plus, Pencil, Power, Megaphone } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -12,20 +12,21 @@ import { Badge, ButtonLink, EmptyState, IndexTd, Panel, Table, TableWrap, Td, Th
 import { ROLE_LABELS } from "@/lib/auth/roles";
 import { ANNOUNCEMENT_KINDS, type AnnouncementRow } from "@/lib/validations/pengumuman";
 import { deleteAnnouncement, toggleAnnouncement } from "./actions";
+import { fmtDateTime } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "Pengumuman" };
 
 function nowMs() { return new Date().getTime(); }
 
 export default async function PengumumanPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("pengumuman.manage");
   const { saved } = await searchParams;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("announcements").select("*").order("is_active", { ascending: false }).order("sort_order").order("created_at", { ascending: false });
   const rows = (data ?? []) as AnnouncementRow[];
   const now = nowMs();
   const live = (a: AnnouncementRow) => a.is_active && (!a.starts_at || new Date(a.starts_at).getTime() <= now) && (!a.ends_at || new Date(a.ends_at).getTime() >= now);
-  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : null);
+  const fmt = (iso: string | null) => (iso ? fmtDateTime(iso, { year: false }) : null);
 
   return (
     <>

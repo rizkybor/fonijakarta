@@ -75,7 +75,9 @@ try {
     const cookie = chunks.length === 1 ? `sb-${ref}-auth-token=${raw}` : chunks.map((c, i) => `sb-${ref}-auth-token.${i}=${c}`).join("; ");
     const html = await (await fetch(`${process.env.BASE_URL}/admin/akun`, { headers: { cookie } })).text();
     ok("GET /admin/akun", html.includes("Buat akun") && html.includes(process.env.ADMIN_EMAIL) && html.includes("Reset sandi"));
-    ok("form tidak menawarkan Superadmin", !/<option value="superadmin"/.test(html));
+    // Hanya select form buat akun (id="role"); filter tabel boleh menampilkan Superadmin sebagai saringan.
+    const formSelect = html.match(/<select id="role"[\s\S]*?<\/select>/)?.[0] ?? "";
+    ok("form tidak menawarkan Superadmin", formSelect.length > 0 && !/value="superadmin"/.test(formSelect));
   }
 } finally {
   for (const id of Object.values(created)) await admin.auth.admin.deleteUser(id).catch(() => {});

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil, Trash2, X, Users, CalendarDays, MapPin, Building2 } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission, hasPermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -14,12 +14,14 @@ import Avatar from "@/components/Avatar";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, PanelBody, PanelHeader, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { DELEGATION_STATUS, type CategoryRow, type DelegationAthleteRow, type DelegationRow } from "@/lib/validations/delegasi";
 import { deleteCategory, deleteDelegation, removeAthlete } from "../actions";
+import { fmtDate } from "@/lib/datetime";
+import AuditTrail from "@/components/admin/AuditTrail";
 
 export const metadata: Metadata = { title: "Detail Delegasi" };
 
 export default async function DelegasiDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
-  const session = await requireRole("superadmin", "admin", "cabang", "klub");
-  const canEdit = session.role === "superadmin" || session.role === "admin";
+  const session = await requirePermission("delegasi.view");
+  const canEdit = hasPermission(session, "delegasi.manage");
   const { id } = await params;
   const { saved } = await searchParams;
   const supabase = await createServerSupabase();
@@ -33,7 +35,7 @@ export default async function DelegasiDetailPage({ params, searchParams }: { par
   const categories = (cData ?? []) as CategoryRow[];
   const athletes = (aData ?? []) as unknown as DelegationAthleteRow[];
   const taken = new Set(athletes.map((a) => `${a.category_id}:${a.athlete_id}`));
-  const fmt = (x: string | null) => (x ? new Date(x).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" }) : null);
+  const fmt = (x: string | null) => (x ? fmtDate(x, "long") : null);
   const st = DELEGATION_STATUS[d.status];
   const byRegion = athletes.reduce<Record<string, number>>((acc, a) => { const r = a.athletes?.klub?.region ?? "–"; acc[r] = (acc[r] ?? 0) + 1; return acc; }, {});
 
@@ -106,6 +108,7 @@ export default async function DelegasiDetailPage({ params, searchParams }: { par
           })}
         </div>
       )}
+      <AuditTrail row={d} className="mt-5 max-w-2xl" />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Role } from "./roles";
+import { DEFAULT_PERMISSIONS, PERMISSION_KEYS, type ConfigurableRole, type PermissionKey } from "./permissions";
 
 export type AdminSession = {
   userId: string;
@@ -23,9 +24,11 @@ export type AdminSession = {
   unreadCount: number;
   /** Laporan terkirim yang menunggu tinjauan saya. */
   reportCount: number;
+  /** Hak akses modul (superadmin: semua). Sumber: role_permissions. */
+  permissions: PermissionKey[];
 };
 
-type Profile = { role: Role; region: string | null; klub_id: string | null; klub_name: string | null; pending_count: number; submission_count?: number; unread_count?: number; report_count?: number };
+type Profile = { role: Role; region: string | null; klub_id: string | null; klub_name: string | null; pending_count: number; submission_count?: number; unread_count?: number; report_count?: number; permissions?: string[] };
 
 /**
  * Data Access Layer: sesi akun admin (semua level), atau null bila
@@ -59,6 +62,10 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null | "no
     submissionCount: Number(profile.submission_count ?? 0),
     unreadCount: Number(profile.unread_count ?? 0),
     reportCount: Number(profile.report_count ?? 0),
+    permissions: profile.role === "superadmin"
+      ? [...PERMISSION_KEYS]
+      // Bila migrasi 1800 belum dijalankan (tidak ada field permissions), pakai bawaan sistem.
+      : profile.permissions ? profile.permissions.filter((k): k is PermissionKey => (PERMISSION_KEYS as string[]).includes(k)) : [...DEFAULT_PERMISSIONS[profile.role as ConfigurableRole]],
   };
 });
 
@@ -76,6 +83,15 @@ export async function requireAdmin(): Promise<AdminSession> {
 export async function requireRole(...roles: Role[]): Promise<AdminSession> {
   const session = await requireAdmin();
   if (!roles.includes(session.role)) redirect("/admin?forbidden=1");
+  return session;
+}
+
+export const hasPermission = (s: AdminSession, key: PermissionKey) => s.role === "superadmin" || s.permissions.includes(key);
+
+/** Wajib memiliki hak akses tertentu (diatur superadmin di menu Peran & hak). */
+export async function requirePermission(...keys: PermissionKey[]): Promise<AdminSession> {
+  const session = await requireAdmin();
+  if (!keys.some((k) => hasPermission(session, k))) redirect("/admin?forbidden=1");
   return session;
 }
 

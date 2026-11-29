@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { likePattern } from "@/lib/paging";
@@ -17,7 +17,7 @@ function revalidate(id?: string) {
 }
 
 export async function createDelegation(_prev: DelegationFormState, formData: FormData): Promise<DelegationFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const { data, state } = parseForm(delegationSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -28,7 +28,7 @@ export async function createDelegation(_prev: DelegationFormState, formData: For
 }
 
 export async function updateDelegation(id: string, _prev: DelegationFormState, formData: FormData): Promise<DelegationFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const { data, state } = parseForm(delegationSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
@@ -40,7 +40,7 @@ export async function updateDelegation(id: string, _prev: DelegationFormState, f
 }
 
 export async function deleteDelegation(id: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("delegations").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: error.message };
@@ -51,7 +51,7 @@ export async function deleteDelegation(id: string): Promise<{ error?: string }> 
 
 // ---------- kategori ----------
 export async function addCategory(delegationId: string, formData: FormData): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const { data, state } = parseForm(categorySchema, formData);
   if (!data) return { error: state?.fieldErrors ? Object.values(state.fieldErrors)[0] : state?.error };
   const supabase = await createServerSupabase();
@@ -63,7 +63,7 @@ export async function addCategory(delegationId: string, formData: FormData): Pro
 }
 
 export async function deleteCategory(delegationId: string, categoryId: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("delegation_categories").delete().eq("id", categoryId).eq("delegation_id", delegationId);
   if (error) return { error: error.message };
@@ -75,7 +75,7 @@ export async function deleteCategory(delegationId: string, categoryId: string): 
 export type AthleteHit = { id: string; name: string; gender: string; class: string; photo: string | null; klub: { name: string; region: string } | null };
 
 export async function searchAthletes(q: string): Promise<AthleteHit[]> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const supabase = await createServerSupabase();
   let query = supabase.from("athletes").select("id, name, gender, class, photo, klub!inner(name, region)").order("name").limit(20);
   if (q.trim()) query = query.ilike("name", likePattern(q));
@@ -84,7 +84,7 @@ export async function searchAthletes(q: string): Promise<AthleteHit[]> {
 }
 
 export async function addAthlete(delegationId: string, categoryId: string, athleteId: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   if (!/^[0-9a-f-]{36}$/i.test(categoryId)) return { error: "Pilih kategori lomba dulu." };
   if (!/^[0-9a-f-]{36}$/i.test(athleteId)) return { error: "Atlet tidak valid." };
   const supabase = await createServerSupabase();
@@ -95,7 +95,7 @@ export async function addAthlete(delegationId: string, categoryId: string, athle
 }
 
 export async function removeAthlete(delegationId: string, rowId: string): Promise<{ error?: string }> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("delegation_athletes").delete().eq("id", rowId).eq("delegation_id", delegationId);
   if (error) return { error: error.message };
@@ -104,7 +104,7 @@ export async function removeAthlete(delegationId: string, rowId: string): Promis
 }
 
 export async function saveResult(delegationId: string, rowId: string, _prev: ResultFormState, formData: FormData): Promise<ResultFormState> {
-  await requireRole("superadmin", "admin");
+  await requirePermission("delegasi.manage");
   const { data, state } = parseForm(resultSchema, formData);
   if (!data) return state;
   if (data.result_status === "finish" && !data.result_time && !data.result_rank) return { error: "Isi waktu atau peringkat untuk status Finish." };

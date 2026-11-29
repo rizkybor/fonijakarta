@@ -10,6 +10,7 @@ import DeleteButton from "@/components/admin/DeleteButton";
 import RowLink from "@/components/admin/RowLink";
 import type { Berita } from "@/lib/validations/berita";
 import { deleteBerita } from "./actions";
+import { fmtDate } from "@/lib/datetime";
 
 export type BeritaFilters = { q?: string; category?: string; status?: string; featured?: string };
 type Row = Pick<Berita, "id" | "slug" | "title" | "category" | "image" | "featured" | "is_published" | "published_at">;
@@ -32,7 +33,7 @@ export async function fetchBerita(filters: BeritaFilters, page: number) {
   return splitPage((data ?? []) as Row[]);
 }
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+const fmt = (iso: string) => fmtDate(iso);
 
 export function renderBeritaRows(rows: Row[], page: number) {
   const offset = (page - 1) * PAGE_SIZE;

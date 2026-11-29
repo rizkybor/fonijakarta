@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
+import { regionScope, assertRegion, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { petaSchema, type PetaInput } from "@/lib/validations/peta";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -16,7 +16,7 @@ function revalidatePeta() {
 }
 
 export async function createPeta(_prev: PetaFormState, formData: FormData): Promise<PetaFormState> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("peta.manage");
   const { data, state } = parseForm(petaSchema, formData);
   if (!data) return state;
   const scope = regionScope(session);
@@ -31,7 +31,7 @@ export async function createPeta(_prev: PetaFormState, formData: FormData): Prom
 }
 
 export async function updatePeta(id: string, _prev: PetaFormState, formData: FormData): Promise<PetaFormState> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("peta.manage");
   const { data, state } = parseForm(petaSchema, formData);
   if (!data) return state;
   const scope = regionScope(session);
@@ -49,7 +49,7 @@ export async function updatePeta(id: string, _prev: PetaFormState, formData: For
 }
 
 export async function deletePeta(id: string): Promise<{ error?: string }> {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("peta.manage");
   const supabase = await createServerSupabase();
   const { data: existing } = await supabase.from("galeripeta").select("region").eq("id", id).maybeSingle();
   if (existing) assertRegion(session, existing.region);
@@ -62,7 +62,7 @@ export async function deletePeta(id: string): Promise<{ error?: string }> {
 }
 
 export async function loadMorePeta(filters: import("./data").PetaFilters, page: number) {
-  const session = await requireRole("superadmin", "admin", "cabang");
+  const session = await requirePermission("peta.manage");
   const { fetchPeta, renderPetaRows } = await import("./data");
   const { rows, hasMore } = await fetchPeta(filters, page, regionScope(session));
   return { rows: renderPetaRows(rows, page), hasMore };

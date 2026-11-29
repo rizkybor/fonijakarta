@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import FilterBar from "@/components/admin/FilterBar";
@@ -18,7 +18,7 @@ export default async function AdminEventsPage({
 }: {
   searchParams: Promise<EventFilters & { saved?: string }>;
 }) {
-  await requireRole("superadmin", "admin");
+  await requirePermission("events.manage");
   const { saved, ...filters } = await searchParams;
   const first = await fetchEvents(filters, 1);
 

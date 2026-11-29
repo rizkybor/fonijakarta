@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { Bell, CheckCircle2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { markRead } from "@/app/(admin)/admin/(dashboard)/notifikasi/actions";
+import { fmtDateTime } from "@/lib/datetime";
 
 export type NotificationRow = { id: string; title: string; body: string | null; href: string | null; kind: string; read_at: string | null; created_at: string };
 
@@ -13,7 +14,7 @@ export default function NotificationItem({ n }: { n: NotificationRow }) {
   const [pending, start] = useTransition();
   const unread = !n.read_at;
   const Icon = n.kind === "success" ? CheckCircle2 : n.kind === "warning" ? AlertTriangle : Bell;
-  const when = new Date(n.created_at).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const when = fmtDateTime(n.created_at, { year: false });
 
   const open = () => start(async () => {
     if (unread) await markRead(n.id);

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Panduan" };
 export default async function PanduanPage() {
   const session = await requireAdmin();
   const intro = ROLE_INTRO[session.role];
-  const sections = GUIDE.filter((s) => s.roles.includes(session.role));
+  const sections = GUIDE.filter((s) => (s.perms ? s.perms.some((p) => session.permissions.includes(p)) : s.roles.includes(session.role)));
   const faqs = FAQ.filter((f) => f.roles.includes(session.role));
 
   return (

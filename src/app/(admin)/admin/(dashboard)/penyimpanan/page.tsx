@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HardDrive } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import { Badge, EmptyState, IndexTd, Notice, Panel, PanelBody, PanelHeader, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
@@ -14,7 +14,7 @@ const fmtB = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} GB`
 const LIMITS = { media: { label: "media (gambar publik)", perFile: "5 MB" }, dokumen: { label: "dokumen (lampiran privat)", perFile: "1,5 MB" } } as Record<string, { label: string; perFile: string }>;
 
 export default async function PenyimpananPage() {
-  await requireRole("superadmin");
+  await requirePermission("penyimpanan.view");
   const supabase = await createServerSupabase();
   const [{ data: usageData, error }, { data: largestData }] = await Promise.all([supabase.rpc("storage_usage"), supabase.rpc("storage_largest", { p_limit: 25 })]);
   const usage = (usageData ?? []) as Usage[];
