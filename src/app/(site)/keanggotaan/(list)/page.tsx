@@ -1,0 +1,84 @@
+import { Metadata } from "next";
+import { Users, Building2, ShieldCheck, MapPinned, Map, Navigation, CheckCircle2 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { REGIONS } from "@/lib/regions";
+import Directory, { type ClubItem, type SdmItem } from "@/components/keanggotaan/Directory";
+
+export const metadata: Metadata = {
+  title: "Keanggotaan & Klub",
+  description: "Direktori klub orienteering terdaftar dan tenaga ahli tersertifikasi (mapper, course planner, event adviser) di enam wilayah DKI Jakarta.",
+};
+
+export const revalidate = 60;
+
+type KlubRow = { id: string; name: string; region: string; registered: boolean; athletes: { id: string }[] };
+type SdmRow = { id: string; region: string; role: "mapper" | "planner" | "adviser"; name: string; phone: string; club: string };
+
+export default async function KeanggotaanPage() {
+  const [{ data: clubsData }, { data: sdmData }] = await Promise.all([
+    supabase.from("klub").select("id, name, region, registered, athletes(id)").order("name"),
+    supabase.from("sdm_tersertifikasi").select("id, region, role, name, phone, club").order("name"),
+  ]);
+  const clubs: ClubItem[] = ((clubsData || []) as KlubRow[]).map((k) => ({ id: k.id, name: k.name, region: k.region, registered: k.registered, athletes: k.athletes?.length ?? 0 }));
+  const sdm: SdmItem[] = (sdmData || []) as SdmRow[];
+  const totals = {
+    clubs: clubs.length,
+    registered: clubs.filter((c) => c.registered).length,
+    athletes: clubs.reduce((a, c) => a + c.athletes, 0),
+    sdm: sdm.length,
+    regions: new Set(clubs.map((c) => c.region)).size,
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-32">
+      {/* Hero ringkas + angka */}
+      <section className="border-b border-slate-100 bg-white pt-32 pb-12">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="mb-4 inline-flex items-center gap-3">
+            <span className="h-0.5 w-8 bg-foni-orange" />
+            <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Direktori keanggotaan</span>
+          </div>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-5 lg:items-end">
+            <div className="lg:col-span-3">
+              <h1 className="text-4xl font-black leading-[1.05] tracking-tighter text-slate-900 md:text-6xl">
+                Klub & Tenaga Ahli <span className="text-foni-navy">FONI DKI Jakarta</span>
+              </h1>
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-500 md:text-lg">
+                Semua klub orienteering yang bernaung di bawah FONI Pengprov DKI Jakarta beserta tenaga ahli bersertifikat di tiap wilayah. Buka klub untuk melihat daftar atlet dan poin peringkatnya.
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 lg:col-span-2">
+              {[
+                { icon: Building2, label: "Klub", value: totals.clubs, sub: `${totals.registered} terdaftar resmi` },
+                { icon: Users, label: "Atlet", value: totals.athletes, sub: "dari seluruh klub" },
+                { icon: ShieldCheck, label: "Tenaga ahli", value: totals.sdm, sub: "bersertifikat" },
+                { icon: MapPinned, label: "Wilayah", value: totals.regions, sub: `dari ${REGIONS.length} wilayah` },
+              ].map((s) => (
+                <div key={s.label} className="rounded-3xl border border-slate-200 bg-slate-50 p-4">
+                  <s.icon className="mb-2 h-4 w-4 text-foni-orange" />
+                  <dd className="text-3xl font-black leading-none tracking-tight text-slate-900">{s.value}</dd>
+                  <dt className="mt-1 text-xs font-bold uppercase tracking-widest text-slate-500">{s.label}</dt>
+                  <p className="mt-0.5 text-[11px] text-slate-400">{s.sub}</p>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* Legenda istilah */}
+      <section className="mx-auto max-w-7xl px-6 pt-8">
+        <div className="grid grid-cols-1 gap-3 rounded-3xl border border-foni-navy/10 bg-foni-navy/[0.03] p-4 text-sm md:grid-cols-4 md:p-5">
+          <div className="flex gap-3"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><p><span className="font-bold text-slate-900">Klub terdaftar</span><span className="block text-xs text-slate-500">Sudah tercatat resmi di FONI DKI dan berhak mengikuti kejuaraan resmi.</span></p></div>
+          <div className="flex gap-3"><Map className="mt-0.5 h-4 w-4 shrink-0 text-foni-navy" /><p><span className="font-bold text-slate-900">Mapper</span><span className="block text-xs text-slate-500">Pembuat dan pemutakhir peta orienteering berstandar IOF.</span></p></div>
+          <div className="flex gap-3"><Navigation className="mt-0.5 h-4 w-4 shrink-0 text-foni-navy" /><p><span className="font-bold text-slate-900">Course Planner</span><span className="block text-xs text-slate-500">Perancang lintasan dan penempatan titik kontrol lomba.</span></p></div>
+          <div className="flex gap-3"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foni-navy" /><p><span className="font-bold text-slate-900">Event Adviser</span><span className="block text-xs text-slate-500">Pengawas mutu teknis dan keadilan penyelenggaraan event.</span></p></div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 pt-8">
+        <Directory regions={[...REGIONS]} clubs={clubs} sdm={sdm} />
+      </section>
+    </div>
+  );
+}
