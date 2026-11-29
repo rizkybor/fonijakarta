@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ReportForm from "@/components/admin/ReportForm";
@@ -11,7 +11,7 @@ import { updateReport } from "../../actions";
 export const metadata: Metadata = { title: "Ubah Laporan" };
 
 export default async function EditLaporanPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const { id } = await params;
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("reports").select("*, report_files(id, path, name, size, mime)").eq("id", id).eq("submitted_by", session.userId).maybeSingle();

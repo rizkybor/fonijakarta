@@ -22,7 +22,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Keanggotaan", key: "persetujuan.review", label: "Persetujuan atlet", href: "/admin/persetujuan", description: "Menyetujui atau menolak pengajuan data atlet dari akun klub." },
   { group: "Keanggotaan", key: "pengajuan.review", label: "Tinjau pengajuan", href: "/admin/pengajuan", description: "Meninjau pengajuan umum (kegiatan, peta, sertifikasi) sesuai cakupan." },
   { group: "Keanggotaan", key: "akun_klub.review", label: "Setujui akun klub", href: "/admin/pengajuan", description: "Menyetujui permohonan akun Pengurus Klub dari cabang; saat disetujui, akunnya langsung dibuat." },
-  { group: "Keanggotaan", key: "laporan.review", label: "Tinjau laporan", href: "/admin/laporan", description: "Menerima atau meminta revisi laporan berjenjang dari tingkat di bawahnya." },
+  { group: "Keanggotaan", key: "laporan.review", label: "Tinjau laporan", href: "/admin/laporan", description: "Menerima atau meminta revisi laporan Pengurus Cabang (provinsi). Laporan tingkat klub menjadi tanggung jawab cabang." },
   { group: "Keanggotaan", key: "delegasi.view", label: "Lihat delegasi", href: "/admin/delegasi", description: "Melihat kontingen dan hasil delegasi FONI DKI Jakarta." },
   { group: "Keanggotaan", key: "delegasi.manage", label: "Kelola delegasi", href: "/admin/delegasi", description: "Membuat delegasi, menyusun kategori, memilih atlet, dan mencatat hasil." },
   { group: "Keanggotaan", key: "sistem_poin.manage", label: "Sistem poin", href: "/admin/sistem-poin", description: "Mengaktifkan, menonaktifkan, dan menambah sistem poin atlet." },
@@ -55,5 +55,5 @@ export const FIXED_RIGHTS: Record<Role, string[]> = {
   superadmin: ["Semua hak di bawah ini", "Kelola akun & peran (Akun, Peran & hak)"],
   admin: ["Dashboard provinsi", "Mengirim laporan ke Pusat"],
   cabang: ["Dashboard wilayah", "Mengajukan pengajuan & laporan ke Provinsi", "Semua hak kelola dibatasi ke wilayahnya"],
-  klub: ["Klub saya (data klub & atlet sendiri)", "Mengajukan perubahan atlet, pengajuan, dan laporan ke Cabang"],
+  klub: ["Klub saya (data klub & atlet sendiri)", "Mengajukan perubahan atlet dan pengajuan ke Cabang"],
 };

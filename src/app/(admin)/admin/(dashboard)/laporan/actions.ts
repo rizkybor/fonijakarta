@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin, requirePermission } from "@/lib/auth/admin";
+import { requireAdmin, requirePermission, requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { parseMetrics, parseSections, reportSchema, type ReportInput } from "@/lib/validations/laporan";
@@ -13,13 +13,7 @@ export type ReportFormState = (FormState<ReportInput> & { fieldErrors?: Record<s
 function revalidate(id?: string) { revalidatePath("/admin/laporan"); if (id) revalidatePath(`/admin/laporan/${id}`); revalidatePath("/admin"); }
 
 async function ctx() {
-  const session = await requireAdmin();
-  const supabase = await createServerSupabase();
-  if (session.role === "klub") {
-    const { data: klub } = await supabase.from("klub").select("id, region").eq("id", session.klubId!).maybeSingle();
-    if (!klub) return { session, error: "Akun belum terhubung ke klub." } as const;
-    return { session, submitter_role: "klub" as const, klub_id: klub.id, region: klub.region, target_level: "cabang" as const };
-  }
+  const session = await requireRole("superadmin", "admin", "cabang");
   if (session.role === "cabang") return { session, submitter_role: "cabang" as const, klub_id: null, region: session.region, target_level: "provinsi" as const };
   return { session, submitter_role: "provinsi" as const, klub_id: null, region: null, target_level: "pusat" as const };
 }
@@ -35,7 +29,6 @@ function parseAll(formData: FormData) {
 
 export async function createReport(_prev: ReportFormState, formData: FormData): Promise<ReportFormState> {
   const c = await ctx();
-  if ("error" in c) return { error: c.error };
   const p = parseAll(formData);
   if (!p.data) return p.state;
   const { files, error: ferr } = await verifyFolderFiles("laporan", p.data.folder, p.data.files);
@@ -55,7 +48,6 @@ export async function createReport(_prev: ReportFormState, formData: FormData): 
 
 export async function updateReport(id: string, _prev: ReportFormState, formData: FormData): Promise<ReportFormState> {
   const c = await ctx();
-  if ("error" in c) return { error: c.error };
   const p = parseAll(formData);
   if (!p.data) return p.state;
   const supabase = await createServerSupabase();

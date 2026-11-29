@@ -34,7 +34,7 @@ const NAV: Item[] = [
   { group: "Keanggotaan", href: "/admin/sdm", label: "SDM tersertifikasi", icon: BadgeCheck, perms: ["sdm.manage"] },
   { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan atlet", icon: ClipboardCheck, perms: ["persetujuan.review"] },
   { group: "Keanggotaan", href: "/admin/pengajuan", label: "Pengajuan", icon: FileText, roles: ["superadmin", "admin", "cabang", "klub"] },
-  { group: "Keanggotaan", href: "/admin/laporan", label: "Laporan", icon: FileBarChart2, roles: ["superadmin", "admin", "cabang", "klub"] },
+  { group: "Keanggotaan", href: "/admin/laporan", label: "Laporan", icon: FileBarChart2, roles: ["superadmin", "admin", "cabang"] },
   { group: "Keanggotaan", href: "/admin/delegasi", label: "Delegasi", icon: Flag, perms: ["delegasi.view", "delegasi.manage"] },
   { group: "Keanggotaan", href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy, perms: ["sistem_poin.manage"] },
   { group: "Organisasi", href: "/admin/arsip", label: "Arsip", icon: Archive, perms: ["arsip.manage"] },
@@ -222,6 +222,7 @@ export default function AdminShell({
                     <div className="truncate text-[11.5px] text-slate-500">{ROLE_LABELS[role]}{scope ? ` · ${scope}` : ""}</div>
                   </div>
                   <ul className="p-1.5 text-[13px] text-slate-700">
+                    <li><Link href="/admin/sandi" className="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-foni-navy/[0.05]"><KeyRound className="h-4 w-4 text-slate-400" /> Ubah kata sandi</Link></li>
                     <li><Link href="/admin/panduan" className="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-foni-navy/[0.05]"><BookOpen className="h-4 w-4 text-slate-400" /> Panduan</Link></li>
                     <li><Link href="/" target="_blank" className="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-foni-navy/[0.05]"><ExternalLink className="h-4 w-4 text-slate-400" /> Lihat situs</Link></li>
                     <li><form action={signOutAction}><button type="submit" className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> Keluar</button></form></li>
