@@ -6,6 +6,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/paging";
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
 import DeleteButton from "@/components/admin/DeleteButton";
+import RowLink from "@/components/admin/RowLink";
 import { deleteKlub } from "./actions";
 
 export type KlubFilters = { q?: string; region?: string; registered?: string };
@@ -32,7 +33,7 @@ export async function fetchKlub(filters: KlubFilters, page: number, scope: strin
 export function renderKlubRows(rows: Row[], page: number) {
   const offset = (page - 1) * PAGE_SIZE;
   return rows.map((row, i) => (
-    <tr key={row.id} className={trClass}>
+    <RowLink key={row.id} href={`/admin/klub/${row.id}`} className={trClass}>
       <IndexTd n={offset + i + 1} />
       <Td className="font-medium text-slate-900">{row.name}</Td>
       <Td className="hidden md:table-cell">{row.region}</Td>
@@ -45,6 +46,6 @@ export function renderKlubRows(rows: Row[], page: number) {
           <DeleteButton label={`${row.name} beserta semua atletnya`} action={deleteKlub.bind(null, row.id)} />
         </div>
       </Td>
-    </tr>
+    </RowLink>
   ));
 }

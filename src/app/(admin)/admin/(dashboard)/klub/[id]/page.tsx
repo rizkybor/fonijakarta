@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
 import DeleteButton from "@/components/admin/DeleteButton";
+import RowLink from "@/components/admin/RowLink";
 import KlubForm from "@/components/admin/KlubForm";
 import { ButtonLink, EmptyState, IndexTd, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
@@ -68,7 +69,7 @@ export default async function EditKlubPage({
                 {athletes.length === 0 ? (
                   <tr><td colSpan={7}><EmptyState title="Belum ada atlet" description="Tambahkan atlet pertama klub ini." /></td></tr>
                 ) : athletes.map((a, i) => (
-                  <tr key={a.id} className={trClass}>
+                  <RowLink key={a.id} href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={trClass}>
                     <IndexTd n={i + 1} />
                     <Td className="font-medium text-slate-900">{a.name}</Td>
                     <Td>{a.gender}</Td>
@@ -81,7 +82,7 @@ export default async function EditKlubPage({
                         <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} />
                       </div>
                     </Td>
-                  </tr>
+                  </RowLink>
                 ))}
               </tbody>
             </Table>

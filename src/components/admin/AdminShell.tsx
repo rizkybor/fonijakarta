@@ -51,7 +51,7 @@ export default function AdminShell({
 
   const sidebar = (
     <div className="flex h-full flex-col bg-white">
-      <div className="flex h-16 items-center gap-3 px-5">
+      <div className="flex h-14 items-center gap-2.5 px-4">
         <Image src="/logo/logofonidki.png" alt="" width={30} height={30} />
         <div className="leading-tight">
           <div className="text-[14px] font-semibold text-slate-900">FONI DKI Jakarta</div>
@@ -62,10 +62,10 @@ export default function AdminShell({
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
+      <nav className="flex-1 overflow-y-auto px-2.5 pb-3 pt-1">
         {groups.map((g) => (
-          <div key={g} className="mb-5">
-            <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-400">{g}</div>
+          <div key={g} className="mb-2.5">
+            <div className="px-2.5 pb-1 pt-1 text-[11px] font-medium text-slate-400">{g}</div>
             <ul className="space-y-px">
               {items.filter((i) => i.group === g).map(({ href, label, icon: Icon, exact }) => {
                 const active = exact ? pathname === href : pathname.startsWith(href);
@@ -77,8 +77,8 @@ export default function AdminShell({
                       aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
                       className={cn(
-                        "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors",
-                        active ? "bg-foni-navy/[0.06] font-medium text-foni-navy" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                        "relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors",
+                        active ? "bg-foni-navy/[0.06] font-medium text-foni-navy" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100",
                       )}
                     >
                       <Icon className={cn("h-4 w-4 shrink-0", active ? "text-foni-navy" : "text-slate-400")} />
@@ -93,7 +93,7 @@ export default function AdminShell({
         ))}
       </nav>
 
-      <div className="border-t border-slate-100 p-3">
+      <div className="border-t border-slate-100 p-2.5">
         <div className="px-2.5 pb-2">
           <div className="truncate text-[13px] font-medium text-slate-800" title={email}>{email}</div>
           <div className="truncate text-[11.5px] text-slate-400">{ROLE_LABELS[role]}{scope ? ` · ${scope}` : ""}</div>
@@ -124,7 +124,7 @@ export default function AdminShell({
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-5 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
           <button type="button" onClick={() => setOpen(true)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Buka menu">
             <Menu className="h-5 w-5" />
           </button>
@@ -139,12 +139,12 @@ export default function AdminShell({
           ) : null}
         </header>
 
-        <main className="flex-1 px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
 
-        <footer className="px-5 py-5 text-[12px] text-slate-400 sm:px-8 lg:px-10">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-5">
+        <footer className="px-4 py-4 text-[12px] text-slate-400 sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
             <span>© {new Date().getFullYear()} FONI Pengprov DKI Jakarta</span>
             <span>
               Dikembangkan oleh{" "}

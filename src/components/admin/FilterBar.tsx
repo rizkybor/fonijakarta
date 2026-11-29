@@ -38,7 +38,7 @@ export default function FilterBar({ fields }: { fields: FilterField[] }) {
   const active = useMemo(() => fields.some((f) => params.get(f.name)), [fields, params]);
 
   return (
-    <div className="flex flex-wrap items-end gap-2 border-b border-slate-100 px-5 py-3.5">
+    <div className="flex flex-wrap items-end gap-2 border-b border-slate-100 px-3 py-2.5">
       {fields.map((f) =>
         f.type === "search" ? (
           <label key={f.name} className="relative min-w-0 flex-1 basis-56">
@@ -57,7 +57,7 @@ export default function FilterBar({ fields }: { fields: FilterField[] }) {
         ),
       )}
       {active ? (
-        <button type="button" onClick={() => { setQ(""); router.replace(pathname, { scroll: false }); }} className="inline-flex h-10 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+        <button type="button" onClick={() => { setQ(""); router.replace(pathname, { scroll: false }); }} className="inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-500 hover:bg-slate-100 hover:text-slate-900">
           <X className="h-3.5 w-3.5" /> Reset
         </button>
       ) : null}

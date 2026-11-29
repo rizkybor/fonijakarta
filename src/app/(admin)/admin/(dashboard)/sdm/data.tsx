@@ -6,6 +6,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/paging";
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
 import DeleteButton from "@/components/admin/DeleteButton";
+import RowLink from "@/components/admin/RowLink";
 import { SDM_ROLES, type SdmRow } from "@/lib/validations/sdm";
 import { deleteSdm } from "./actions";
 
@@ -35,7 +36,7 @@ export function renderSdmRows(rows: Row[], page: number) {
   const offset = (page - 1) * PAGE_SIZE;
   const label = (v: string) => SDM_ROLES.find((r) => r.value === v)?.label ?? v;
   return rows.map((row, i) => (
-    <tr key={row.id} className={trClass}>
+    <RowLink key={row.id} href={`/admin/sdm/${row.id}`} className={trClass}>
       <IndexTd n={offset + i + 1} />
       <Td className="font-medium text-slate-900">{row.name}</Td>
       <Td><Badge tone={TONE[row.role] ?? "neutral"}>{label(row.role)}</Badge></Td>
@@ -48,6 +49,6 @@ export function renderSdmRows(rows: Row[], page: number) {
           <DeleteButton label={row.name} action={deleteSdm.bind(null, row.id)} />
         </div>
       </Td>
-    </tr>
+    </RowLink>
   ));
 }

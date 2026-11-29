@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import DeleteButton from "@/components/admin/DeleteButton";
+import RowLink from "@/components/admin/RowLink";
 import SavedNotice from "@/components/admin/SavedNotice";
 import { Badge, ButtonLink, EmptyState, IndexTd, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import { PARTNER_KINDS, type PartnerRow } from "@/lib/validations/partner";
@@ -59,7 +60,7 @@ export default async function AdminPartnerPage({
                     {items.length === 0 ? (
                       <tr><td colSpan={5}><EmptyState title="Belum ada" /></td></tr>
                     ) : items.map((r, i) => (
-                      <tr key={r.id} className={trClass}>
+                      <RowLink key={r.id} href={`/admin/partner/${r.id}`} className={trClass}>
                         <IndexTd n={i + 1} />
                         <Td>
                           <div className="relative h-9 w-16 overflow-hidden rounded bg-slate-100">
@@ -77,7 +78,7 @@ export default async function AdminPartnerPage({
                             <DeleteButton label={r.name} action={deletePartner.bind(null, r.id)} />
                           </div>
                         </Td>
-                      </tr>
+                      </RowLink>
                     ))}
                   </tbody>
                 </Table>
