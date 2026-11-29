@@ -56,7 +56,7 @@ export default async function DelegasiDetailPage({ params, searchParams }: { par
         {d.events?.title ? <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5 text-slate-400" /> Event: <Link href={`/admin/events/${d.event_id}`} className="font-medium text-foni-navy hover:underline">{d.events.title}</Link></span> : null}
         {d.organizer ? <span className="inline-flex items-center gap-1"><Building2 className="h-3.5 w-3.5 text-slate-400" /> {d.organizer}</span> : null}
         {d.location ? <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-slate-400" /> {d.location}</span> : null}
-        <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5 text-slate-400" /> {athletes.length} atlet{Object.keys(byRegion).length ? ` · ${Object.entries(byRegion).map(([r, n]) => `${r} ${n}`).join(", ")}` : ""}</span>
+        <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5 text-slate-400" /> {athletes.length} atlet{Object.keys(byRegion).length ? ` · dari Pengcab: ${Object.entries(byRegion).map(([r, n]) => `${r} (${n})`).join(", ")}` : ""}</span>
       </div>
       {d.notes ? <div className="mb-5"><Notice tone="neutral"><span className="whitespace-pre-wrap">{d.notes}</span></Notice></div> : null}
       {!canEdit ? <div className="mb-5"><Notice tone="info">Anda melihat {session.role === "cabang" ? `atlet dari wilayah ${session.region}` : "atlet klub Anda"} saja. Pendaftaran dan hasil diisi Pengurus Provinsi.</Notice></div> : null}
@@ -84,7 +84,7 @@ export default async function DelegasiDetailPage({ params, searchParams }: { par
                 />
                 <TableWrap>
                   <Table className="min-w-[720px]">
-                    <thead><tr><Th align="right">No</Th><Th>Atlet</Th><Th className="hidden md:table-cell">Klub · Wilayah</Th><Th>BIB</Th><Th align="right">Hasil (urutan · waktu)</Th>{canEdit ? <Th /> : null}</tr></thead>
+                    <thead><tr><Th align="right">No</Th><Th>Atlet</Th><Th className="hidden md:table-cell">Klub · Pengcab asal</Th><Th>BIB</Th><Th align="right">Hasil (urutan · waktu)</Th>{canEdit ? <Th /> : null}</tr></thead>
                     <tbody>
                       {list.length === 0 ? (
                         <tr><td colSpan={6}><EmptyState title="Belum ada atlet di kategori ini" /></td></tr>
@@ -92,7 +92,7 @@ export default async function DelegasiDetailPage({ params, searchParams }: { par
                         <tr key={a.id} className={trClass}>
                           <IndexTd n={i + 1} />
                           <Td><span className="flex items-center gap-2.5"><Avatar src={a.athletes?.photo} alt="" size={30} className="rounded-lg" /><span><span className="block font-medium text-slate-900">{a.athletes?.name}</span><span className="block text-[11.5px] leading-4 text-slate-400">{a.athletes?.gender} · {a.athletes?.class}{a.notes ? ` · ${a.notes}` : ""}</span></span></span></Td>
-                          <Td className="hidden md:table-cell">{a.athletes?.klub?.name}<span className="block text-[11.5px] leading-4 text-slate-400">{a.athletes?.klub?.region}</span></Td>
+                          <Td className="hidden md:table-cell">{a.athletes?.klub?.name}<span className="block text-[11.5px] leading-4 font-medium text-foni-navy">Pengcab {a.athletes?.klub?.region}</span></Td>
                           <Td className="tabular-nums">{a.bib ?? "–"}</Td>
                           <Td align="right"><ResultEditor delegationId={d.id} row={a} editable={canEdit} /></Td>
                           {canEdit ? <Td align="right"><ActionButton action={removeAthlete.bind(null, d.id, a.id)} title="Keluarkan atlet?" confirm={`${a.athletes?.name} dikeluarkan dari ${c.name} ${c.class}.`} confirmLabel="Keluarkan" variant="danger"><X className="h-3.5 w-3.5" /></ActionButton></Td> : null}

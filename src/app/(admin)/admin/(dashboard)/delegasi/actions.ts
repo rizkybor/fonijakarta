@@ -85,6 +85,8 @@ export async function searchAthletes(q: string): Promise<AthleteHit[]> {
 
 export async function addAthlete(delegationId: string, categoryId: string, athleteId: string): Promise<{ error?: string }> {
   await requireRole("superadmin", "admin");
+  if (!/^[0-9a-f-]{36}$/i.test(categoryId)) return { error: "Pilih kategori lomba dulu." };
+  if (!/^[0-9a-f-]{36}$/i.test(athleteId)) return { error: "Atlet tidak valid." };
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("delegation_athletes").insert({ delegation_id: delegationId, category_id: categoryId, athlete_id: athleteId });
   if (error) return { error: error.code === "23505" ? "Atlet sudah terdaftar di kategori ini." : error.message };

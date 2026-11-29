@@ -12,7 +12,9 @@ import type { CategoryRow } from "@/lib/validations/delegasi";
 export default function AthletePicker({ delegationId, categories, taken }: { delegationId: string; categories: CategoryRow[]; taken: Set<string> }) {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [cat, setCat] = useState(categories[0]?.id ?? "");
+  const [catState, setCat] = useState("");
+  // Kategori efektif: pilihan pengguna bila masih ada, jika tidak kategori pertama (kategori bisa ditambah setelah komponen tampil).
+  const cat = categories.some((c) => c.id === catState) ? catState : (categories[0]?.id ?? "");
   const [hits, setHits] = useState<AthleteHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [pending, start] = useTransition();
@@ -50,12 +52,12 @@ export default function AthletePicker({ delegationId, categories, taken }: { del
               <Avatar src={a.photo} alt="" size={28} className="rounded-md" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px] font-medium text-slate-900">{a.name} <span className="font-normal text-slate-400">· {a.gender} · {a.class}</span></span>
-                <span className="block truncate text-[12px] text-slate-500">{a.klub?.name} · {a.klub?.region}</span>
+                <span className="block truncate text-[12px] text-slate-500">{a.klub?.name} · <span className="font-medium text-foni-navy">Pengcab {a.klub?.region}</span></span>
               </span>
               <button
                 type="button"
-                disabled={pending || already}
-                onClick={() => { setError(null); start(async () => { const r = await addAthlete(delegationId, cat, a.id); if (r.error) setError(r.error); else router.refresh(); }); }}
+                disabled={pending || already || !cat}
+                onClick={() => { if (!cat) return setError("Pilih kategori dulu."); setError(null); start(async () => { const r = await addAthlete(delegationId, cat, a.id); if (r.error) setError(r.error); else router.refresh(); }); }}
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 px-3 text-[12.5px] font-semibold text-foni-navy hover:bg-foni-navy/[0.05] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />} {already ? "Sudah masuk" : "Masukkan"}
