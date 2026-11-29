@@ -63,7 +63,7 @@ export default async function AdminSdmPage({
             </thead>
             <InfiniteTable
               key={JSON.stringify(filters)}
-              initial={{ rows: renderSdmRows(first.rows, 1), hasMore: first.hasMore }}
+              initial={{ rows: renderSdmRows(first.rows, 1, { role: session.role, userId: session.userId }), hasMore: first.hasMore }}
               loadMore={loadMoreSdm.bind(null, filters)}
               colSpan={8}
               empty={<ListEmpty filtered={Object.values(filters).some(Boolean)} resetHref="/admin/sdm" noun="data SDM" createHref="/admin/sdm/new" createLabel="Tambah SDM" />}

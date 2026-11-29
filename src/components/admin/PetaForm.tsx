@@ -13,17 +13,19 @@ export default function PetaForm({
   action,
   initial,
   lockedRegion,
+  readOnly = false,
 }: {
   action: (prev: PetaFormState, formData: FormData) => Promise<PetaFormState>;
   lockedRegion?: string | null;
   initial?: PetaRow;
+  readOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<PetaFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
   const v = (k: keyof PetaRow) => (initial?.[k] as string | null | undefined) ?? "";
 
   return (
-    <form action={formAction} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <form action={formAction}><fieldset disabled={readOnly} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-6">
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
           <FormField required label="Nama peta" htmlFor="name" error={fe.name}>
@@ -110,13 +112,13 @@ export default function PetaForm({
           <p role="alert" className="text-sm font-medium text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{state.error}</p>
         ) : null}
 
-        <div className="flex items-center gap-3">
+        {readOnly ? null : <div className="flex items-center gap-3">
           <button type="submit" disabled={pending} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-foni-navy text-white text-sm font-bold hover:bg-foni-stardust disabled:opacity-60">
             {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Simpan
           </button>
           <Link href="/admin/peta" className="px-5 py-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200">Batal</Link>
-        </div>
+        </div>}
       </div>
-    </form>
+    </fieldset></form>
   );
 }

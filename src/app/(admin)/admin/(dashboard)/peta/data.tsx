@@ -2,7 +2,7 @@ import "server-only";
 
 import Link from "next/link";
 import Image from "next/image";
-import { Pencil } from "lucide-react";
+import { Pencil, Lock } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/paging";
 import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
@@ -12,14 +12,14 @@ import type { PetaRow } from "@/lib/validations/peta";
 import { deletePeta } from "./actions";
 
 export type PetaFilters = { q?: string; region?: string; status?: string };
-type Row = Pick<PetaRow, "id" | "name" | "region" | "scale" | "year" | "status" | "image">;
+type Row = Pick<PetaRow, "id" | "name" | "region" | "scale" | "year" | "status" | "image"> & { created_by?: string | null };
 
 export async function fetchPeta(filters: PetaFilters, page: number, scope: string | null) {
   const supabase = await createServerSupabase();
   const [from, to] = pageRangePlusOne(page);
   let q = supabase
     .from("galeripeta")
-    .select("id, name, region, scale, year, status, image")
+    .select("id, name, region, scale, year, status, image, created_by")
     .order("region").order("name")
     .range(from, to);
   const region = scope ?? filters.region;
@@ -31,8 +31,9 @@ export async function fetchPeta(filters: PetaFilters, page: number, scope: strin
   return splitPage((data ?? []) as Row[]);
 }
 
-export function renderPetaRows(rows: Row[], page: number) {
+export function renderPetaRows(rows: Row[], page: number, viewer?: { role: string; userId: string }) {
   const offset = (page - 1) * PAGE_SIZE;
+  const owns = (r: Row) => !viewer || viewer.role !== "cabang" || (Boolean(r.created_by) && r.created_by === viewer.userId);
   return rows.map((row, i) => (
     <RowLink key={row.id} href={`/admin/peta/${row.id}`} className={trClass}>
       <IndexTd n={offset + i + 1} />
@@ -50,8 +51,10 @@ export function renderPetaRows(rows: Row[], page: number) {
       <Td>{row.status === "Active" ? <Badge tone="success">Aktif</Badge> : <Badge tone="warning">Perlu pembaruan</Badge>}</Td>
       <Td align="right">
         <div className="flex items-center justify-end gap-0.5">
-          <Link href={`/admin/peta/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
-          <DeleteButton label={row.name} action={deletePeta.bind(null, row.id)} />
+          {owns(row) ? <>
+            <Link href={`/admin/peta/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+            <DeleteButton label={row.name} action={deletePeta.bind(null, row.id)} />
+          </> : <Link href={`/admin/peta/${row.id}`} className={buttonClass("ghost", "sm")} title="Dibuat Pengurus Provinsi; hanya bisa dilihat"><Lock className="h-3.5 w-3.5" /> Lihat</Link>}
         </div>
       </Td>
     </RowLink>

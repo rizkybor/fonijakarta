@@ -13,16 +13,27 @@ export default function SubmissionForm({
   initial,
   folder,
   targetLabel,
+  allowedTypes,
+  klubs = [],
+  defaultType,
+  defaultExtra = {},
 }: {
   action: (prev: SubmissionFormState, formData: FormData) => Promise<SubmissionFormState>;
   initial?: SubmissionRow;
   folder: string;
   targetLabel: string;
+  /** Jenis yang boleh dipilih peran ini (default: semua). */
+  allowedTypes?: SubmissionType[];
+  /** Pilihan klub untuk field bertipe "klub" (permohonan akun klub). */
+  klubs?: { id: string; name: string }[];
+  defaultType?: SubmissionType;
+  defaultExtra?: Record<string, string>;
 }) {
   const [state, formAction, pending] = useActionState<SubmissionFormState, FormData>(action, undefined);
-  const [type, setType] = useState<SubmissionType>(initial?.type ?? "event_proposal");
+  const types = (Object.keys(SUBMISSION_TYPES) as SubmissionType[]).filter((t) => !allowedTypes || allowedTypes.includes(t));
+  const [type, setType] = useState<SubmissionType>(initial?.type ?? (defaultType && types.includes(defaultType) ? defaultType : types[0]));
   const fe = (state?.fieldErrors ?? {}) as Record<string, string | undefined>;
-  const extra = initial?.data ?? {};
+  const extra = initial?.data ?? defaultExtra;
 
   return (
     <form action={formAction} className="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -31,7 +42,7 @@ export default function SubmissionForm({
         <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
           <FormField label="Jenis pengajuan" htmlFor="type" error={fe.type} hint={SUBMISSION_TYPES[type].hint} required>
             <select id="type" name="type" className={selectClass} value={type} onChange={(e) => setType(e.target.value as SubmissionType)} disabled={Boolean(initial)}>
-              {Object.entries(SUBMISSION_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+              {types.map((k) => <option key={k} value={k}>{SUBMISSION_TYPES[k].label}</option>)}
             </select>
             {initial ? <input type="hidden" name="type" value={initial.type} /> : null}
           </FormField>
@@ -52,7 +63,12 @@ export default function SubmissionForm({
               return (
                 <div key={f.name} className={wide ? "sm:col-span-2" : undefined}>
                   <FormField label={f.label} htmlFor={id} error={fe[name]} hint={f.hint} required={f.required}>
-                    {f.type === "select" ? (
+                    {f.type === "klub" ? (
+                      <select id={id} name={name} className={selectClass} defaultValue={val !== undefined ? String(val) : ""} required={f.required}>
+                        <option value="">Pilih klub…</option>
+                        {klubs.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+                      </select>
+                    ) : f.type === "select" ? (
                       <select id={id} name={name} className={selectClass} defaultValue={val !== undefined ? String(val) : ""} required={f.required}>
                         <option value="">Pilih…</option>
                         {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}

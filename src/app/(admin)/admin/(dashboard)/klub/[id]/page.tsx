@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Plus, Pencil, Inbox, ArrowUpRight, IdCard } from "lucide-react";
-import { regionScope, assertRegion, requirePermission } from "@/lib/auth/admin";
+import { Plus, Pencil, Inbox, ArrowUpRight, IdCard, Lock } from "lucide-react";
+import { regionScope, assertRegion, requirePermission, canManageRow } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import Avatar from "@/components/Avatar";
@@ -15,6 +15,7 @@ import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
 import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
 import { deleteAthlete, updateKlub } from "../actions";
 import AuditTrail from "@/components/admin/AuditTrail";
+import ReadOnlyNotice from "@/components/admin/ReadOnlyNotice";
 
 export const metadata: Metadata = { title: "Ubah Klub" };
 
@@ -43,15 +44,17 @@ export default async function EditKlubPage({
   const klub = klubData as KlubRow;
   assertRegion(session, klub.region);
   const athletes = (athletesData ?? []) as AthleteRow[];
+  const ownsKlub = canManageRow(session, klub.created_by);
 
   return (
     <>
       <PageHeader title={klub.name} description={`${klub.region} · ${klub.registered ? "Terdaftar resmi" : "Belum terdaftar"}`} />
       <SavedNotice show={Boolean(saved)} />
+      {ownsKlub ? null : <ReadOnlyNotice what="Profil klub ini" />}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="xl:col-span-1">
-          <KlubForm action={updateKlub.bind(null, klub.id)} initial={klub} lockedRegion={scope} />
+          <KlubForm action={updateKlub.bind(null, klub.id)} initial={klub} lockedRegion={scope} readOnly={!ownsKlub} />
         </div>
 
         <Panel className="xl:col-span-2">
@@ -89,8 +92,10 @@ export default async function EditKlubPage({
                       <div className="flex items-center justify-end gap-0.5">
                         <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
                         <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
-                        <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
-                        <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} />
+                        {canManageRow(session, a.created_by) ? <>
+                          <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+                          <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} />
+                        </> : <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Dibuat akun lain; hanya bisa dilihat"><Lock className="h-3.5 w-3.5" /> Lihat</Link>}
                       </div>
                     </Td>
                   </RowLink>

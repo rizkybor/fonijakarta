@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
 import Roster, { type RosterAthlete } from "@/components/keanggotaan/Roster";
 import Avatar from "@/components/Avatar";
+import ShareLink from "@/components/keanggotaan/ShareLink";
 
 type Athlete = { id: string; name: string; gender: string; class: string; photo?: string | null; athlete_points?: { system_id: string; points: number }[] };
 type Club = { id: string; name: string; region: string; registered: boolean; logo?: string | null; banner?: string | null; athletes: Athlete[] };
@@ -41,7 +42,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
   return (
     <div className="min-h-screen bg-slate-50 pb-32">
       {club.banner ? (
-        <div className="relative mt-20 h-48 w-full overflow-hidden bg-foni-navy md:h-64">
+        <div className="relative mt-[5.75rem] h-44 w-full overflow-hidden bg-foni-navy md:mt-[9.25rem] md:h-64">
           <Image src={club.banner} alt={`Banner ${club.name}`} fill unoptimized priority sizes="100vw" className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 to-transparent" />
         </div>
@@ -73,6 +74,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
               </p>
             </div>
             </div>
+            <div className="flex shrink-0 flex-col items-start gap-4 md:items-end">
             <dl className="grid shrink-0 grid-cols-3 gap-2 md:gap-3">
               {[
                 { icon: Users, label: "Atlet", value: athletes.length },
@@ -86,6 +88,8 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
                 </div>
               ))}
             </dl>
+            <ShareLink url={`https://fonijakarta.web.id/keanggotaan/${club.id}`} title={`${club.name} · FONI DKI Jakarta`} text={`Profil klub ${club.name} (${club.region}) di direktori keanggotaan FONI DKI Jakarta`} />
+            </div>
           </div>
         </div>
       </section>

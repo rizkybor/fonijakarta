@@ -7,7 +7,7 @@ import { Button, Notice, textareaClass } from "@/components/admin/ui";
 import { reviewSubmission } from "@/app/(admin)/admin/(dashboard)/pengajuan/actions";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 
-export default function ReviewBox({ id }: { id: string }) {
+export default function ReviewBox({ id, hideApprove = false }: { id: string; hideApprove?: boolean }) {
   const router = useRouter();
   const ask = useConfirm();
   const [note, setNote] = useState("");
@@ -40,7 +40,7 @@ export default function ReviewBox({ id }: { id: string }) {
       <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={textareaClass} placeholder="Catatan untuk pengaju (wajib bila menolak atau minta perbaikan)" />
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={pending} onClick={() => decide("approved")}>{pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Setujui</Button>
+        {hideApprove ? null : <Button type="button" size="sm" disabled={pending} onClick={() => decide("approved")}>{pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Setujui</Button>}
         <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={() => decide("revision")}><RotateCcw className="h-3.5 w-3.5" /> Minta perbaikan</Button>
         <Button type="button" size="sm" variant="danger" disabled={pending} onClick={() => decide("rejected")}><X className="h-3.5 w-3.5" /> Tolak</Button>
       </div>

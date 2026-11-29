@@ -12,12 +12,21 @@ import type { AkunFormState } from "@/app/(admin)/admin/(dashboard)/akun/actions
 export default function AkunForm({
   action,
   klubs,
+  defaultKlubId,
+  takenRegions = [],
+  takenKlubIds = [],
 }: {
   action: (prev: AkunFormState, formData: FormData) => Promise<AkunFormState>;
   klubs: { id: string; name: string; region: string }[];
+  /** Prefill: langsung peran Pengurus Klub untuk klub ini (dari daftar Klub & atlet). */
+  defaultKlubId?: string;
+  /** Wilayah yang sudah punya akun Pengurus Cabang (satu wilayah satu akun). */
+  takenRegions?: string[];
+  /** Klub yang sudah punya akun Pengurus Klub (satu klub satu akun). */
+  takenKlubIds?: string[];
 }) {
   const [state, formAction, pending] = useActionState<AkunFormState, FormData>(action, undefined);
-  const [role, setRole] = useState<string>("cabang");
+  const [role, setRole] = useState<string>(defaultKlubId ? "klub" : "cabang");
   const fe = state?.fieldErrors ?? {};
 
   return (
@@ -41,17 +50,17 @@ export default function AkunForm({
         </select>
       </FormField>
       {role === "cabang" ? (
-        <FormField label="Wilayah" htmlFor="region" error={fe.region} required>
-          <select id="region" name="region" className={selectClass} defaultValue="Jakarta Pusat">
-            {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+        <FormField label="Wilayah" htmlFor="region" error={fe.region} hint="Satu wilayah satu akun Pengurus Cabang. Wilayah yang sudah punya akun tidak bisa dipilih." required>
+          <select id="region" name="region" className={selectClass} defaultValue={REGIONS.find((r) => !takenRegions.includes(r)) ?? "Jakarta Pusat"}>
+            {REGIONS.map((r) => <option key={r} value={r} disabled={takenRegions.includes(r)}>{r}{takenRegions.includes(r) ? " (sudah punya akun)" : ""}</option>)}
           </select>
         </FormField>
       ) : null}
       {role === "klub" ? (
         <FormField label="Klub" htmlFor="klub_id" error={fe.klub_id} hint="Satu akun per klub." required>
-          <select id="klub_id" name="klub_id" className={selectClass} defaultValue="" required>
+          <select id="klub_id" name="klub_id" className={selectClass} defaultValue={defaultKlubId ?? ""} required>
             <option value="">Pilih klub…</option>
-            {klubs.map((k) => <option key={k.id} value={k.id}>{k.name} ({k.region})</option>)}
+            {klubs.map((k) => <option key={k.id} value={k.id} disabled={takenKlubIds.includes(k.id)}>{k.name} ({k.region}){takenKlubIds.includes(k.id) ? " · sudah punya akun" : ""}</option>)}
           </select>
         </FormField>
       ) : null}

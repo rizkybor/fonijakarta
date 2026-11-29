@@ -14,17 +14,19 @@ export default function SdmForm({
   initial,
   clubNames,
   lockedRegion,
+  readOnly = false,
 }: {
   action: (prev: SdmFormState, formData: FormData) => Promise<SdmFormState>;
   lockedRegion?: string | null;
   initial?: SdmRow;
   clubNames: string[];
+  readOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<SdmFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
 
   return (
-    <form action={formAction} className="max-w-2xl space-y-6">
+    <form action={formAction}><fieldset disabled={readOnly} className="max-w-2xl space-y-6">
       <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[150px_1fr]">
           <FormField label="Foto" error={fe.photo} hint="Untuk kartu FIDI. Persegi, wajah jelas.">
@@ -64,7 +66,7 @@ export default function SdmForm({
           </FormField>
         </div>
       </div>
-      <SubmitRow pending={pending} cancelHref="/admin/sdm" error={state?.error} />
-    </form>
+      {readOnly ? null : <SubmitRow pending={pending} cancelHref="/admin/sdm" error={state?.error} />}
+    </fieldset></form>
   );
 }

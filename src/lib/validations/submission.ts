@@ -5,7 +5,10 @@ export const SUBMISSION_TYPES = {
   map_proposal: { label: "Pengajuan peta baru / pembaruan", hint: "Pemetaan area baru atau pembaruan peta lama." },
   certification: { label: "Pengajuan sertifikasi SDM", hint: "Mapper, course planner, atau event adviser." },
   general: { label: "Pengajuan umum / surat", hint: "Permohonan lain yang perlu persetujuan." },
+  club_account: { label: "Permohonan akun Pengurus Klub", hint: "Hanya Pengurus Cabang. Disetujui Pengurus Provinsi; akun dibuat otomatis saat disetujui." },
 } as const;
+/** Jenis yang hanya boleh diajukan Pengurus Cabang ke Provinsi. */
+export const CABANG_ONLY_TYPES: SubmissionType[] = ["club_account"];
 export type SubmissionType = keyof typeof SUBMISSION_TYPES;
 
 export const SUBMISSION_STATUS = {
@@ -20,7 +23,7 @@ export const PRIORITIES = { normal: "Normal", urgent: "Mendesak" } as const;
 
 /** Field khusus per jenis; disimpan di kolom data (jsonb). */
 export type ExtraField = {
-  name: string; label: string; type: "text" | "number" | "date" | "select" | "textarea"; required?: boolean; hint?: string; options?: string[];
+  name: string; label: string; type: "text" | "number" | "date" | "select" | "textarea" | "email" | "klub"; required?: boolean; hint?: string; options?: string[];
 };
 export const EXTRA_FIELDS: Record<SubmissionType, ExtraField[]> = {
   event_proposal: [
@@ -50,6 +53,12 @@ export const EXTRA_FIELDS: Record<SubmissionType, ExtraField[]> = {
   ],
   general: [
     { name: "category", label: "Kategori", type: "select", options: ["Surat rekomendasi", "Izin penggunaan peta", "Kerja sama", "Lainnya"] },
+  ],
+  club_account: [
+    { name: "klub_id", label: "Klub", type: "klub", required: true, hint: "Hanya klub di wilayah Anda yang belum punya akun." },
+    { name: "email", label: "Email untuk akun klub", type: "email", required: true, hint: "Email pengurus klub yang akan dipakai login." },
+    { name: "contact_name", label: "Nama pengurus klub", type: "text", required: true },
+    { name: "contact_phone", label: "Telepon / WhatsApp pengurus", type: "text", required: true },
   ],
 };
 
@@ -83,6 +92,8 @@ export function parseExtra(type: SubmissionType, formData: FormData): { data: Re
     if (f.type === "number") { const n = Number(raw); if (!Number.isFinite(n) || n < 0) { errors[`extra.${f.name}`] = `${f.label} harus angka.`; continue; } data[f.name] = n; continue; }
     if (f.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) { errors[`extra.${f.name}`] = `${f.label} tidak valid.`; continue; }
     if (f.type === "select" && f.options && !f.options.includes(raw)) { errors[`extra.${f.name}`] = `${f.label} tidak valid.`; continue; }
+    if (f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) { errors[`extra.${f.name}`] = `${f.label} tidak valid.`; continue; }
+    if (f.type === "klub" && !/^[0-9a-f-]{36}$/i.test(raw)) { errors[`extra.${f.name}`] = `Pilih ${f.label.toLowerCase()}.`; continue; }
     data[f.name] = raw.slice(0, 2000);
   }
   return { data, errors };
@@ -95,5 +106,7 @@ export type SubmissionRow = {
   reviewed_by: string | null; reviewed_at: string | null; review_note: string | null; submitted_at: string; created_at: string; updated_at: string;
   klub?: { name: string } | null;
   submission_files?: SubmissionFile[];
+  /** Diisi halaman detail untuk club_account: nama klub yang dimohonkan. */
+  target_klub?: { id: string; name: string; region: string } | null;
 };
 export type SubmissionFile = { id: string; path: string; name: string; size: number; mime: string };

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { assertRegion, requirePermission } from "@/lib/auth/admin";
+import { assertRegion, requirePermission, canManageRow } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AthleteForm from "@/components/admin/AthleteForm";
@@ -8,6 +8,7 @@ import { fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/l
 import { ATHLETE_FULL, type AthleteRow } from "@/lib/validations/klub";
 import { updateAthlete } from "../../../actions";
 import AuditTrail from "@/components/admin/AuditTrail";
+import ReadOnlyNotice from "@/components/admin/ReadOnlyNotice";
 
 export const metadata: Metadata = { title: "Ubah Atlet" };
 
@@ -31,8 +32,9 @@ export default async function EditAthletePage({ params }: { params: Promise<{ id
 
   return (
     <>
-      <PageHeader title="Ubah atlet" description={athlete.name} />
-      <AthleteForm action={updateAthlete.bind(null, id, athlete.id)} klubId={id} initial={athlete} systems={systems} initialPoints={initialPoints} />
+      <PageHeader title={canManageRow(session, athlete.created_by) ? "Ubah atlet" : "Lihat atlet"} description={athlete.name} />
+      {canManageRow(session, athlete.created_by) ? null : <ReadOnlyNotice what="Data atlet ini" />}
+      <AthleteForm action={updateAthlete.bind(null, id, athlete.id)} klubId={id} initial={athlete} systems={systems} initialPoints={initialPoints} readOnly={!canManageRow(session, athlete.created_by)} />
       <AuditTrail row={athlete} className="mt-5 max-w-2xl" />
     </>
   );
