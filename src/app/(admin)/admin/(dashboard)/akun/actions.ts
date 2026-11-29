@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminSupabase, generatePassword } from "@/lib/supabase/admin";
 import { REGIONS } from "@/lib/regions";
-import { ROLES } from "@/lib/auth/roles";
+import { ASSIGNABLE_ROLES } from "@/lib/auth/roles";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 
 const schema = z
@@ -16,9 +16,10 @@ const schema = z
       (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
       z.string().min(8, "Kata sandi minimal 8 karakter.").max(72).optional(),
     ),
-    role: z.enum(ROLES, { message: "Pilih peran." }),
+    role: z.enum(ASSIGNABLE_ROLES, { message: "Peran tidak diizinkan." }),
     region: z.preprocess((v) => (v === "" ? null : v), z.enum(REGIONS).nullable()),
-    klub_id: z.preprocess((v) => (v === "" ? null : v), z.string().uuid().nullable()),
+    // Bukan z.uuid(): id klub lama berpola d0000000-... bukan UUID v4 yang sah.
+    klub_id: z.preprocess((v) => (v === "" ? null : v), z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "ID klub tidak valid.").nullable()),
   })
   .refine((d) => d.role !== "cabang" || d.region, { path: ["region"], message: "Pilih wilayah untuk pengurus cabang." })
   .refine((d) => d.role !== "klub" || d.klub_id, { path: ["klub_id"], message: "Pilih klub untuk akun klub." });
@@ -66,8 +67,13 @@ export async function createAccount(_prev: AkunFormState, formData: FormData): P
     created = true;
   }
 
-  // Tetapkan peran lewat RPC yang memeriksa is_superadmin() di database.
+  // Akun superadmin yang sudah ada tidak boleh diturunkan lewat form ini.
   const supabase = await createServerSupabase();
+  const { data: accounts } = await supabase.rpc("list_admin_accounts");
+  const existing = (accounts as { email: string; role: string }[] | null)?.find((a) => a.email.toLowerCase() === data.email.toLowerCase());
+  if (existing?.role === "superadmin") return { error: "Akun superadmin tidak bisa diubah lewat form ini." };
+
+  // Tetapkan peran lewat RPC yang memeriksa is_superadmin() di database.
   const { error: roleErr } = await supabase.rpc("assign_admin_role", {
     p_email: data.email,
     p_role: data.role,

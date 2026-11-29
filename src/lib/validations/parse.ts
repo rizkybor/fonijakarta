@@ -18,9 +18,10 @@ export function parseForm<S extends z.ZodType>(
     const key = String(issue.path[0] ?? "");
     if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
   }
+  const names = Object.keys(fieldErrors);
   return {
     state: {
-      error: "Periksa kembali isian yang ditandai.",
+      error: `Periksa kembali isian: ${names.join(", ")}.`,
       fieldErrors: fieldErrors as Partial<Record<keyof z.output<S>, string>>,
     },
   };

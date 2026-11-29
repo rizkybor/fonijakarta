@@ -6,7 +6,7 @@ import FormField, { inputClass } from "@/components/admin/FormField";
 import { Button, Notice, selectClass } from "@/components/admin/ui";
 import CopyField from "@/components/admin/CopyField";
 import { REGIONS } from "@/lib/regions";
-import { ROLES, ROLE_LABELS } from "@/lib/auth/roles";
+import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/lib/auth/roles";
 import type { AkunFormState } from "@/app/(admin)/admin/(dashboard)/akun/actions";
 
 export default function AkunForm({
@@ -37,7 +37,7 @@ export default function AkunForm({
       </FormField>
       <FormField label="Peran" htmlFor="role" error={fe.role} required>
         <select id="role" name="role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value)}>
-          {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+          {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
         </select>
       </FormField>
       {role === "cabang" ? (

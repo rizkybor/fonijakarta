@@ -55,7 +55,7 @@ export default async function AkunPage() {
                     <Td align="right">
                       <div className="flex items-start justify-end gap-0.5">
                         <ResetPasswordButton email={a.email} action={resetPassword.bind(null, a.user_id)} />
-                        {a.user_id !== session.userId ? (
+                        {a.user_id !== session.userId && a.role !== "superadmin" ? (
                           <ActionButton action={removeRole.bind(null, a.user_id)} confirm={`Cabut akses ${a.email}?\nUser tetap ada di Auth tapi tidak bisa masuk admin.`} variant="danger">
                             <Trash2 className="h-3.5 w-3.5" /> Cabut
                           </ActionButton>
