@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { Loader2, Save } from "lucide-react";
 import FormField, { inputClass } from "@/components/admin/FormField";
+import { selectClass, textareaClass } from "@/components/admin/ui";
 import ImageUpload from "@/components/admin/ImageUpload";
 import { MAP_NORMS, MAP_STATUSES, REGIONS, type PetaRow } from "@/lib/validations/peta";
 import type { PetaFormState } from "@/app/(admin)/admin/(dashboard)/peta/actions";
@@ -24,8 +25,8 @@ export default function PetaForm({
   return (
     <form action={formAction} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-          <FormField label="Nama peta" htmlFor="name" error={fe.name}>
+        <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-5">
+          <FormField required label="Nama peta" htmlFor="name" error={fe.name}>
             <input id="name" name="name" className={inputClass} defaultValue={v("name")} required />
           </FormField>
 
@@ -37,29 +38,29 @@ export default function PetaForm({
                   <input id="region" className={inputClass} value={lockedRegion} disabled />
                 </>
               ) : (
-                <select id="region" name="region" className={inputClass} defaultValue={v("region") || "Jakarta Pusat"}>
+                <select id="region" name="region" className={selectClass} defaultValue={v("region") || "Jakarta Pusat"}>
                   {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
               )}
             </FormField>
             <FormField label="Status" htmlFor="status" error={fe.status}>
-              <select id="status" name="status" className={inputClass} defaultValue={v("status") || "Active"}>
+              <select id="status" name="status" className={selectClass} defaultValue={v("status") || "Active"}>
                 {MAP_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </FormField>
-            <FormField label="Skala" htmlFor="scale" error={fe.scale}>
+            <FormField required label="Skala" htmlFor="scale" error={fe.scale}>
               <input id="scale" name="scale" className={inputClass} defaultValue={v("scale")} placeholder="1:4.000" required />
             </FormField>
-            <FormField label="Interval kontur" htmlFor="contour_interval" error={fe.contour_interval}>
+            <FormField required label="Interval kontur" htmlFor="contour_interval" error={fe.contour_interval}>
               <input id="contour_interval" name="contour_interval" className={inputClass} defaultValue={v("contour_interval")} placeholder="2m" required />
             </FormField>
-            <FormField label="Tahun" htmlFor="year" error={fe.year}>
+            <FormField required label="Tahun" htmlFor="year" error={fe.year}>
               <input id="year" name="year" inputMode="numeric" className={inputClass} defaultValue={v("year")} placeholder="2026" required />
             </FormField>
-            <FormField label="Luas area" htmlFor="area_size" error={fe.area_size}>
+            <FormField required label="Luas area" htmlFor="area_size" error={fe.area_size}>
               <input id="area_size" name="area_size" className={inputClass} defaultValue={v("area_size")} placeholder="0.32 km²" required />
             </FormField>
-            <FormField label="Standar (norm)" htmlFor="norm" error={fe.norm}>
+            <FormField required label="Standar (norm)" htmlFor="norm" error={fe.norm}>
               <input id="norm" name="norm" list="map-norms" className={inputClass} defaultValue={v("norm") || "ISSprOM 2019-2"} required />
               <datalist id="map-norms">{MAP_NORMS.map((n) => <option key={n} value={n} />)}</datalist>
             </FormField>
@@ -69,12 +70,12 @@ export default function PetaForm({
           </div>
 
           <FormField label="Catatan" htmlFor="notes" error={fe.notes}>
-            <textarea id="notes" name="notes" rows={3} className={inputClass} defaultValue={v("notes")} />
+            <textarea id="notes" name="notes" rows={3} className={textareaClass} defaultValue={v("notes")} />
           </FormField>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-          <h2 className="text-sm font-black text-slate-900 uppercase tracking-widest">Kontak pemetaan</h2>
+        <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-5">
+          <h2 className="text-[13px] font-semibold text-slate-900">Kontak pemetaan</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <FormField label="Nama" htmlFor="contact_name" error={fe.contact_name}>
               <input id="contact_name" name="contact_name" className={inputClass} defaultValue={v("contact_name")} />
@@ -99,8 +100,8 @@ export default function PetaForm({
       </div>
 
       <div className="space-y-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
-          <FormField label="Gambar peta" error={fe.image}>
+        <div className="rounded-lg border border-slate-200 bg-white p-5">
+          <FormField required label="Gambar peta" error={fe.image}>
             <ImageUpload name="image" folder="maps" defaultValue={v("image")} />
           </FormField>
         </div>

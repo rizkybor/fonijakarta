@@ -5,6 +5,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ActionButton from "@/components/admin/ActionButton";
 import AkunForm from "@/components/admin/AkunForm";
+import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import { assignRole, removeRole } from "./actions";
 
@@ -24,40 +25,45 @@ export default async function AkunPage() {
 
   return (
     <>
-      <PageHeader title="Akun" description="Level akses: Superadmin, Admin, Pengurus Cabang per wilayah, dan Pengurus Klub (satu per klub)." />
-      {error ? <p className="mb-4 text-sm text-red-600">Gagal memuat: {error.message}</p> : null}
+      <PageHeader title="Akun" description="Superadmin, Admin, Pengurus Cabang per wilayah, dan Pengurus Klub (satu per klub)." />
+      {error ? <div className="mb-4"><Notice tone="danger">Gagal memuat: {error.message}</Notice></div> : null}
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-widest text-slate-500">
-              <tr>
-                <th className="text-left font-bold px-4 py-3">Email</th>
-                <th className="text-left font-bold px-4 py-3">Peran</th>
-                <th className="text-left font-bold px-4 py-3 hidden md:table-cell">Cakupan</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {accounts.map((a) => (
-                <tr key={a.user_id} className="hover:bg-slate-50/60">
-                  <td className="px-4 py-3 font-semibold text-slate-900">{a.email}{a.user_id === session.userId ? <span className="ml-2 text-[11px] text-slate-400">(Anda)</span> : null}</td>
-                  <td className="px-4 py-3 text-slate-600">{ROLE_LABELS[a.role] ?? a.role}</td>
-                  <td className="px-4 py-3 text-slate-600 hidden md:table-cell">{a.region ?? a.klub_name ?? "Semua"}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <Panel className="xl:col-span-2">
+          <PanelHeader title={`Akun terdaftar (${accounts.length})`} />
+          <TableWrap>
+            <Table className="min-w-[560px]">
+              <thead>
+                <tr>
+                  <Th align="right">No</Th>
+                  <Th>Email</Th>
+                  <Th>Peran</Th>
+                  <Th className="hidden md:table-cell">Cakupan</Th>
+                  <Th />
+                </tr>
+              </thead>
+              <tbody>
+                {accounts.length === 0 ? (
+                  <tr><td colSpan={5}><EmptyState title="Belum ada akun" /></td></tr>
+                ) : accounts.map((a, i) => (
+                  <tr key={a.user_id} className={trClass}>
+                    <IndexTd n={i + 1} />
+                    <Td className="font-medium text-slate-900">{a.email}{a.user_id === session.userId ? <span className="ml-1.5 text-[11px] font-normal text-slate-400">(Anda)</span> : null}</Td>
+                    <Td>{ROLE_LABELS[a.role] ?? a.role}</Td>
+                    <Td className="hidden md:table-cell">{a.region ?? a.klub_name ?? "Semua"}</Td>
+                    <Td align="right">
                       {a.user_id !== session.userId ? (
-                        <ActionButton action={removeRole.bind(null, a.user_id)} confirm={`Cabut akses ${a.email}? User tetap ada di Auth tapi tidak bisa masuk admin.`} className="text-red-600 hover:bg-red-50">
-                          <Trash2 className="w-3.5 h-3.5" /> Cabut
+                        <ActionButton action={removeRole.bind(null, a.user_id)} confirm={`Cabut akses ${a.email}?\nUser tetap ada di Auth tapi tidak bisa masuk admin.`} variant="danger">
+                          <Trash2 className="h-3.5 w-3.5" /> Cabut
                         </ActionButton>
                       ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableWrap>
+        </Panel>
         <AkunForm action={assignRole} klubs={klubs} />
       </div>
     </>

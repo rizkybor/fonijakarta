@@ -22,16 +22,16 @@ export default function PengurusForm({
 
   return (
     <form action={formAction} className="max-w-2xl space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-        <FormField label="Kelompok / bidang" htmlFor="level" error={fe.level} hint="Pilih yang ada atau ketik kelompok baru.">
+      <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-5">
+        <FormField required label="Kelompok / bidang" htmlFor="level" error={fe.level} hint="Pilih yang ada atau ketik kelompok baru.">
           <input id="level" name="level" list="pengurus-levels" className={inputClass} defaultValue={initial?.level} required />
           <datalist id="pengurus-levels">{levels.map((l) => <option key={l} value={l} />)}</datalist>
         </FormField>
-        <FormField label="Nama" htmlFor="name" error={fe.name}>
+        <FormField required label="Nama" htmlFor="name" error={fe.name}>
           <input id="name" name="name" className={inputClass} defaultValue={initial?.name} required />
         </FormField>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <FormField label="Jabatan" htmlFor="position" error={fe.position} hint="Contoh: Kepala Bidang, Wakil Bidang I.">
+          <FormField required label="Jabatan" htmlFor="position" error={fe.position} hint="Contoh: Kepala Bidang, Wakil Bidang I.">
             <input id="position" name="position" className={inputClass} defaultValue={initial?.position} required />
           </FormField>
           <FormField label="Urutan" htmlFor="sort_order" error={fe.sort_order} hint="Angka kecil tampil lebih dulu. Pola: kelompok×100 + urutan.">

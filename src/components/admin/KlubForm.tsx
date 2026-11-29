@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import FormField, { inputClass } from "@/components/admin/FormField";
+import { selectClass } from "@/components/admin/ui";
 import SubmitRow from "@/components/admin/SubmitRow";
 import { REGIONS } from "@/lib/regions";
 import type { KlubRow } from "@/lib/validations/klub";
@@ -21,8 +22,8 @@ export default function KlubForm({
 
   return (
     <form action={formAction} className="max-w-2xl space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-        <FormField label="Nama klub" htmlFor="name" error={fe.name}>
+      <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-5">
+        <FormField required label="Nama klub" htmlFor="name" error={fe.name}>
           <input id="name" name="name" className={inputClass} defaultValue={initial?.name} required />
         </FormField>
         <FormField label="Wilayah" htmlFor="region" error={fe.region} hint={lockedRegion ? "Sesuai wilayah akun Anda." : undefined}>
@@ -32,13 +33,13 @@ export default function KlubForm({
                   <input id="region" className={inputClass} value={lockedRegion} disabled />
                 </>
               ) : (
-                <select id="region" name="region" className={inputClass} defaultValue={initial?.region ?? "Jakarta Pusat"}>
+                <select id="region" name="region" className={selectClass} defaultValue={initial?.region ?? "Jakarta Pusat"}>
                   {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
               )}
             </FormField>
-        <label className="flex items-center gap-3 text-sm font-semibold text-slate-700">
-          <input type="checkbox" name="registered" defaultChecked={initial?.registered ?? true} className="w-4 h-4 accent-foni-navy" />
+        <label className="flex items-center gap-2.5 text-[13.5px] text-slate-700">
+          <input type="checkbox" name="registered" defaultChecked={initial?.registered ?? true} className="h-4 w-4 accent-foni-navy" />
           Terdaftar resmi di FONI DKI
         </label>
       </div>

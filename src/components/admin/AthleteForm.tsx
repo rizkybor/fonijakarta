@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import FormField, { inputClass } from "@/components/admin/FormField";
+import { selectClass } from "@/components/admin/ui";
 import SubmitRow from "@/components/admin/SubmitRow";
 import { ATHLETE_CLASSES, type AthleteRow } from "@/lib/validations/klub";
 import type { AthleteFormState } from "@/app/(admin)/admin/(dashboard)/klub/actions";
@@ -22,18 +23,18 @@ export default function AthleteForm({
 
   return (
     <form action={formAction} className="max-w-2xl space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-        <FormField label="Nama atlet" htmlFor="name" error={fe.name}>
+      <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-5">
+        <FormField required label="Nama atlet" htmlFor="name" error={fe.name}>
           <input id="name" name="name" className={inputClass} defaultValue={initial?.name} required />
         </FormField>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <FormField label="Jenis kelamin" htmlFor="gender" error={fe.gender}>
-            <select id="gender" name="gender" className={inputClass} defaultValue={initial?.gender ?? "L"}>
+            <select id="gender" name="gender" className={selectClass} defaultValue={initial?.gender ?? "L"}>
               <option value="L">Laki-laki (L)</option>
               <option value="P">Perempuan (P)</option>
             </select>
           </FormField>
-          <FormField label="Kelas" htmlFor="class" error={fe.class} hint="Contoh: M21, W18.">
+          <FormField required label="Kelas" htmlFor="class" error={fe.class} hint="Contoh: M21, W18.">
             <input id="class" name="class" list="athlete-classes" className={inputClass} defaultValue={initial?.class} required />
             <datalist id="athlete-classes">{ATHLETE_CLASSES.map((c) => <option key={c} value={c} />)}</datalist>
           </FormField>

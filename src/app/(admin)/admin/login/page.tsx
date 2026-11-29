@@ -17,18 +17,23 @@ export default async function LoginPage({
   const { next, error } = await searchParams;
 
   return (
-    <div className="flex-1 flex items-center justify-center p-6">
-      <div className="w-full max-w-md bg-white rounded-3xl p-8 md:p-10 shadow-xl shadow-slate-200/60 border border-slate-100">
-        <div className="flex flex-col items-center text-center mb-8">
-          <Image src="/logo/logofonidki.png" alt="FONI DKI Jakarta" width={64} height={64} className="mb-4" />
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Admin FONI DKI</h1>
-          <p className="text-sm text-slate-500 mt-1">Masuk untuk mengelola konten situs.</p>
+    <div className="flex flex-1 items-center justify-center px-4 py-12">
+      <div className="w-full max-w-[380px]">
+        <div className="mb-6 flex items-center gap-3">
+          <Image src="/logo/logofonidki.png" alt="FONI DKI Jakarta" width={40} height={40} />
+          <div className="leading-tight">
+            <div className="text-[15px] font-semibold text-slate-900">FONI DKI Jakarta</div>
+            <div className="text-[12.5px] text-slate-500">Panel admin</div>
+          </div>
         </div>
-
-        <LoginForm next={next} initialError={error ? ERROR_MESSAGES[error] : undefined} />
-
-        <p className="text-center text-xs text-slate-400 mt-8">
+        <div className="rounded-lg border border-slate-200 bg-white p-6">
+          <h1 className="mb-4 text-[16px] font-semibold text-slate-900">Masuk</h1>
+          <LoginForm next={next} initialError={error ? ERROR_MESSAGES[error] : undefined} />
+        </div>
+        <p className="mt-4 text-center text-[12.5px] text-slate-500">
           <Link href="/" className="hover:text-foni-navy">Kembali ke situs</Link>
+          <span className="mx-2 text-slate-300">·</span>
+          <a href="https://jcdigital.co.id" target="_blank" rel="noopener noreferrer" className="hover:text-foni-navy">JC Digital</a>
         </p>
       </div>
     </div>

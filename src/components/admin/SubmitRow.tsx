@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { Loader2, Save } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Button, ButtonLink, Notice } from "@/components/admin/ui";
 
 export default function SubmitRow({
   pending,
@@ -13,15 +13,14 @@ export default function SubmitRow({
   label?: string;
 }) {
   return (
-    <div className="space-y-4">
-      {error ? (
-        <p role="alert" className="text-sm font-medium text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</p>
-      ) : null}
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-foni-navy text-white text-sm font-bold hover:bg-foni-stardust disabled:opacity-60">
-          {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {label}
-        </button>
-        <Link href={cancelHref} className="px-5 py-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200">Batal</Link>
+    <div className="space-y-3">
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      <div className="flex items-center gap-2">
+        <Button type="submit" disabled={pending}>
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {label}
+        </Button>
+        <ButtonLink href={cancelHref} variant="ghost">Batal</ButtonLink>
       </div>
     </div>
   );
