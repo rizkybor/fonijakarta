@@ -83,3 +83,10 @@ export async function deleteBerita(id: string): Promise<{ error?: string }> {
   revalidateBerita(row.slug);
   return {};
 }
+
+export async function loadMoreBerita(filters: import("./data").BeritaFilters, page: number) {
+  await requireRole("superadmin", "admin");
+  const { fetchBerita, renderBeritaRows } = await import("./data");
+  const { rows, hasMore } = await fetchBerita(filters, page);
+  return { rows: renderBeritaRows(rows, page), hasMore };
+}

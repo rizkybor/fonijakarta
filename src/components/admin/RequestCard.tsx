@@ -1,44 +1,41 @@
-import { CR_STATUS, CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 import type { ReactNode } from "react";
+import { Badge } from "@/components/admin/ui";
+import { CR_STATUS, CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 
-const STATUS_STYLE: Record<string, string> = {
-  pending: "bg-amber-50 text-amber-700",
-  approved: "bg-emerald-50 text-emerald-700",
-  rejected: "bg-red-50 text-red-700",
-};
+const TONE: Record<string, "warning" | "success" | "danger"> = { pending: "warning", approved: "success", rejected: "danger" };
+const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas", nre: "NRE", wre: "WRE" };
 
-const LABELS: Record<string, string> = {
-  name: "Nama", gender: "L/P", class: "Kelas", nre: "NRE", wre: "WRE",
-};
-
-export default function RequestCard({ cr, actions }: { cr: ChangeRequestRow; actions?: ReactNode }) {
+export default function RequestCard({ cr, index, actions }: { cr: ChangeRequestRow; index?: number; actions?: ReactNode }) {
   const fmt = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const entries = Object.entries(cr.payload ?? {}).filter(([, v]) => v !== null && v !== "");
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="text-sm font-black text-slate-900">{CR_TYPES[cr.type] ?? cr.type}</span>
-          {cr.klub ? <span className="text-sm text-slate-500"> · {cr.klub.name} ({cr.klub.region})</span> : null}
+    <div className="rounded-lg border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          {index ? <span className="text-[12px] tabular-nums text-slate-400">{index}.</span> : null}
+          <div>
+            <span className="text-[14px] font-medium text-slate-900">{CR_TYPES[cr.type] ?? cr.type}</span>
+            {cr.klub ? <span className="text-[13px] text-slate-500"> · {cr.klub.name} ({cr.klub.region})</span> : null}
+          </div>
         </div>
-        <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-bold ${STATUS_STYLE[cr.status]}`}>{CR_STATUS[cr.status]}</span>
+        <Badge tone={TONE[cr.status]}>{CR_STATUS[cr.status]}</Badge>
       </div>
 
       {entries.length ? (
-        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-sm">
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] sm:grid-cols-4">
           {entries.map(([k, v]) => (
-            <div key={k}><dt className="text-[11px] uppercase tracking-widest text-slate-400">{LABELS[k] ?? k}</dt><dd className="font-semibold text-slate-800">{String(v)}</dd></div>
+            <div key={k}><dt className="text-[11.5px] text-slate-400">{LABELS[k] ?? k}</dt><dd className="font-medium text-slate-800">{String(v)}</dd></div>
           ))}
         </dl>
       ) : null}
 
-      {cr.note ? <p className="text-sm text-slate-600 bg-slate-50 rounded-xl px-3 py-2">Catatan pengaju: {cr.note}</p> : null}
-      {cr.review_note ? <p className="text-sm text-slate-600 bg-slate-50 rounded-xl px-3 py-2">Catatan peninjau: {cr.review_note}</p> : null}
+      {cr.note ? <p className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-[13px] text-slate-600">Catatan pengaju: {cr.note}</p> : null}
+      {cr.review_note ? <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-[13px] text-slate-600">Catatan peninjau: {cr.review_note}</p> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-400">
         <span>Diajukan {fmt(cr.created_at)}{cr.reviewed_at ? ` · ditinjau ${fmt(cr.reviewed_at)}` : ""}</span>
-        {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex items-center gap-1">{actions}</div> : null}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ActionButton from "@/components/admin/ActionButton";
 import RequestCard from "@/components/admin/RequestCard";
+import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
 import type { ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { cancelRequest, submitAthleteDelete } from "./actions";
@@ -30,12 +31,9 @@ export default async function KlubSayaPage({
   const klub = klubData as KlubRow | null;
   const athletes = (athletesData ?? []) as AthleteRow[];
   const requests = (requestsData ?? []) as ChangeRequestRow[];
-  const pending = requests.filter((r) => r.status === "pending");
-  const pendingTargets = new Set(pending.map((r) => r.target_id).filter(Boolean));
+  const pendingTargets = new Set(requests.filter((r) => r.status === "pending").map((r) => r.target_id).filter(Boolean));
 
-  if (!klub) {
-    return <PageHeader title="Klub Saya" description="Akun ini belum terhubung ke klub. Hubungi pengurus cabang." />;
-  }
+  if (!klub) return <PageHeader title="Klub saya" description="Akun ini belum terhubung ke klub. Hubungi pengurus cabang." />;
 
   return (
     <>
@@ -44,81 +42,75 @@ export default async function KlubSayaPage({
         description={`${klub.region} · ${klub.registered ? "Terdaftar resmi" : "Belum terdaftar"}. Setiap perubahan ditinjau pengurus cabang sebelum tampil.`}
         actions={
           <>
-            <Link href={`/keanggotaan/${klub.id}`} target="_blank" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200"><ExternalLink className="w-4 h-4" /> Lihat</Link>
-            <Link href="/admin/klub-saya/ubah" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200"><Pencil className="w-4 h-4" /> Ubah nama klub</Link>
-            <Link href="/admin/klub-saya/atlet/new" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foni-navy text-white text-sm font-bold hover:bg-foni-stardust"><Plus className="w-4 h-4" /> Ajukan atlet baru</Link>
+            <ButtonLink href={`/keanggotaan/${klub.id}`} target="_blank" variant="secondary"><ExternalLink className="h-4 w-4" /> Lihat</ButtonLink>
+            <ButtonLink href="/admin/klub-saya/ubah" variant="secondary"><Pencil className="h-4 w-4" /> Ubah nama klub</ButtonLink>
+            <ButtonLink href="/admin/klub-saya/atlet/new"><Plus className="h-4 w-4" /> Ajukan atlet baru</ButtonLink>
           </>
         }
       />
+      {submitted ? <div className="mb-4"><Notice tone="success">Pengajuan terkirim dan menunggu persetujuan pengurus cabang.</Notice></div> : null}
 
-      {submitted ? (
-        <p className="mb-4 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
-          Pengajuan terkirim dan menunggu persetujuan pengurus cabang.
-        </p>
-      ) : null}
-
-      <section className="mb-10">
-        <h2 className="text-lg font-black text-slate-900 tracking-tight mb-3">Atlet ({athletes.length})</h2>
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-widest text-slate-500">
+      <Panel className="mb-6">
+        <PanelHeader title={`Atlet (${athletes.length})`} />
+        <TableWrap>
+          <Table className="min-w-[560px]">
+            <thead>
               <tr>
-                <th className="text-left font-bold px-4 py-3">Nama</th>
-                <th className="text-left font-bold px-4 py-3">L/P</th>
-                <th className="text-left font-bold px-4 py-3">Kelas</th>
-                <th className="text-right font-bold px-4 py-3 hidden sm:table-cell">NRE</th>
-                <th className="text-right font-bold px-4 py-3 hidden sm:table-cell">WRE</th>
-                <th className="px-4 py-3" />
+                <Th align="right">No</Th>
+                <Th>Nama</Th>
+                <Th>L/P</Th>
+                <Th>Kelas</Th>
+                <Th align="right" className="hidden sm:table-cell">NRE</Th>
+                <Th align="right" className="hidden sm:table-cell">WRE</Th>
+                <Th />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {athletes.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500">Belum ada atlet.</td></tr>
-              ) : athletes.map((a) => (
-                <tr key={a.id} className="hover:bg-slate-50/60">
-                  <td className="px-4 py-3 font-semibold text-slate-900">
-                    {a.name}
-                    {pendingTargets.has(a.id) ? <span className="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">ada pengajuan</span> : null}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">{a.gender}</td>
-                  <td className="px-4 py-3 text-slate-600">{a.class}</td>
-                  <td className="px-4 py-3 text-right text-slate-600 hidden sm:table-cell">{a.nre || "-"}</td>
-                  <td className="px-4 py-3 text-right text-slate-600 hidden sm:table-cell">{a.wre || "-"}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link href={`/admin/klub-saya/atlet/${a.id}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-foni-navy hover:bg-slate-100"><Pencil className="w-3.5 h-3.5" /> Ajukan ubah</Link>
-                      <ActionButton action={submitAthleteDelete.bind(null, a.id)} confirm={`Ajukan penghapusan "${a.name}"?`} className="text-red-600 hover:bg-red-50">
-                        <Trash2 className="w-3.5 h-3.5" /> Ajukan hapus
+                <tr><td colSpan={7}><EmptyState title="Belum ada atlet" /></td></tr>
+              ) : athletes.map((a, i) => (
+                <tr key={a.id} className={trClass}>
+                  <IndexTd n={i + 1} />
+                  <Td>
+                    <span className="font-medium text-slate-900">{a.name}</span>
+                    {pendingTargets.has(a.id) ? <Badge tone="warning" className="ml-2">ada pengajuan</Badge> : null}
+                  </Td>
+                  <Td>{a.gender}</Td>
+                  <Td>{a.class}</Td>
+                  <Td align="right" className="hidden sm:table-cell tabular-nums">{a.nre || "–"}</Td>
+                  <Td align="right" className="hidden sm:table-cell tabular-nums">{a.wre || "–"}</Td>
+                  <Td align="right">
+                    <div className="flex items-center justify-end gap-0.5">
+                      <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ajukan ubah</Link>
+                      <ActionButton action={submitAthleteDelete.bind(null, a.id)} confirm={`Ajukan penghapusan "${a.name}"?`} variant="danger">
+                        <Trash2 className="h-3.5 w-3.5" /> Ajukan hapus
                       </ActionButton>
                     </div>
-                  </td>
+                  </Td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      </section>
+          </Table>
+        </TableWrap>
+      </Panel>
 
-      <section>
-        <h2 className="text-lg font-black text-slate-900 tracking-tight mb-3">Riwayat pengajuan</h2>
-        {requests.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Belum ada pengajuan.</div>
-        ) : (
-          <div className="space-y-3">
-            {requests.map((cr) => (
-              <RequestCard
-                key={cr.id}
-                cr={cr}
-                actions={cr.status === "pending" ? (
-                  <ActionButton action={cancelRequest.bind(null, cr.id)} confirm="Batalkan pengajuan ini?" className="text-slate-600 hover:bg-slate-100">
-                    <X className="w-3.5 h-3.5" /> Batalkan
-                  </ActionButton>
-                ) : null}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+      <h2 className="mb-3 text-[15px] font-semibold text-slate-900">Riwayat pengajuan</h2>
+      {requests.length === 0 ? (
+        <Panel><EmptyState title="Belum ada pengajuan" /></Panel>
+      ) : (
+        <div className="space-y-3">
+          {requests.map((cr, i) => (
+            <RequestCard
+              key={cr.id}
+              cr={cr}
+              index={i + 1}
+              actions={cr.status === "pending" ? (
+                <ActionButton action={cancelRequest.bind(null, cr.id)} confirm="Batalkan pengajuan ini?"><X className="h-3.5 w-3.5" /> Batalkan</ActionButton>
+              ) : null}
+            />
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -59,3 +59,10 @@ export async function deleteEvent(id: string): Promise<{ error?: string }> {
   revalidateEvents(id);
   return {};
 }
+
+export async function loadMoreEvents(filters: import("./data").EventFilters, page: number) {
+  await requireRole("superadmin", "admin");
+  const { fetchEvents, renderEventRows } = await import("./data");
+  const { rows, hasMore } = await fetchEvents(filters, page);
+  return { rows: renderEventRows(rows, page), hasMore };
+}

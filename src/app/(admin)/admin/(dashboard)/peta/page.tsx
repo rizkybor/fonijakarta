@@ -1,96 +1,68 @@
-import Link from "next/link";
-import Image from "next/image";
 import type { Metadata } from "next";
-import { Plus, Pencil } from "lucide-react";
+import { Plus } from "lucide-react";
 import { requireRole, regionScope } from "@/lib/auth/admin";
-import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
-import DeleteButton from "@/components/admin/DeleteButton";
 import SavedNotice from "@/components/admin/SavedNotice";
-import type { PetaRow } from "@/lib/validations/peta";
-import { deletePeta } from "./actions";
+import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
+import InfiniteTable from "@/components/admin/InfiniteTable";
+import { ButtonLink, EmptyState, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
+import { REGIONS } from "@/lib/regions";
+import { MAP_STATUSES } from "@/lib/validations/peta";
+import { fetchPeta, renderPetaRows, type PetaFilters } from "./data";
+import { loadMorePeta } from "./actions";
 
 export const metadata: Metadata = { title: "Galeri Peta" };
 
 export default async function AdminPetaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<PetaFilters & { saved?: string }>;
 }) {
   const session = await requireRole("superadmin", "admin", "cabang");
   const scope = regionScope(session);
-  const { saved } = await searchParams;
+  const { saved, ...filters } = await searchParams;
+  const first = await fetchPeta(filters, 1, scope);
 
-  const supabase = await createServerSupabase();
-  let query = supabase
-    .from("galeripeta")
-    .select("id, name, region, scale, year, status, image")
-    .order("region")
-    .order("name")
-    .limit(300);
-  if (scope) query = query.eq("region", scope);
-  const { data, error } = await query;
-  const rows = (data ?? []) as Pick<PetaRow, "id" | "name" | "region" | "scale" | "year" | "status" | "image">[];
+  const fields: FilterField[] = [
+    { name: "q", label: "Cari nama peta", type: "search", placeholder: "Cari nama peta…" },
+    ...(scope ? [] : [{ name: "region", label: "Wilayah", type: "select", options: REGIONS.map((r) => ({ value: r, label: r })) } as FilterField]),
+    { name: "status", label: "Status", type: "select", options: MAP_STATUSES.map((s) => ({ value: s.value, label: s.label })) },
+  ];
 
   return (
     <>
       <PageHeader
-        title="Galeri Peta"
-        description="Koleksi peta orienteering yang tampil di halaman Maps."
-        actions={
-          <Link href="/admin/peta/new" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foni-navy text-white text-sm font-bold hover:bg-foni-stardust">
-            <Plus className="w-4 h-4" /> Tambah peta
-          </Link>
-        }
+        title="Galeri peta"
+        description={scope ? `Peta di wilayah ${scope}.` : "Koleksi peta orienteering di halaman Maps."}
+        actions={<ButtonLink href="/admin/peta/new"><Plus className="h-4 w-4" /> Tambah peta</ButtonLink>}
       />
-      <SavedNotice show={Boolean(saved)} error={error?.message} />
+      <SavedNotice show={Boolean(saved)} />
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-xs uppercase tracking-widest text-slate-500">
-            <tr>
-              <th className="text-left font-bold px-4 py-3">Peta</th>
-              <th className="text-left font-bold px-4 py-3 hidden md:table-cell">Wilayah</th>
-              <th className="text-left font-bold px-4 py-3 hidden md:table-cell">Skala</th>
-              <th className="text-left font-bold px-4 py-3 hidden lg:table-cell">Tahun</th>
-              <th className="text-left font-bold px-4 py-3">Status</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-500">Belum ada peta.</td></tr>
-            ) : rows.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50/60">
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0">
-                      {row.image ? <Image src={row.image} alt="" fill unoptimized className="object-cover" /> : null}
-                    </div>
-                    <span className="font-semibold text-slate-900">{row.name}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-3 hidden md:table-cell text-slate-600">{row.region}</td>
-                <td className="px-4 py-3 hidden md:table-cell text-slate-600">{row.scale}</td>
-                <td className="px-4 py-3 hidden lg:table-cell text-slate-600">{row.year}</td>
-                <td className="px-4 py-3">
-                  {row.status === "Active" ? (
-                    <span className="inline-flex px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">Aktif</span>
-                  ) : (
-                    <span className="inline-flex px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">Perlu pembaruan</span>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <Link href={`/admin/peta/${row.id}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-foni-navy hover:bg-slate-100"><Pencil className="w-3.5 h-3.5" /> Ubah</Link>
-                    <DeleteButton label={row.name} action={deletePeta.bind(null, row.id)} />
-                  </div>
-                </td>
+      <Panel>
+        <FilterBar fields={fields} />
+        <TableWrap>
+          <Table>
+            <thead>
+              <tr>
+                <Th align="right">No</Th>
+                <Th>Peta</Th>
+                <Th className="hidden md:table-cell">Wilayah</Th>
+                <Th className="hidden md:table-cell">Skala</Th>
+                <Th className="hidden lg:table-cell">Tahun</Th>
+                <Th>Status</Th>
+                <Th />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <InfiniteTable
+              key={JSON.stringify(filters)}
+              initial={{ rows: renderPetaRows(first.rows, 1), hasMore: first.hasMore }}
+              loadMore={loadMorePeta.bind(null, filters)}
+              colSpan={7}
+              empty={<EmptyState title="Tidak ada peta" description="Ubah filter atau tambah peta baru." />}
+            />
+          </Table>
+        </TableWrap>
+      </Panel>
     </>
   );
 }

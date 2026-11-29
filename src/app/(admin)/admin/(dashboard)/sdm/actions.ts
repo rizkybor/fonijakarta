@@ -59,3 +59,10 @@ export async function deleteSdm(id: string): Promise<{ error?: string }> {
   revalidateSdm();
   return {};
 }
+
+export async function loadMoreSdm(filters: import("./data").SdmFilters, page: number) {
+  const session = await requireRole("superadmin", "admin", "cabang");
+  const { fetchSdm, renderSdmRows } = await import("./data");
+  const { rows, hasMore } = await fetchSdm(filters, page, regionScope(session));
+  return { rows: renderSdmRows(rows, page), hasMore };
+}

@@ -60,22 +60,22 @@ export default function ImageUpload({
       <input type="hidden" name={name} value={url} />
 
       {url ? (
-        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+        <div className="relative aspect-video w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100">
           <Image src={url} alt="" fill unoptimized className="object-cover" />
           <button
             type="button"
             onClick={() => setUrl("")}
-            className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 text-slate-700 flex items-center justify-center shadow hover:bg-white"
+            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md bg-white/95 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-white"
             aria-label="Hapus gambar"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       ) : (
-        <label className="flex flex-col items-center justify-center gap-2 w-full aspect-video rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-500 cursor-pointer hover:border-foni-navy hover:text-foni-navy transition-colors">
-          {uploading ? <Loader2 className="w-6 h-6 animate-spin" /> : <ImagePlus className="w-6 h-6" />}
-          <span className="text-sm font-semibold">{uploading ? "Mengunggah..." : "Pilih gambar"}</span>
-          <span className="text-xs text-slate-400">JPG, PNG, WebP, GIF, SVG. Maks 5 MB.</span>
+        <label className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-100">
+          {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+          <span className="text-[13.5px] font-medium">{uploading ? "Mengunggah..." : "Pilih gambar"}</span>
+          <span className="text-[12px] text-slate-400">JPG, PNG, WebP, GIF, SVG. Maks 5 MB.</span>
           <input
             ref={fileRef}
             type="file"
@@ -87,7 +87,7 @@ export default function ImageUpload({
         </label>
       )}
 
-      {message ? <p className="text-xs font-medium text-red-600">{message}</p> : null}
+      {message ? <p className="text-[12.5px] text-red-600">{message}</p> : null}
     </div>
   );
 }

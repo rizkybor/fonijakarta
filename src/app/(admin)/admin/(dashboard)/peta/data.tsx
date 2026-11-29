@@ -1,0 +1,58 @@
+import "server-only";
+
+import Link from "next/link";
+import Image from "next/image";
+import { Pencil } from "lucide-react";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { PAGE_SIZE, pageRangePlusOne, splitPage, likePattern } from "@/lib/paging";
+import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui";
+import DeleteButton from "@/components/admin/DeleteButton";
+import type { PetaRow } from "@/lib/validations/peta";
+import { deletePeta } from "./actions";
+
+export type PetaFilters = { q?: string; region?: string; status?: string };
+type Row = Pick<PetaRow, "id" | "name" | "region" | "scale" | "year" | "status" | "image">;
+
+export async function fetchPeta(filters: PetaFilters, page: number, scope: string | null) {
+  const supabase = await createServerSupabase();
+  const [from, to] = pageRangePlusOne(page);
+  let q = supabase
+    .from("galeripeta")
+    .select("id, name, region, scale, year, status, image")
+    .order("region").order("name")
+    .range(from, to);
+  const region = scope ?? filters.region;
+  if (region) q = q.eq("region", region);
+  if (filters.q) q = q.ilike("name", likePattern(filters.q));
+  if (filters.status) q = q.eq("status", filters.status);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return splitPage((data ?? []) as Row[]);
+}
+
+export function renderPetaRows(rows: Row[], page: number) {
+  const offset = (page - 1) * PAGE_SIZE;
+  return rows.map((row, i) => (
+    <tr key={row.id} className={trClass}>
+      <IndexTd n={offset + i + 1} />
+      <Td>
+        <div className="flex items-center gap-3">
+          <div className="relative h-9 w-14 shrink-0 overflow-hidden rounded bg-slate-100">
+            {row.image ? <Image src={row.image} alt="" fill unoptimized sizes="56px" className="object-cover" /> : null}
+          </div>
+          <span className="font-medium text-slate-900">{row.name}</span>
+        </div>
+      </Td>
+      <Td className="hidden md:table-cell">{row.region}</Td>
+      <Td className="hidden md:table-cell">{row.scale}</Td>
+      <Td className="hidden lg:table-cell">{row.year}</Td>
+      <Td>{row.status === "Active" ? <Badge tone="success">Aktif</Badge> : <Badge tone="warning">Perlu pembaruan</Badge>}</Td>
+      <Td align="right">
+        <div className="flex items-center justify-end gap-0.5">
+          <Link href={`/admin/peta/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+          <DeleteButton label={row.name} action={deletePeta.bind(null, row.id)} />
+        </div>
+      </Td>
+    </tr>
+  ));
+}

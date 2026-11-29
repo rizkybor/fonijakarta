@@ -60,3 +60,10 @@ export async function deletePeta(id: string): Promise<{ error?: string }> {
   revalidatePeta();
   return {};
 }
+
+export async function loadMorePeta(filters: import("./data").PetaFilters, page: number) {
+  const session = await requireRole("superadmin", "admin", "cabang");
+  const { fetchPeta, renderPetaRows } = await import("./data");
+  const { rows, hasMore } = await fetchPeta(filters, page, regionScope(session));
+  return { rows: renderPetaRows(rows, page), hasMore };
+}

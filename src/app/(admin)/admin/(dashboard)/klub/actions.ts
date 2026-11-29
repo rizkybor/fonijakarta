@@ -116,3 +116,10 @@ export async function deleteAthlete(klubId: string, athleteId: string): Promise<
   revalidateKlub(klubId);
   return {};
 }
+
+export async function loadMoreKlub(filters: import("./data").KlubFilters, page: number) {
+  const session = await requireRole("superadmin", "admin", "cabang");
+  const { fetchKlub, renderKlubRows } = await import("./data");
+  const { rows, hasMore } = await fetchKlub(filters, page, regionScope(session));
+  return { rows: renderKlubRows(rows, page), hasMore };
+}

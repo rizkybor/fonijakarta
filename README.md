@@ -43,6 +43,16 @@ Env yang wajib ada: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY` di Vercel; aplikasi tidak membutuhkannya.
 Jalankan migrasi baru di Supabase **sebelum** deploy frontend yang bergantung padanya.
 
+## Uji performa admin
+
+Jalankan build + server produksi, lalu skrip berikut (login memakai `ADMIN_EMAIL`/`ADMIN_PASSWORD` di `.env.local`,
+hanya GET, tidak mengubah data):
+
+```bash
+npx -y pnpm@10 build && npx -y pnpm@10 exec next start -p 3005 &
+node --env-file=.env.local supabase/scripts/perf-admin.mjs
+```
+
 ## Perintah
 
 ```bash

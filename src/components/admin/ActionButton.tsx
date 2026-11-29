@@ -3,20 +3,19 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { buttonClass } from "@/components/admin/ui";
 
 export default function ActionButton({
   action,
   confirm,
   prompt,
-  className,
+  variant = "ghost",
   children,
 }: {
   action: (note?: string) => Promise<{ error?: string }>;
   confirm?: string;
-  /** Jika diisi, tampilkan prompt catatan dan kirim nilainya ke action. */
   prompt?: string;
-  className?: string;
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -24,11 +23,11 @@ export default function ActionButton({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <span className="inline-flex flex-col items-end gap-1">
+    <span className="inline-flex flex-col items-end">
       <button
         type="button"
         disabled={pending}
-        className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-60", className)}
+        className={buttonClass(variant, "sm")}
         onClick={() => {
           let note: string | undefined;
           if (prompt) {
@@ -44,7 +43,7 @@ export default function ActionButton({
           });
         }}
       >
-        {pending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+        {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
         {children}
       </button>
       {error ? <span className="text-[11px] text-red-600">{error}</span> : null}

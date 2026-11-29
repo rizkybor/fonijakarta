@@ -77,7 +77,13 @@ Kecamatan Cengkareng, Kota Jakarta Barat, Daerah Khusus Ibukota Jakarta (11730)<
         </div>
 
         <div className="pt-8 border-t border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-slate-500">
-          <p>&copy; {new Date().getFullYear()} Pengurus Provinsi DKI Jakarta FONI. All rights reserved.</p>
+          <p>
+            &copy; {new Date().getFullYear()} Pengurus Provinsi DKI Jakarta FONI. All rights reserved.
+            <span className="block md:inline md:ml-3 md:pl-3 md:border-l md:border-slate-700">
+              Website by{" "}
+              <a href="https://jcdigital.co.id" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white transition-colors">JC Digital</a>
+            </span>
+          </p>
           <div className="flex items-center gap-6">
             <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
             <Link href="/terms-of-service" className="hover:text-white transition-colors">Terms of Service</Link>
