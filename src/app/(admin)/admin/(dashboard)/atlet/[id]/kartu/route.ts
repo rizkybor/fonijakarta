@@ -7,7 +7,7 @@ import { recapScope, type RecapRow } from "../../data";
 
 export const dynamic = "force-dynamic";
 
-/** PDF ID Card atlet. Boleh: provinsi, cabang wilayahnya, klub pemilik (sama dengan akses Rekap atlet). */
+/** PDF FIDI (FONI DKI Identity) atlet. Boleh: provinsi, cabang wilayahnya, klub pemilik (sama dengan akses Rekap atlet). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await requirePermission("atlet.view");
   const { id } = await params;
@@ -18,11 +18,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const a = data as RecapRow & { member_no: string | null };
   const scope = recapScope(session);
   if (!a || (scope.region && a.region !== scope.region) || (scope.klubId && a.klub_id !== scope.klubId)) return NextResponse.json({ error: "Tidak ditemukan" }, { status: 404 });
-  if (!a.member_no) return NextResponse.json({ error: "Nomor anggota belum ada. Jalankan migrasi 2000." }, { status: 500 });
+  if (!a.member_no) return NextResponse.json({ error: "Nomor anggota belum ada. Jalankan migrasi 2000 dan 2100." }, { status: 500 });
 
   const year = new Date().getFullYear() + 1;
   const bytes = await buildIdCard({
-    kind: "atlet", memberNo: a.member_no, name: a.name, title: `Atlet · ${a.class} · ${a.gender === "L" ? "Putra" : "Putri"}`,
+    kind: "atlet", memberNo: a.member_no, name: a.name, title: `Atlet · Kelas ${a.class} · ${a.gender === "L" ? "Putra" : "Putri"}`,
     klub: a.klub_name, region: a.region, photo: a.photo,
     details: [
       ...(a.birth_date ? [["Tanggal lahir", `${a.birth_place ? `${a.birth_place}, ` : ""}${fmtDate(a.birth_date, "long")}`] as [string, string]] : []),
@@ -32,5 +32,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     ],
     validUntil: `31 Des ${year}`, verifyUrl: `${SITE_URL}/verifikasi/${a.member_no}`,
   });
-  return pdfResponse(bytes, `idcard-${a.member_no}-${safeFilename(a.name)}.pdf`);
+  return pdfResponse(bytes, `${a.member_no}-${safeFilename(a.name)}.pdf`);
 }

@@ -27,7 +27,7 @@ export default function SdmForm({
     <form action={formAction} className="max-w-2xl space-y-6">
       <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[150px_1fr]">
-          <FormField label="Foto" error={fe.photo} hint="Untuk ID Card. Persegi, wajah jelas.">
+          <FormField label="Foto" error={fe.photo} hint="Untuk kartu FIDI. Persegi, wajah jelas.">
             <ImageUpload name="photo" folder="klub" aspect="square" defaultValue={initial?.photo ?? ""} />
           </FormField>
           <div className="space-y-4">

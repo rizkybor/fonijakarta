@@ -45,7 +45,7 @@ export function renderSdmRows(rows: Row[], page: number) {
       <Td className="hidden lg:table-cell tabular-nums">{row.phone}</Td>
       <Td align="right">
         <div className="flex items-center justify-end gap-0.5">
-          <a href={`/admin/sdm/${row.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh ID Card (PDF)"><IdCard className="h-3.5 w-3.5" /> ID Card</a>
+          <a href={`/admin/sdm/${row.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
           <Link href={`/admin/sdm/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
           <DeleteButton label={row.name} action={deleteSdm.bind(null, row.id)} />
         </div>

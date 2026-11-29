@@ -83,7 +83,7 @@ export default async function EditKlubPage({
                     {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                     <Td align="right">
                       <div className="flex items-center justify-end gap-0.5">
-                        <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh ID Card (PDF)"><IdCard className="h-3.5 w-3.5" /> ID Card</a>
+                        <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
                         <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
                         <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
                         <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} />

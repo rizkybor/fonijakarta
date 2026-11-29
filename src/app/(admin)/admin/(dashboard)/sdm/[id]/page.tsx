@@ -27,7 +27,7 @@ export default async function EditSdmPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <PageHeader title="Ubah SDM tersertifikasi" description={sdm.member_no ? `${sdm.name} · ${sdm.member_no}` : sdm.name} actions={<ButtonLink href={`/admin/sdm/${sdm.id}/kartu`} variant="secondary" target="_blank"><IdCard className="h-4 w-4" /> ID Card (PDF)</ButtonLink>} />
+      <PageHeader title="Ubah SDM tersertifikasi" description={sdm.member_no ? `${sdm.name} · ${sdm.member_no}` : sdm.name} actions={<ButtonLink href={`/admin/sdm/${sdm.id}/kartu`} variant="secondary" target="_blank"><IdCard className="h-4 w-4" /> FIDI (PDF)</ButtonLink>} />
       <SdmForm action={updateSdm.bind(null, sdm.id)} lockedRegion={scope} initial={sdm} clubNames={(clubs ?? []).map((c) => c.name)} />
       <AuditTrail row={sdm} className="mt-5 max-w-2xl" />
     </>

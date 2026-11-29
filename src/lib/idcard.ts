@@ -5,43 +5,48 @@ import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type PDFImage } from "pdf-lib";
 import QRCode from "qrcode";
 import sharp from "sharp";
+import { WORDMARK_DOTS, WORDMARK_H, WORDMARK_PATHS, WORDMARK_W } from "@/lib/fidiWordmark";
 
 /**
- * ID Card anggota FONI DKI Jakarta: CR80 portrait (54 × 85,6 mm), 2 halaman (depan & belakang).
- * Gaya: putih premium, pola kontur biru halus, aksen oranye. Font standar PDF (tanpa embed) agar file kecil.
+ * FIDI (FONI DKI Identity), kartu anggota FONI DKI Jakarta: CR80 portrait (54 × 85,6 mm), 2 halaman.
+ * Gaya: minimal dan tenang; putih, tipografi ringan, garis rambut, foto bersudut lembut, aksen oranye kecil.
+ * Font standar PDF (tanpa embed) agar file kecil.
  */
 export type CardPerson = {
   kind: "atlet" | "sdm";
   memberNo: string;
   name: string;
-  /** Baris di bawah nama, mis. "ATLET · M21" atau "MAPPER TERSERTIFIKASI" */
+  /** Baris di bawah nama, mis. "Atlet · M21 · Putra" */
   title: string;
   klub: string;
   region: string;
   photo?: string | null;
-  /** Pasangan label/nilai untuk halaman belakang */
   details: [string, string][];
-  /** Tahun berlaku s.d. */
   validUntil: string;
   verifyUrl: string;
 };
 
 export const SITE_URL = "https://fonijakarta.web.id";
+export const CARD_NAME = "FIDI";
+export const CARD_FULL_NAME = "FONI DKI Identity";
 const NAVY = rgb(8 / 255, 8 / 255, 89 / 255);
 const ORANGE = rgb(250 / 255, 174 / 255, 71 / 255);
-const SLATE = rgb(71 / 255, 85 / 255, 105 / 255);
-const MUTED = rgb(148 / 255, 163 / 255, 184 / 255);
+const INK = rgb(17 / 255, 24 / 255, 39 / 255);
+const GREY = rgb(107 / 255, 114 / 255, 128 / 255);
+const LIGHT = rgb(156 / 255, 163 / 255, 175 / 255);
+const HAIR = rgb(229 / 255, 231 / 255, 235 / 255);
 const WHITE = rgb(1, 1, 1);
-const W = 153.07, H = 242.65; // pt
+const W = 153.07, H = 242.65, M = 11; // pt; M = margin
 
 let logoCache: Buffer | null = null;
 async function logoPng(): Promise<Buffer> {
   if (logoCache) return logoCache;
-  const src = await readFile(path.join(process.cwd(), "public/logo/logofonidkiwhite.png"));
-  logoCache = await sharp(src).resize({ width: 140, withoutEnlargement: true }).png({ compressionLevel: 9, palette: true }).toBuffer();
+  const src = await readFile(path.join(process.cwd(), "public/logo/logofonidki.png"));
+  logoCache = await sharp(src).trim().resize({ width: 200, withoutEnlargement: true }).png({ compressionLevel: 9, palette: true }).toBuffer();
   return logoCache;
 }
 
+/** Foto bulat (dimasker lingkaran, di-flatten ke putih lalu JPEG kecil). */
 async function photoJpeg(url: string | null | undefined): Promise<Buffer | null> {
   if (!url || !/^https?:\/\//.test(url)) return null;
   try {
@@ -49,127 +54,172 @@ async function photoJpeg(url: string | null | undefined): Promise<Buffer | null>
     if (!res.ok) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 10 * 1024 * 1024) return null;
-    return await sharp(buf).rotate().resize(300, 400, { fit: "cover", position: "attention" }).jpeg({ quality: 74, mozjpeg: true }).toBuffer();
+    const d = 360;
+    const mask = Buffer.from(`<svg width="${d}" height="${d}"><circle cx="${d / 2}" cy="${d / 2}" r="${d / 2}" fill="#fff"/></svg>`);
+    // sharp menjalankan flatten sebelum composite apa pun urutannya, jadi masker dulu (PNG alpha), lalu ratakan ke putih
+    const masked = await sharp(buf).rotate().resize(d, d, { fit: "cover", position: "attention" }).ensureAlpha()
+      .composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+    return await sharp(masked).flatten({ background: "#ffffff" }).jpeg({ quality: 76, mozjpeg: true }).toBuffer();
   } catch { return null; }
 }
 
-/** Pola kontur peta orienteering: kurva biru sangat tipis. */
-function drawContours(page: PDFPage, yFrom: number, yTo: number) {
-  const lines = 9;
-  for (let i = 0; i < lines; i++) {
-    const y = yFrom + ((yTo - yFrom) * (i + 0.5)) / lines;
-    const amp = 6 + (i % 3) * 3, sh = (i * 17) % 40;
-    const d = `M -10 ${y} C ${20 + sh} ${y - amp}, ${50 + sh} ${y + amp}, ${80 + sh} ${y - amp / 2} S ${130 + sh} ${y + amp}, ${W + 20} ${y - amp / 3}`;
-    page.drawSvgPath(d, { borderColor: NAVY, borderWidth: 0.45, borderOpacity: 0.09, x: 0, y: H });
-  }
-}
-
-/** Bendera kontrol orienteering kecil (oranye/putih) sebagai tanda merek. */
-function drawControlFlag(page: PDFPage, x: number, y: number, s: number) {
-  page.drawRectangle({ x, y, width: s, height: s, color: WHITE, borderColor: ORANGE, borderWidth: 0.6 });
-  // drawSvgPath: titik asal di kiri-atas, sumbu y ke bawah
-  page.drawSvgPath(`M 0 0 L ${s} 0 L 0 ${s} Z`, { color: ORANGE, x, y: y + s });
+/** Wordmark "fidi" dengan tinggi `h` pt; (x, yBottom) = pojok kiri-bawah. */
+function drawWordmark(page: PDFPage, x: number, yBottom: number, h: number, color = NAVY) {
+  const s = h / WORDMARK_H;
+  for (const d of WORDMARK_PATHS) page.drawSvgPath(d, { x, y: yBottom + h, scale: s, color });
+  for (const c of WORDMARK_DOTS) page.drawCircle({ x: x + c.cx * s, y: yBottom + h - c.cy * s, size: c.r * s, color: ORANGE });
+  return (WORDMARK_W * s);
 }
 
 function fitText(font: PDFFont, text: string, size: number, maxWidth: number): { text: string; size: number } {
   let s = size;
-  while (s > 5 && font.widthOfTextAtSize(text, s) > maxWidth) s -= 0.5;
+  while (s > 4.5 && font.widthOfTextAtSize(text, s) > maxWidth) s -= 0.5;
   if (font.widthOfTextAtSize(text, s) <= maxWidth) return { text, size: s };
   let t = text;
   while (t.length > 3 && font.widthOfTextAtSize(`${t}…`, s) > maxWidth) t = t.slice(0, -1);
   return { text: `${t}…`, size: s };
 }
-function centered(page: PDFPage, font: PDFFont, text: string, y: number, size: number, color = NAVY, maxWidth = W - 16) {
+/**
+ * Nama untuk kartu: bila terlalu panjang pada ukuran `size`, nama belakang disingkat menjadi inisial
+ * satu per satu dari belakang (nama depan tetap utuh), lalu baru diperkecil.
+ * "Muhammad Rizky Adiwinata Nugroho" -> "Muhammad Rizky Adiwinata N." -> "Muhammad Rizky A. N." ...
+ */
+export function displayName(font: PDFFont, name: string, size: number, maxWidth: number): string {
+  const clean = name.replace(/\s+/g, " ").trim();
+  if (font.widthOfTextAtSize(clean, size) <= maxWidth) return clean;
+  const words = clean.split(" ");
+  for (let keep = words.length - 1; keep >= 1; keep--) {
+    const t = [...words.slice(0, keep), ...words.slice(keep).map((w) => `${w[0].toUpperCase()}.`)].join(" ");
+    if (font.widthOfTextAtSize(t, size) <= maxWidth) return t;
+  }
+  return [words[0], ...words.slice(1).map((w) => `${w[0].toUpperCase()}.`)].join(" ");
+}
+function centered(page: PDFPage, font: PDFFont, text: string, y: number, size: number, color = INK, maxWidth = W - 2 * M) {
   const f = fitText(font, text, size, maxWidth);
   page.drawText(f.text, { x: (W - font.widthOfTextAtSize(f.text, f.size)) / 2, y, size: f.size, font, color });
+}
+/** Label kecil kapital berjarak lebar (gaya "eyebrow"). */
+function eyebrow(page: PDFPage, font: PDFFont, text: string, x: number, y: number, size = 3.8, color = LIGHT) {
+  const t = text.toUpperCase(); let cx = x;
+  for (const ch of t) { page.drawText(ch, { x: cx, y, size, font, color }); cx += font.widthOfTextAtSize(ch, size) + size * 0.22; }
+  return cx - x;
+}
+function hairline(page: PDFPage, y: number, x1 = M, x2 = W - M) {
+  page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness: 0.35, color: HAIR });
+}
+/**
+ * Latar tipis (Opsi B): geometri bendera kontrol diperbesar hingga keluar kartu;
+ * satu garis diagonal halus dan separuh kartu bersemburat oranye sangat tipis.
+ * `flip` membalik arah agar depan & belakang saling bercermin.
+ */
+function sweep(page: PDFPage, flip = false) {
+  const tri = flip ? `M 0 0 L ${W} ${H} L 0 ${H} Z` : `M 0 ${H} L ${W} 0 L ${W} ${H} Z`;
+  page.drawSvgPath(tri, { x: 0, y: H, color: ORANGE, opacity: 0.045 });
+  page.drawLine({ start: { x: 0, y: flip ? H : 0 }, end: { x: W, y: flip ? 0 : H }, thickness: 0.6, color: NAVY, opacity: 0.07 });
+}
+/** Bendera kontrol mini penuh warna sebagai "tanda tangan" kecil. (x, y) = pojok kiri-bawah. */
+function miniFlag(page: PDFPage, x: number, y: number, s = 7) {
+  page.drawRectangle({ x, y, width: s, height: s, color: WHITE, borderColor: NAVY, borderWidth: 0.5, borderOpacity: 0.5 });
+  page.drawSvgPath(`M 0 ${s} L ${s} 0 L ${s} ${s} Z`, { x, y: y + s, color: ORANGE });
 }
 
 export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`ID Card ${p.memberNo} – ${p.name}`);
+  pdf.setTitle(`${CARD_NAME} ${p.memberNo} – ${p.name}`);
+  pdf.setSubject(CARD_FULL_NAME);
   pdf.setAuthor("FONI DKI Jakarta");
   pdf.setProducer("fonijakarta.web.id");
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const reg = await pdf.embedFont(StandardFonts.Helvetica);
   const logo = await pdf.embedPng(await logoPng());
-  const qrBuf = await QRCode.toBuffer(p.verifyUrl, { type: "png", errorCorrectionLevel: "M", margin: 0, scale: 3, color: { dark: "#080859", light: "#ffffff" } });
-  const qr = await pdf.embedPng(qrBuf);
+  const qr = await pdf.embedPng(await QRCode.toBuffer(p.verifyUrl, { type: "png", errorCorrectionLevel: "M", margin: 0, scale: 3, color: { dark: "#111827", light: "#ffffff" } }));
   const photoBuf = await photoJpeg(p.photo);
   const photo: PDFImage | null = photoBuf ? await pdf.embedJpg(photoBuf) : null;
+  const kindLabel = p.kind === "atlet" ? "Atlet" : "Tenaga ahli";
 
   // ---------- DEPAN ----------
   const f = pdf.addPage([W, H]);
   f.drawRectangle({ x: 0, y: 0, width: W, height: H, color: WHITE });
-  drawContours(f, 10, 150);
-  // pita atas
-  const band = 44;
-  f.drawRectangle({ x: 0, y: H - band, width: W, height: band, color: NAVY });
-  f.drawRectangle({ x: 0, y: H - band - 2, width: W, height: 2, color: ORANGE });
-  const ls = 26, lr = logo.scale(ls / logo.width);
-  f.drawImage(logo, { x: 9, y: H - band + (band - lr.height) / 2, width: lr.width, height: lr.height });
-  f.drawText("FONI DKI JAKARTA", { x: 9 + ls + 6, y: H - 19, size: 7.6, font: bold, color: WHITE });
-  f.drawText("Federasi Orienteering Nasional Indonesia", { x: 9 + ls + 6, y: H - 27.5, size: 4.3, font: reg, color: WHITE, opacity: 0.8 });
-  f.drawText(p.kind === "atlet" ? "KARTU ANGGOTA ATLET" : "KARTU TENAGA AHLI", { x: 9 + ls + 6, y: H - 36, size: 4.6, font: bold, color: ORANGE });
+  sweep(f);
+  // kepala: wordmark kiri, logo FONI kanan
+  const wmH = 11;
+  drawWordmark(f, M, H - M - wmH, wmH);
+  eyebrow(f, reg, CARD_FULL_NAME, M + 0.5, H - M - wmH - 6.5, 3.4, LIGHT);
+  // logo FONI: tinggi ruang kosong di-trim, pusat vertikal disejajarkan dengan pusat wordmark
+  const lw = 30, lr = logo.scale(lw / logo.width), wmCenter = H - M - wmH / 2;
+  f.drawImage(logo, { x: W - M - lr.width, y: wmCenter - lr.height / 2, width: lr.width, height: lr.height });
 
-  // foto
-  const pw = 62, ph = 82, px = (W - pw) / 2, py = H - band - 14 - ph;
-  f.drawRectangle({ x: px - 2, y: py - 2, width: pw + 4, height: ph + 4, color: WHITE, borderColor: NAVY, borderWidth: 0.8 });
-  if (photo) f.drawImage(photo, { x: px, y: py, width: pw, height: ph });
+  // foto bulat dengan bingkai dua lingkaran (simbol finish orienteering)
+  const pd = 74, pr = pd / 2, cx = W / 2, cy = H - 54 - pr;
+  f.drawCircle({ x: cx, y: cy, size: pr + 6.5, borderColor: NAVY, borderWidth: 1.1 });
+  f.drawCircle({ x: cx, y: cy, size: pr + 2.6, borderColor: ORANGE, borderWidth: 0.9 });
+  f.drawCircle({ x: cx, y: cy, size: pr, color: rgb(0.95, 0.95, 0.96) });
+  if (photo) f.drawImage(photo, { x: cx - pr, y: cy - pr, width: pd, height: pd });
   else {
-    f.drawRectangle({ x: px, y: py, width: pw, height: ph, color: rgb(0.95, 0.96, 0.98) });
-    f.drawCircle({ x: px + pw / 2, y: py + ph * 0.64, size: 11, color: rgb(0.8, 0.83, 0.88) });
-    f.drawEllipse({ x: px + pw / 2, y: py + ph * 0.28, xScale: 20, yScale: 13, color: rgb(0.8, 0.83, 0.88) });
+    f.drawCircle({ x: cx, y: cy + pr * 0.22, size: 11, color: rgb(0.86, 0.87, 0.9) });
+    f.drawEllipse({ x: cx, y: cy - pr * 0.5, xScale: 20, yScale: 12, color: rgb(0.86, 0.87, 0.9) });
   }
-  f.drawRectangle({ x: px + pw + 2 - 10, y: py - 2 - 3, width: 12, height: 3, color: ORANGE });
+  const py = cy - pr - 8.5;
 
-  // nama & keterangan
-  let y = py - 16;
-  centered(f, bold, p.name.toUpperCase(), y, 9.5, NAVY);
-  y -= 9; centered(f, bold, p.title.toUpperCase(), y, 5.6, ORANGE);
-  y -= 8.5; centered(f, reg, p.klub, y, 5.8, SLATE);
-  y -= 7; centered(f, reg, p.region.toUpperCase(), y, 4.8, MUTED);
+  // identitas
+  let y = py - 10;
+  const NAME_SIZE = 9;
+  centered(f, bold, displayName(bold, p.name, NAME_SIZE, W - 2 * M), y, NAME_SIZE, INK);
+  y -= 8.5; centered(f, reg, p.title, y, 5.4, GREY);
+  y -= 9; centered(f, reg, p.klub, y, 5.8, INK);
+  y -= 6.5; centered(f, reg, p.region, y, 4.8, LIGHT);
 
-  // bawah: nomor anggota + QR + masa berlaku
+  // kaki: nomor anggota + QR
+  hairline(f, 40);
+  eyebrow(f, reg, "No. anggota", M, 30, 3.6);
+  f.drawText(p.memberNo, { x: M, y: 19.5, size: 7.6, font: bold, color: INK });
+  f.drawText(`Berlaku s.d. ${p.validUntil}`, { x: M, y: 11.5, size: 4.2, font: reg, color: LIGHT });
   const qs = 24;
-  f.drawImage(qr, { x: W - 9 - qs, y: 9, width: qs, height: qs });
-  f.drawText("NO. ANGGOTA", { x: 9, y: 27, size: 4.2, font: bold, color: MUTED });
-  f.drawText(p.memberNo, { x: 9, y: 18.5, size: 7.4, font: bold, color: NAVY });
-  f.drawText(`Berlaku s.d. ${p.validUntil}`, { x: 9, y: 10.5, size: 4.4, font: reg, color: SLATE });
-  drawControlFlag(f, 9, 36, 6);
-  f.drawRectangle({ x: 0, y: 0, width: W, height: 2.2, color: NAVY });
+  f.drawImage(qr, { x: W - M - qs, y: 11, width: qs, height: qs });
+  miniFlag(f, M, 3.2, 6.5);
+  f.drawRectangle({ x: M + 9.5, y: 5.9, width: 12, height: 1.1, color: ORANGE });
 
   // ---------- BELAKANG ----------
   const b = pdf.addPage([W, H]);
   b.drawRectangle({ x: 0, y: 0, width: W, height: H, color: WHITE });
-  drawContours(b, 20, 200);
-  b.drawRectangle({ x: 0, y: H - 16, width: W, height: 16, color: NAVY });
-  b.drawText("FONI DKI JAKARTA", { x: 9, y: H - 11, size: 5.6, font: bold, color: WHITE });
-  b.drawText(p.kind === "atlet" ? "ANGGOTA ATLET" : "TENAGA AHLI TERSERTIFIKASI", { x: W - 9 - bold.widthOfTextAtSize(p.kind === "atlet" ? "ANGGOTA ATLET" : "TENAGA AHLI TERSERTIFIKASI", 4.4), y: H - 11, size: 4.4, font: bold, color: ORANGE });
+  sweep(b, true);
+  const w2 = drawWordmark(b, M, H - M - 8, 8);
+  const tag = fitText(reg, `${CARD_FULL_NAME} · ${kindLabel}`, 4.2, W - 2 * M - w2 - 8);
+  b.drawText(tag.text, { x: W - M - reg.widthOfTextAtSize(tag.text, tag.size), y: H - M - 6, size: tag.size, font: reg, color: LIGHT });
+  void w2;
+  hairline(b, H - M - 14);
 
-  let yy = H - 30;
-  const rows: [string, string][] = [["No. anggota", p.memberNo], ["Nama", p.name], ...p.details, ["Klub", p.klub], ["Wilayah", p.region]];
-  for (const [k, v] of rows) {
-    if (!v) continue;
-    b.drawText(k.toUpperCase(), { x: 9, y: yy, size: 3.9, font: bold, color: MUTED });
-    const fv = fitText(reg, v, 5.8, W - 18);
-    b.drawText(fv.text, { x: 9, y: yy - 7, size: fv.size, font: reg, color: NAVY });
-    b.drawLine({ start: { x: 9, y: yy - 10.5 }, end: { x: W - 9, y: yy - 10.5 }, thickness: 0.3, color: rgb(0.9, 0.92, 0.95) });
-    yy -= 16;
+  // Daftar data: dua kolom untuk nilai pendek, satu kolom untuk nilai panjang
+  const rows: [string, string][] = [["No. anggota", p.memberNo], ["Keanggotaan", kindLabel], ["Nama", p.name], ...p.details, ["Klub", p.klub], ["Wilayah", p.region]].filter(([, v]) => Boolean(v)) as [string, string][];
+  const half = (W - 2 * M - 6) / 2, full = W - 2 * M;
+  const isShort = (v: string) => reg.widthOfTextAtSize(v, 5.9) <= half;
+  let yy = H - M - 26, i = 0;
+  const cell = (k: string, v: string, x: number, maxW: number) => {
+    eyebrow(b, reg, k, x, yy, 3.5);
+    const fv = fitText(reg, v, 5.9, maxW);
+    b.drawText(fv.text, { x, y: yy - 7.5, size: fv.size, font: reg, color: INK });
+  };
+  while (i < rows.length && yy > 78) {
+    const [k, v] = rows[i];
+    if (isShort(v) && i + 1 < rows.length && isShort(rows[i + 1][1])) { cell(k, v, M, half); cell(rows[i + 1][0], rows[i + 1][1], M + half + 6, half); i += 2; }
+    else { cell(k, v, M, full); i += 1; }
+    hairline(b, yy - 11.5);
+    yy -= 17;
   }
 
-  const qb = 44;
-  b.drawImage(qr, { x: 9, y: 22, width: qb, height: qb });
-  const tx = 9 + qb + 6;
-  b.drawText("VERIFIKASI", { x: tx, y: 58, size: 4.2, font: bold, color: MUTED });
-  b.drawText("Pindai kode QR untuk", { x: tx, y: 51, size: 4.6, font: reg, color: SLATE });
-  b.drawText("memastikan keaslian kartu.", { x: tx, y: 45, size: 4.6, font: reg, color: SLATE });
-  b.drawText(p.verifyUrl.replace(/^https?:\/\//, ""), { x: tx, y: 36, size: 3.9, font: reg, color: NAVY });
-  b.drawLine({ start: { x: tx, y: 27 }, end: { x: W - 9, y: 27 }, thickness: 0.4, color: NAVY });
-  b.drawText("Pengurus Provinsi FONI DKI Jakarta", { x: tx, y: 22.5, size: 3.8, font: reg, color: MUTED });
+  const qb = 40;
+  b.drawImage(qr, { x: M, y: 24, width: qb, height: qb });
+  const tx = M + qb + 7;
+  eyebrow(b, reg, "Verifikasi", tx, 58, 3.5);
+  b.drawText("Pindai untuk memastikan", { x: tx, y: 50, size: 4.6, font: reg, color: GREY });
+  b.drawText(`keaslian ${CARD_NAME}.`, { x: tx, y: 44, size: 4.6, font: reg, color: GREY });
+  b.drawText(p.verifyUrl.replace(/^https?:\/\//, ""), { x: tx, y: 35, size: 3.9, font: reg, color: INK });
+  b.drawText("Pengurus Provinsi FONI DKI Jakarta", { x: tx, y: 26, size: 3.8, font: reg, color: LIGHT });
 
-  b.drawText("Kartu ini milik FONI DKI Jakarta dan tidak dapat dipindahtangankan.", { x: 9, y: 12, size: 3.6, font: reg, color: MUTED });
-  b.drawText("Bila ditemukan, hubungi pengurus melalui fonijakarta.web.id", { x: 9, y: 7, size: 3.6, font: reg, color: MUTED });
-  b.drawRectangle({ x: 0, y: 0, width: W, height: 2.2, color: ORANGE });
+  hairline(b, 17);
+  b.drawText(`${CARD_NAME} (${CARD_FULL_NAME}) diterbitkan FONI DKI Jakarta dan tidak dapat dipindahtangankan.`, { x: M, y: 11, size: 3.3, font: reg, color: LIGHT });
+  b.drawText("Bila ditemukan, hubungi pengurus melalui fonijakarta.web.id", { x: M, y: 6.5, size: 3.3, font: reg, color: LIGHT });
+  miniFlag(b, W - M - 6.5, 3.2, 6.5);
 
   return pdf.save({ useObjectStreams: true });
 }

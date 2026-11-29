@@ -6,7 +6,7 @@ import { SDM_ROLES, type SdmRow } from "@/lib/validations/sdm";
 
 export const dynamic = "force-dynamic";
 
-/** PDF ID Card tenaga ahli (SDM tersertifikasi). Boleh: provinsi dan cabang wilayahnya. */
+/** PDF FIDI (FONI DKI Identity) tenaga ahli (SDM tersertifikasi). Boleh: provinsi dan cabang wilayahnya. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await requirePermission("sdm.manage");
   const { id } = await params;
@@ -17,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const s = data as (SdmRow & { member_no?: string | null; photo?: string | null }) | null;
   const scope = regionScope(session);
   if (!s || (scope && s.region !== scope)) return NextResponse.json({ error: "Tidak ditemukan" }, { status: 404 });
-  if (!s.member_no) return NextResponse.json({ error: "Nomor anggota belum ada. Jalankan migrasi 2000." }, { status: 500 });
+  if (!s.member_no) return NextResponse.json({ error: "Nomor anggota belum ada. Jalankan migrasi 2000 dan 2100." }, { status: 500 });
 
   const role = SDM_ROLES.find((r) => r.value === s.role)?.label ?? s.role;
   const year = new Date().getFullYear() + 1;
@@ -27,5 +27,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     details: [["Sertifikasi", role], ["Telepon", s.phone]],
     validUntil: `31 Des ${year}`, verifyUrl: `${SITE_URL}/verifikasi/${s.member_no}`,
   });
-  return pdfResponse(bytes, `idcard-${s.member_no}-${safeFilename(s.name)}.pdf`);
+  return pdfResponse(bytes, `${s.member_no}-${safeFilename(s.name)}.pdf`);
 }

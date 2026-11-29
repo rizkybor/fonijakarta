@@ -68,7 +68,7 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
     <>
       <div className="mb-3"><Link href="/admin/atlet" className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> Rekap atlet</Link></div>
       <PageHeader title={a.name} description={`${a.klub_name} · ${a.region}${a.member_no ? ` · No. anggota ${a.member_no}` : ""}`} actions={<>
-        <ButtonLink href={`/admin/atlet/${a.id}/kartu`} target="_blank"><IdCard className="h-4 w-4" /> ID Card (PDF)</ButtonLink>
+        <ButtonLink href={`/admin/atlet/${a.id}/kartu`} target="_blank"><IdCard className="h-4 w-4" /> FIDI (PDF)</ButtonLink>
         {editHref ? <ButtonLink href={editHref} variant="secondary"><Pencil className="h-4 w-4" /> {session.role === "klub" ? "Ajukan perubahan" : "Ubah data"}</ButtonLink> : null}
       </>} />
 
