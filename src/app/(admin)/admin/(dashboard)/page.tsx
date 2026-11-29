@@ -83,6 +83,7 @@ export default async function AdminDashboardPage({
       <PageHeader
         title="Dashboard"
         description={scope ? `Ringkasan wilayah ${scope}. Anda mengelola klub, atlet, SDM, dan peta di wilayah ini.` : "Ringkasan konten situs FONI Pengprov DKI Jakarta."}
+        actions={<ButtonLink href="/admin/panduan" variant="secondary" size="sm">Panduan</ButtonLink>}
       />
       {forbidden ? <div className="mb-4"><Notice tone="warning">Halaman itu tidak tersedia untuk peran akun Anda.</Notice></div> : null}
 
