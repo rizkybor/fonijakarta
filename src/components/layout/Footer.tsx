@@ -22,7 +22,7 @@ export default function Footer() {
               </div>
             </Link>
             <p className="text-slate-400 mb-6 max-w-md leading-relaxed">
-              Pengurus Provinsi DKI Jakarta Federasi Orienteering Nasional Indonesia (FONI). Wadah pembinaan, pengembangan, dan kompetisi olahraga orienteering di wilayah DKI Jakarta.
+              Situs Resmi Pengurus Provinsi DKI Jakarta Federasi Orienteering Nasional Indonesia (FONI). Wadah pembinaan, pengembangan, dan kompetisi olahraga orienteering di wilayah DKI Jakarta.
             </p>
             <div className="flex items-center gap-4">
               <a href="https://www.instagram.com/foni_jakarta/" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-foni-orange hover:text-white transition-colors">
@@ -80,8 +80,8 @@ Kecamatan Cengkareng, Kota Jakarta Barat, Daerah Khusus Ibukota Jakarta (11730)<
           <p>
             &copy; {new Date().getFullYear()} Pengurus Provinsi DKI Jakarta FONI. All rights reserved.
             <span className="block md:inline md:ml-3 md:pl-3 md:border-l md:border-slate-700">
-              Website by{" "}
-              <a href="https://jcdigital.co.id" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white transition-colors">JC Digital</a>
+              Develope by{" "}
+              <a href="https://jcdigital.co.id" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white transition-colors">JCD</a>
             </span>
           </p>
           <div className="flex items-center gap-6">

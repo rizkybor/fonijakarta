@@ -20,6 +20,9 @@ import HeroVideo from "@/components/home/HeroVideo";
 
 export const revalidate = 60;
 
+// Section SPORTident sementara disembunyikan atas permintaan (2026-11-29).
+const SHOW_TIMING_SECTION = false;
+
 export default async function Home() {
   type UpcomingEvent = {
     id: string;
@@ -491,7 +494,8 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 7. SPORTident Tech (Bento Box Layout) */}
+      {/* 7. SPORTident Tech (Bento Box Layout) — disembunyikan sementara; ubah SHOW_TIMING_SECTION untuk menampilkan */}
+      {SHOW_TIMING_SECTION ? (
       <section className="py-16 sm:py-20 md:py-32 relative mt-12 sm:mt-16 md:mt-24">
         {/* Parallax Background */}
         <div 
@@ -589,6 +593,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      ) : null}
 
     </div>
   );
