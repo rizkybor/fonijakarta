@@ -40,7 +40,8 @@ supabase/seed_legacy/ skrip awal, jangan dijalankan di produksi
 ## Deploy (Vercel)
 
 Env yang wajib ada: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY` di Vercel; aplikasi tidak membutuhkannya.
+`SUPABASE_SERVICE_ROLE_KEY` (server-only) diperlukan agar superadmin bisa membuat akun dan mereset kata sandi dari `/admin/akun`;
+tanpa itu fitur tersebut menampilkan pesan error, fitur lain tetap jalan. Jangan pernah memberi awalan `NEXT_PUBLIC_`.
 Jalankan migrasi baru di Supabase **sebelum** deploy frontend yang bergantung padanya.
 
 ## Uji performa admin
