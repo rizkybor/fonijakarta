@@ -10,7 +10,7 @@ import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
 
 export type AthleteFormState = FormState<AthleteInput>;
-export type KlubNameState = FormState<{ name: string; note?: string }>;
+export type KlubNameState = FormState<{ name: string; logo?: string | null; banner?: string | null; note?: string }>;
 
 async function klubSession() {
   const session = await requireRole("klub");
@@ -33,7 +33,7 @@ export async function submitKlubUpdate(_prev: KlubNameState, formData: FormData)
   const { session, klubId } = await klubSession();
   const { data, state } = parseForm(klubNameSchema, formData);
   if (!data) return state;
-  const err = await submit(klubId, session.userId, "klub_update", { name: data.name }, undefined, data.note);
+  const err = await submit(klubId, session.userId, "klub_update", { name: data.name, logo: data.logo ?? "", banner: data.banner ?? "" }, undefined, data.note);
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }
@@ -50,7 +50,7 @@ export async function submitAthleteCreate(_prev: AthleteFormState, formData: For
   if (!data) return state;
   const { points, error: pointsErr } = await pointsPayload(formData);
   if (pointsErr) return { error: pointsErr };
-  const err = await submit(klubId, session.userId, "athlete_create", { ...data, points });
+  const err = await submit(klubId, session.userId, "athlete_create", { ...data, photo: data.photo ?? "", points });
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }
@@ -61,7 +61,7 @@ export async function submitAthleteUpdate(athleteId: string, _prev: AthleteFormS
   if (!data) return state;
   const { points, error: pointsErr } = await pointsPayload(formData);
   if (pointsErr) return { error: pointsErr };
-  const err = await submit(klubId, session.userId, "athlete_update", { ...data, points }, athleteId);
+  const err = await submit(klubId, session.userId, "athlete_update", { ...data, photo: data.photo ?? "", points }, athleteId);
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }

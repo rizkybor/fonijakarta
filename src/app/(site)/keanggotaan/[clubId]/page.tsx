@@ -1,13 +1,15 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { ArrowLeft, ShieldCheck, MapPin, Users, Trophy, Layers, Mars, Venus } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
 import Roster, { type RosterAthlete } from "@/components/keanggotaan/Roster";
+import Avatar from "@/components/Avatar";
 
-type Athlete = { id: string; name: string; gender: string; class: string; athlete_points?: { system_id: string; points: number }[] };
-type Club = { id: string; name: string; region: string; registered: boolean; athletes: Athlete[] };
+type Athlete = { id: string; name: string; gender: string; class: string; photo?: string | null; athlete_points?: { system_id: string; points: number }[] };
+type Club = { id: string; name: string; region: string; registered: boolean; logo?: string | null; banner?: string | null; athletes: Athlete[] };
 
 export async function generateMetadata({ params }: { params: Promise<{ clubId: string }> }): Promise<Metadata> {
   const { clubId } = await params;
@@ -27,7 +29,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
   const club = (withPoints.error ? (await supabase.from("klub").select("*, athletes (*)").eq("id", clubId).maybeSingle()).data : withPoints.data) as Club | null;
   if (!club) notFound();
 
-  const athletes: RosterAthlete[] = (club.athletes || []).map((a) => ({ id: a.id, name: a.name, gender: a.gender, class: a.class, points: pointsBySystem(a.athlete_points) }));
+  const athletes: RosterAthlete[] = (club.athletes || []).map((a) => ({ id: a.id, name: a.name, gender: a.gender, class: a.class, photo: a.photo ?? null, points: pointsBySystem(a.athlete_points) }));
   const male = athletes.filter((a) => a.gender === "L").length, female = athletes.filter((a) => a.gender === "P").length;
   const classes = Array.from(new Set(athletes.map((a) => a.class))).sort();
   const withAnyPoint = athletes.filter((a) => Object.values(a.points).some((v) => v > 0)).length;
@@ -38,12 +40,24 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
 
   return (
     <div className="min-h-screen bg-slate-50 pb-32">
-      <section className="border-b border-slate-100 bg-white pt-32 pb-10">
+      {club.banner ? (
+        <div className="relative mt-20 h-48 w-full overflow-hidden bg-foni-navy md:h-64">
+          <Image src={club.banner} alt={`Banner ${club.name}`} fill unoptimized priority sizes="100vw" className="object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 to-transparent" />
+        </div>
+      ) : null}
+      <section className={`border-b border-slate-100 bg-white pb-10 ${club.banner ? "pt-6" : "pt-32"}`}>
         <div className="mx-auto max-w-6xl px-6">
           <Link href="/keanggotaan" className="group mb-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400 transition-colors hover:text-foni-navy">
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Semua klub
           </Link>
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="flex min-w-0 items-start gap-5">
+              {club.logo ? (
+                <div className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg md:h-28 md:w-28 ${club.banner ? "-mt-16 md:-mt-20" : ""}`}>
+                  <Image src={club.logo} alt={`Logo ${club.name}`} fill unoptimized sizes="112px" className="object-contain p-2" />
+                </div>
+              ) : null}
             <div className="min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-600"><MapPin className="h-3 w-3" /> {club.region}</span>
@@ -57,6 +71,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-500 md:text-base">
                 Klub orienteering anggota FONI Pengprov DKI Jakarta wilayah {club.region}. Data atlet dan poin diperbarui oleh pengurus klub melalui persetujuan pengurus cabang.
               </p>
+            </div>
             </div>
             <dl className="grid shrink-0 grid-cols-3 gap-2 md:gap-3">
               {[
@@ -90,7 +105,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
             <div className="rounded-3xl border border-slate-200 bg-white p-5">
               <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-slate-400"><Trophy className="h-3.5 w-3.5 text-foni-orange" /> Poin tertinggi</div>
               {best.length ? (
-                <ul className="space-y-1.5">{best.map((b) => <li key={b.system.id} className="flex items-baseline justify-between gap-3 text-sm"><span className="truncate font-semibold text-slate-800">{b.athlete.name}</span><span className="shrink-0 font-mono text-xs text-slate-500">{b.system.name} <span className="font-bold text-slate-900">{b.value.toLocaleString("id-ID")}</span></span></li>)}</ul>
+                <ul className="space-y-1.5">{best.map((b) => <li key={b.system.id} className="flex items-center justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-2"><Avatar src={b.athlete.photo} alt="" size={24} className="rounded-md" /><span className="truncate font-semibold text-slate-800">{b.athlete.name}</span></span><span className="shrink-0 font-mono text-xs text-slate-500">{b.system.name} <span className="font-bold text-slate-900">{b.value.toLocaleString("id-ID")}</span></span></li>)}</ul>
               ) : <p className="text-sm text-slate-400">Belum ada poin tercatat.</p>}
             </div>
           </div>

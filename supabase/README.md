@@ -23,6 +23,8 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 10 | `20261129001000_storage_hardening.sql` | Policy Storage: hanya `folder/uuid.ext` berekstensi gambar yang boleh diunggah |
 | 11 | `20261129001100_point_systems.sql` | Tabel `point_systems` & `athlete_points` (NRE/WRE dapat dinonaktifkan, sistem baru dapat ditambah), migrasi nilai lama, review_change_request pakai `payload.points` |
 | 12 | `20261129001200_submissions_notifications.sql` | Pengajuan umum (`submissions`, `submission_files`), bucket privat `dokumen` 1,5 MB/file, `notifications` + trigger notifikasi, `review_submission()` |
+| 13 | `20261129001300_klub_logo_banner.sql` | Kolom `klub.logo` & `klub.banner`; `review_change_request` menerapkan logo/banner dari pengajuan klub |
+| 14 | `20261129001400_athlete_photo.sql` | Kolom `athletes.photo`; pengajuan atlet membawa foto; avatar default `/image/avatar-default.svg` |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

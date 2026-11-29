@@ -17,11 +17,14 @@ export default function ImageUpload({
   folder,
   defaultValue,
   error,
+  aspect = "video",
 }: {
   name: string;
-  folder: "berita" | "events" | "maps" | "logos";
+  folder: "berita" | "events" | "maps" | "logos" | "klub";
   defaultValue?: string;
   error?: string;
+  /** Rasio pratinjau: "video" (default) atau "square". */
+  aspect?: "video" | "square";
 }) {
   const [url, setUrl] = useState(defaultValue ?? "");
   const [uploading, setUploading] = useState(false);
@@ -61,7 +64,7 @@ export default function ImageUpload({
       <input type="hidden" name={name} value={url} />
 
       {url ? (
-        <div className="relative aspect-video w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+        <div className={`relative w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100 ${aspect === "square" ? "aspect-square" : "aspect-video"}`}>
           <Image src={url} alt="" fill unoptimized className="object-cover" />
           <button
             type="button"
@@ -73,7 +76,7 @@ export default function ImageUpload({
           </button>
         </div>
       ) : (
-        <label className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-100">
+        <label className={`flex ${aspect === "square" ? "aspect-square" : "aspect-video"} w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-100`}>
           {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
           <span className="text-[13.5px] font-medium">{uploading ? "Mengunggah..." : "Pilih gambar"}</span>
           <span className="text-[12px] text-slate-400">JPG, PNG, WebP, GIF, SVG. Maks 5 MB.</span>

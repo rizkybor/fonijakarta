@@ -5,6 +5,7 @@ import { Plus, Pencil, Inbox } from "lucide-react";
 import { requireRole, regionScope, assertRegion } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
+import Avatar from "@/components/Avatar";
 import SavedNotice from "@/components/admin/SavedNotice";
 import DeleteButton from "@/components/admin/DeleteButton";
 import RowLink from "@/components/admin/RowLink";
@@ -75,7 +76,7 @@ export default async function EditKlubPage({
                 ) : athletes.map((a, i) => (
                   <RowLink key={a.id} href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={trClass}>
                     <IndexTd n={i + 1} />
-                    <Td className="font-medium text-slate-900">{a.name}</Td>
+                    <Td><span className="flex items-center gap-2.5"><Avatar src={a.photo} alt="" size={32} className="rounded-lg" /><span className="font-medium text-slate-900">{a.name}</span></span></Td>
                     <Td>{a.gender}</Td>
                     <Td>{a.class}</Td>
                     {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}

@@ -53,7 +53,7 @@ export default function EventImageModal({
       {/* Modal */}
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-slate-900/90 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-slate-900/90 backdrop-blur-sm animate-in fade-in duration-200 cursor-zoom-out"
           onClick={() => setOpen(false)}
         >
           <button
@@ -66,7 +66,7 @@ export default function EventImageModal({
           </button>
 
           <div
-            className="relative w-full h-full max-w-5xl max-h-[85vh]"
+            className="relative w-full h-full max-w-5xl max-h-[85vh] cursor-default"
             onClick={(e) => e.stopPropagation()}
           >
             <Image

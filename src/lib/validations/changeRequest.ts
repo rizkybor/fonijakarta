@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { optionalUrl } from "./parse";
 
 export const CR_TYPES = {
-  klub_update: "Ubah data klub",
+  klub_update: "Ubah profil klub",
   athlete_create: "Tambah atlet",
   athlete_update: "Ubah atlet",
   athlete_delete: "Hapus atlet",
@@ -32,5 +33,7 @@ export type ChangeRequestRow = {
 
 export const klubNameSchema = z.object({
   name: z.string().trim().min(3, "Nama klub minimal 3 karakter.").max(120),
+  logo: optionalUrl(),
+  banner: optionalUrl(),
   note: z.string().trim().max(300).optional(),
 });

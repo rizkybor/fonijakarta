@@ -5,7 +5,7 @@ import { Compass, Map, Home } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <>
+    <div className="site-root flex flex-1 flex-col">
     <Navbar />
     <main className="flex-1 flex flex-col">
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 pt-24">
@@ -42,6 +42,6 @@ export default function NotFound() {
     </div>
     </main>
     <Footer />
-    </>
+    </div>
   );
 }
