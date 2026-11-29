@@ -80,6 +80,8 @@ try {
     { path: "/admin/pengurus", allow: ["superadmin"] },
     { path: "/admin/partner", allow: ["superadmin"] },
     { path: "/admin/akun", allow: ["superadmin"] },
+    { path: "/admin/laporan", allow: ["superadmin", "admin", `cabang ${R1}`, `cabang ${R2}`] },
+    { path: "/admin/laporan/new", allow: ["superadmin", "admin", `cabang ${R1}`, `cabang ${R2}`] },
     { path: "/admin/klub-saya", allow: ["klub"] },
     { path: "/admin/klub-saya/ubah", allow: ["klub"] },
     { path: "/admin/klub-saya/atlet/new", allow: ["klub"] },

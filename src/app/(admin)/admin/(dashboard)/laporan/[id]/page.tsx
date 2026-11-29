@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
-import { requireAdmin, hasPermission } from "@/lib/auth/admin";
+import { requireRole, hasPermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FileLink from "@/components/admin/FileLink";
@@ -19,7 +19,7 @@ import { fetchStatusHistory } from "@/lib/audit";
 export const metadata: Metadata = { title: "Detail Laporan" };
 
 export default async function LaporanDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; saved?: string }> }) {
-  const session = await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const { id } = await params;
   const { sent, saved } = await searchParams;
   const supabase = await createServerSupabase();

@@ -18,7 +18,7 @@ export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
   superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun dan mengatur hak setiap peran di menu Peran & hak; bawaan: struktur pengurus dan mitra hanya superadmin." },
   admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun; hak lain (misalnya pengurus dan mitra) mengikuti pengaturan superadmin di Peran & hak." },
   cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, SDM tersertifikasi, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
-  klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan data atlet, mengirim pengajuan dan laporan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui." },
+  klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan data atlet, mengirim pengajuan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui." },
 };
 
 const ALL: Role[] = ["superadmin", "admin", "cabang", "klub"];
@@ -139,8 +139,8 @@ export const GUIDE: GuideSection[] = [
     tips: ["Jenis Permohonan akun Pengurus Klub hanya untuk Pengurus Cabang: pilih klub di wilayah yang belum punya akun, isi email dan kontak pengurus klub. Pengurus Provinsi menyetujui lewat tombol Setujui & buat akun; sandi awal tampil sekali kepada penyetuju untuk diteruskan ke klub.", "Pengajuan yang sudah disetujui atau ditolak tidak bisa diubah atau dihapus.", "Pengurus Provinsi dapat melihat dan meninjau semua pengajuan, termasuk yang ditujukan ke cabang."],
   },
   {
-    id: "laporan", title: "Laporan", roles: ALL, href: "/admin/laporan",
-    summary: "Laporan berjenjang: klub ke Pengurus Cabang, cabang ke Pengurus Provinsi, provinsi ke Pengurus Pusat. Jenisnya bulanan, kegiatan, tahunan, dan khusus.",
+    id: "laporan", title: "Laporan", roles: REGION, href: "/admin/laporan",
+    summary: "Laporan berjenjang: Pengurus Cabang ke Pengurus Provinsi, Pengurus Provinsi ke Pengurus Pusat. Laporan tingkat klub menjadi tanggung jawab Pengurus Cabang masing-masing wilayah (dirangkum dalam laporan cabang), sehingga akun klub tidak membuat laporan. Jenisnya bulanan, kegiatan, tahunan, dan khusus.",
     steps: [
       "Klik Buat laporan, pilih jenis dan periode, isi judul dan ringkasan.",
       "Isi bagian: kegiatan (wajib), prestasi, keanggotaan, keuangan ringkas, kendala, rencana. Isi angka ringkas bila ada, lampirkan foto atau bukti.",
@@ -248,6 +248,12 @@ export const GUIDE: GuideSection[] = [
     tips: ["Seluruh waktu di SISDAT ditampilkan dalam Waktu Indonesia Barat (WIB).", "Linimasa ada di halaman detail pengajuan/laporan, kartu pengajuan atlet (bagian Pelacakan), dan detail atlet."],
   },
   {
+    id: "sandi", title: "Ubah kata sandi", roles: ALL, href: "/admin/sandi",
+    summary: "Setiap akun bisa mengganti kata sandinya sendiri dari menu akun di kanan atas (avatar) lalu Ubah kata sandi.",
+    steps: ["Masukkan kata sandi saat ini, lalu kata sandi baru dua kali (minimal 8 karakter, memuat huruf dan angka).", "Setelah berhasil, sesi di perangkat ini tetap aktif; gunakan sandi baru saat masuk berikutnya."],
+    tips: ["Lupa sandi lama? Minta superadmin mereset dari menu Akun, lalu ganti sendiri setelah masuk."],
+  },
+  {
     id: "notifikasi", title: "Notifikasi", roles: ALL, href: "/admin/notifikasi",
     summary: "Pemberitahuan pengajuan baru, permintaan perbaikan, dan keputusan. Klik notifikasi untuk membuka halamannya.",
     tips: ["Gunakan Tandai semua dibaca dan Bersihkan yang dibaca untuk merapikan daftar.", "Notifikasi belum dikirim lewat email."],
@@ -257,7 +263,7 @@ export const GUIDE: GuideSection[] = [
 export const FAQ: { q: string; a: string; roles: Role[] }[] = [
   { q: "Apa itu SISDAT?", a: "SISDAT (Sistem Data) adalah nama panel pengelolaan FONI DKI Jakarta ini: tempat Pengurus Provinsi, Cabang, dan Klub mengelola konten situs, keanggotaan, pengajuan, laporan, dan kartu anggota FIDI.", roles: ALL },
   { q: "Perubahan tidak muncul di situs publik?", a: "Situs diperbarui seketika setelah disimpan. Jika belum, muat ulang halaman tanpa cache (Ctrl+Shift+R atau Cmd+Shift+R).", roles: ALL },
-  { q: "Lupa kata sandi?", a: "Hubungi superadmin untuk mereset sandi dari menu Akun. Belum ada reset mandiri lewat email.", roles: ALL },
+  { q: "Lupa kata sandi?", a: "Bila masih bisa masuk, ganti sendiri lewat menu akun (avatar kanan atas) lalu Ubah kata sandi. Bila sudah tidak bisa masuk, hubungi superadmin untuk mereset dari menu Akun; belum ada reset mandiri lewat email.", roles: ALL },
   { q: "Unggahan gambar gagal?", a: "Pastikan format JPG, PNG, WebP, atau GIF dan ukuran di bawah 5 MB. Lampiran pengajuan dibatasi 1,5 MB per file.", roles: ALL },
   { q: "Kenapa saya tidak bisa membuka menu tertentu?", a: "Menu mengikuti hak peran akun yang diatur superadmin di Peran & hak. Halaman di luar hak Anda akan mengarahkan kembali ke dashboard; minta superadmin bila Anda memerlukan hak tambahan.", roles: ALL },
   { q: "QR pada kartu FIDI menampilkan 'nomor tidak ditemukan'?", a: "Kartu dicetak dengan nomor lama (format FDKI) sebelum penomoran FIDI per wilayah berlaku, atau datanya sudah dihapus. Unduh ulang kartunya; nomor anggota yang berlaku tampil di detail atlet atau halaman ubah SDM.", roles: ALL },

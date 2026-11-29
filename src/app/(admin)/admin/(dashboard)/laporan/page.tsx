@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Plus, Inbox } from "lucide-react";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
@@ -13,9 +13,9 @@ import { fmtDate } from "@/lib/datetime";
 export const metadata: Metadata = { title: "Laporan" };
 
 export default async function LaporanPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; type?: string; view?: string }> }) {
-  const session = await requireAdmin();
+  const session = await requireRole("superadmin", "admin", "cabang");
   const { q, status, type, view } = await searchParams;
-  const canReview = session.role !== "klub";
+  const canReview = true;
   const supabase = await createServerSupabase();
   let query = supabase.from("reports").select("id, type, title, period_start, period_end, status, submitter_role, region, target_level, submitted_by, submitted_at, created_at, klub(name)").order("created_at", { ascending: false }).limit(100);
   if (q) query = query.ilike("title", likePattern(q));
@@ -26,7 +26,7 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
   const { data, error } = await query;
   const rows = (data ?? []) as unknown as ReportRow[];
   const fmt = (iso: string) => fmtDate(iso);
-  const desc = session.role === "klub" ? "Laporan klub Anda ke Pengurus Cabang wilayah." : session.role === "cabang" ? `Laporan dari klub di ${session.region} untuk ditinjau, dan laporan Anda ke Pengurus Provinsi.` : "Laporan dari cabang untuk ditinjau, dan laporan Pengurus Provinsi ke Pengurus Pusat.";
+  const desc = session.role === "cabang" ? `Laporan Pengurus Cabang ${session.region} ke Pengurus Provinsi, merangkum klub-klub di wilayah Anda.` : "Laporan dari cabang untuk ditinjau, dan laporan Pengurus Provinsi ke Pengurus Pusat.";
 
   const fields: FilterField[] = [
     { name: "q", label: "Cari judul", type: "search", placeholder: "Cari judul…" },
