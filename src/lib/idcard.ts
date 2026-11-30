@@ -234,7 +234,7 @@ export const safeFilename = (s: string) => s.replace(/[^a-z0-9-]+/gi, "-").repla
 /* ---------- Pembentuk data kartu dari baris database ---------- */
 export type AthleteCardRow = { id: string; member_no: string | null; name: string; gender: string; class: string; photo: string | null; status: string; klub_name: string; region: string;
   birth_date: string | null; birth_place: string | null; si_card: string | null; joined_at: string | null };
-export type SdmCardRow = { id: string; member_no?: string | null; name: string; role: string; club: string; region: string; phone: string; photo?: string | null };
+export type SdmCardRow = { id: string; member_no?: string | null; name: string; role: string; club: string; region: string; phone: string; photo?: string | null; certified?: boolean | null };
 
 const validUntil = () => `31 Des ${new Date().getFullYear() + 1}`;
 
@@ -253,9 +253,9 @@ export function athleteCard(a: AthleteCardRow): CardPerson {
 }
 export function sdmCard(s: SdmCardRow, roleLabel: string): CardPerson {
   return {
-    kind: "sdm", memberNo: s.member_no ?? "–", name: s.name, title: `${roleLabel.replace(/\s*\(.*\)/, "")} tersertifikasi`,
+    kind: "sdm", memberNo: s.member_no ?? "–", name: s.name, title: s.certified === false ? `Tenaga ahli · ${roleLabel.replace(/\s*\(.*\)/, "")}` : `${roleLabel.replace(/\s*\(.*\)/, "")} tersertifikasi`,
     klub: s.club, region: s.region, photo: s.photo,
-    details: [["Sertifikasi", roleLabel], ["Telepon", s.phone]],
+    details: [["Bidang keahlian", roleLabel], ["Status", s.certified === false ? "Belum tersertifikasi" : "Tersertifikasi"], ["Telepon", s.phone]],
     validUntil: validUntil(), verifyUrl: `${SITE_URL}/verifikasi/${s.member_no ?? ""}`,
   };
 }

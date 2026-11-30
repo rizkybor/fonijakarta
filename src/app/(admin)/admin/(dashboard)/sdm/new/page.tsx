@@ -5,7 +5,7 @@ import PageHeader from "@/components/admin/PageHeader";
 import SdmForm from "@/components/admin/SdmForm";
 import { createSdm } from "../actions";
 
-export const metadata: Metadata = { title: "Tambah SDM" };
+export const metadata: Metadata = { title: "Tambah Tenaga Ahli" };
 
 export default async function NewSdmPage() {
   const session = await requirePermission("sdm.manage");
@@ -15,8 +15,8 @@ export default async function NewSdmPage() {
 
   return (
     <>
-      <PageHeader title="Tambah SDM tersertifikasi" />
-      <SdmForm action={createSdm} lockedRegion={scope} klubs={clubs ?? []} />
+      <PageHeader title="Tambah tenaga ahli" description="Tersertifikasi maupun belum. Tenaga ahli tersertifikasi wajib melampirkan dokumen sertifikat." />
+      <SdmForm action={createSdm} lockedRegion={scope} klubs={clubs ?? []} docFolder={crypto.randomUUID()} />
     </>
   );
 }

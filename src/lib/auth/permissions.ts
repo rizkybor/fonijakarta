@@ -19,7 +19,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Konten", key: "peta.manage", label: "Galeri peta", href: "/admin/peta", description: "Mengelola peta orienteering. Pengurus Cabang terbatas pada wilayahnya." },
   { group: "Keanggotaan", key: "atlet.view", label: "Rekap atlet", href: "/admin/atlet", description: "Melihat rekap dan detail atlet sesuai cakupan: provinsi semua, cabang wilayahnya, klub atletnya sendiri." },
   { group: "Keanggotaan", key: "klub.manage", label: "Klub & atlet", href: "/admin/klub", description: "Menambah dan mengubah klub, atlet, foto, serta poin. Pengurus Cabang terbatas pada wilayahnya." },
-  { group: "Keanggotaan", key: "sdm.manage", label: "SDM tersertifikasi", href: "/admin/sdm", description: "Mengelola daftar SDM tersertifikasi. Pengurus Cabang terbatas pada wilayahnya." },
+  { group: "Keanggotaan", key: "sdm.manage", label: "Tenaga ahli", href: "/admin/sdm", description: "Mengelola tenaga ahli (tersertifikasi maupun belum) beserta dokumen sertifikatnya. Pengurus Cabang terbatas pada wilayahnya." },
   { group: "Keanggotaan", key: "persetujuan.review", label: "Persetujuan atlet", href: "/admin/persetujuan", description: "Menyetujui atau menolak pengajuan data atlet dari akun klub." },
   { group: "Keanggotaan", key: "pengajuan.review", label: "Tinjau pengajuan", href: "/admin/pengajuan", description: "Meninjau pengajuan umum (kegiatan, peta, sertifikasi) sesuai cakupan." },
   { group: "Keanggotaan", key: "akun_klub.review", label: "Setujui akun klub", href: "/admin/pengajuan", description: "Menyetujui permohonan akun Pengurus Klub dari cabang; saat disetujui, akunnya langsung dibuat." },

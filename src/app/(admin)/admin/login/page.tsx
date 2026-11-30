@@ -63,7 +63,7 @@ export default async function LoginPage({
             <span className="text-foni-orange">seribu sinergi.</span>
           </h2>
           <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-white/65">
-            SISDAT (Sistem Data) FONI DKI Jakarta: pengelolaan berita, event, peta, klub, atlet, SDM tersertifikasi, pengajuan, laporan, dan kartu anggota FIDI untuk Pengurus Provinsi, Cabang, dan Klub.
+            SISDAT (Sistem Data) FONI DKI Jakarta: pengelolaan berita, event, peta, klub, atlet, tenaga ahli, pengajuan, laporan, dan kartu anggota FIDI untuk Pengurus Provinsi, Cabang, dan Klub.
           </p>
         </div>
 

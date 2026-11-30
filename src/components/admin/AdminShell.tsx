@@ -33,7 +33,7 @@ const NAV: Item[] = [
   { group: "Konten", href: "/admin/peta", label: "Galeri peta", icon: Map, perms: ["peta.manage"] },
   { group: "Keanggotaan", href: "/admin/klub", label: "Klub & atlet", icon: Users, perms: ["klub.manage"] },
   { group: "Keanggotaan", href: "/admin/atlet", label: "Rekap atlet", icon: UserRound, perms: ["atlet.view"] },
-  { group: "Keanggotaan", href: "/admin/sdm", label: "SDM tersertifikasi", icon: BadgeCheck, perms: ["sdm.manage"] },
+  { group: "Keanggotaan", href: "/admin/sdm", label: "Tenaga ahli", icon: BadgeCheck, perms: ["sdm.manage"] },
   { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan atlet", icon: ClipboardCheck, perms: ["persetujuan.review"] },
   { group: "Keanggotaan", href: "/admin/pengajuan", label: "Pengajuan", icon: FileText, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Keanggotaan", href: "/admin/laporan", label: "Laporan", icon: FileBarChart2, roles: ["superadmin", "admin", "cabang"] },

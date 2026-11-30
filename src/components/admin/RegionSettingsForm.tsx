@@ -50,14 +50,14 @@ export default function RegionSettingsForm({ initial, counts }: { initial: Regio
 
   const hiddenWithData = [
     ...REGIONS.filter((r) => !maps.includes(r) && counts[r]?.maps).map((r) => `${r} (${counts[r].maps} peta)`),
-    ...REGIONS.filter((r) => !anggota.includes(r) && (counts[r]?.clubs || counts[r]?.sdm)).map((r) => `${r} (${counts[r].clubs} klub, ${counts[r].sdm} SDM)`),
+    ...REGIONS.filter((r) => !anggota.includes(r) && (counts[r]?.clubs || counts[r]?.sdm)).map((r) => `${r} (${counts[r].clubs} klub, ${counts[r].sdm} tenaga ahli)`),
   ];
 
   return (
     <form action={action} className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {column("Galeri peta (/maps)", "Wilayah yang petanya ditampilkan.", Map, "maps", maps, setMaps, (r) => `${counts[r]?.maps ?? 0} peta`, (r) => Boolean(counts[r]?.maps))}
-        {column("Keanggotaan (/keanggotaan)", "Wilayah yang klub, atlet, dan SDM-nya ditampilkan.", Users, "keanggotaan", anggota, setAnggota, (r) => `${counts[r]?.clubs ?? 0} klub · ${counts[r]?.sdm ?? 0} SDM`, (r) => Boolean(counts[r]?.clubs || counts[r]?.sdm))}
+        {column("Keanggotaan (/keanggotaan)", "Wilayah yang klub, atlet, dan tenaga ahlinya ditampilkan.", Users, "keanggotaan", anggota, setAnggota, (r) => `${counts[r]?.clubs ?? 0} klub · ${counts[r]?.sdm ?? 0} tenaga ahli`, (r) => Boolean(counts[r]?.clubs || counts[r]?.sdm))}
       </div>
       {hiddenWithData.length ? <Notice tone="warning">Wilayah berikut punya data tetapi akan disembunyikan dari situs: {hiddenWithData.join(", ")}. Datanya tetap tersimpan dan bisa ditampilkan lagi kapan saja.</Notice> : null}
       {state?.ok ? <Notice tone="success"><span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4" /> Tersimpan. Halaman publik sudah diperbarui.</span></Notice> : null}

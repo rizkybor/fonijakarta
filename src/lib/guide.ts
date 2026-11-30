@@ -17,7 +17,7 @@ export type GuideSection = {
 export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
   superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun dan mengatur hak setiap peran di menu Peran & hak; bawaan: struktur pengurus dan mitra hanya superadmin." },
   admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun; hak lain (misalnya pengurus dan mitra) mengikuti pengaturan superadmin di Peran & hak." },
-  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, SDM tersertifikasi, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
+  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, tenaga ahli, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
   klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan data atlet, mengirim pengajuan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui." },
 };
 
@@ -125,10 +125,10 @@ export const GUIDE: GuideSection[] = [
     tips: ["Atlet berstatus Nonaktif tetap tercatat tetapi tidak tampil di situs publik.", "Nomor anggota FIDI-A-<wilayah>-xxxxx (P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu) diberikan otomatis per wilayah dan tidak berubah. FIDI diverifikasi publik di /verifikasi/<nomor>."],
   },
   {
-    id: "sdm", title: "SDM tersertifikasi", roles: REGION, perms: ["sdm.manage"], href: "/admin/sdm",
-    tips: ["Kolom Klub: pilih klub yang ada di sistem agar SDM tampil di halaman klub tersebut (publik dan admin) dan namanya ikut berubah bila klub berganti nama; pilih Klub lain (di luar sistem) untuk menulis nama klub bebas tanpa membuat klub baru.", "Tombol FIDI di baris atau halaman ubah mengunduh kartu FIDI tenaga ahli (PDF) dengan nomor anggota FIDI-S-<wilayah>-xxxxx dan QR verifikasi. Lengkapi foto agar kartu tampil utuh."],
-    summary: "Daftar mapper, course planner, dan event adviser bersertifikat per wilayah, tampil di halaman Keanggotaan.",
-    steps: ["Klik Tambah SDM, isi nama, peran, wilayah, telepon, dan klub.", "Nomor telepon tampil di situs publik; pastikan sudah disetujui pemiliknya."],
+    id: "sdm", title: "Tenaga ahli", roles: REGION, perms: ["sdm.manage"], href: "/admin/sdm",
+    tips: ["Status sertifikasi: pilih Tersertifikasi (wajib melampirkan minimal satu dokumen sertifikat; PDF, gambar, Word, atau Excel, maks 1,5 MB per berkas, maks 8 berkas) atau Belum tersertifikasi. Keduanya tampil di situs dengan pita yang berbeda; dokumen hanya terlihat oleh pengurus berwenang.", "Kolom Klub: pilih klub yang ada di sistem agar SDM tampil di halaman klub tersebut (publik dan admin) dan namanya ikut berubah bila klub berganti nama; pilih Klub lain (di luar sistem) untuk menulis nama klub bebas tanpa membuat klub baru.", "Tombol FIDI di baris atau halaman ubah mengunduh kartu FIDI tenaga ahli (PDF) dengan nomor anggota FIDI-S-<wilayah>-xxxxx dan QR verifikasi. Lengkapi foto agar kartu tampil utuh."],
+    summary: "Daftar mapper, course planner, dan event adviser per wilayah, tersertifikasi maupun belum, tampil di halaman Keanggotaan dengan pita status sertifikasi.",
+    steps: ["Klik Tambah tenaga ahli, isi nama, bidang keahlian, wilayah, telepon, klub, dan status sertifikasi (lampirkan dokumen bila tersertifikasi).", "Nomor telepon tampil di situs publik; pastikan sudah disetujui pemiliknya."],
   },
   {
     id: "persetujuan", title: "Persetujuan atlet", roles: REGION, perms: ["persetujuan.review"], href: "/admin/persetujuan",
@@ -240,7 +240,7 @@ export const GUIDE: GuideSection[] = [
   },
   {
     id: "fidi", title: "FIDI, kartu anggota", roles: ALL,
-    summary: "FIDI (FONI DKI Identity) adalah kartu anggota resmi untuk atlet dan tenaga ahli tersertifikasi: ukuran kartu nama CR80 (54 × 85,6 mm), dua halaman (depan & belakang), berisi foto, nomor anggota, klub, wilayah, masa berlaku, dan kode QR verifikasi.",
+    summary: "FIDI (FONI DKI Identity) adalah kartu anggota resmi untuk atlet dan tenaga ahli: ukuran kartu nama CR80 (54 × 85,6 mm), dua halaman (depan & belakang), berisi foto, nomor anggota, klub, wilayah, masa berlaku, dan kode QR verifikasi.",
     steps: [
       "Satu kartu: buka Detail atlet (menu Rekap atlet) atau halaman Ubah SDM, klik FIDI (PDF). Tombol FIDI juga ada di baris tabel atlet dan SDM.",
       "Banyak kartu: centang baris di Rekap atlet atau SDM, lalu pilih Unduh ZIP (PDF per orang, tersusun folder Wilayah/Klub dengan nama file \"<nomor> - <nama>.pdf\") atau Cetak 1 PDF (gabungan, dua halaman per orang). Maksimal 200 kartu per unduhan.",

@@ -20,9 +20,9 @@ export default async function VerifikasiPage({ params }: { params: Promise<{ no:
     const a = data as unknown as { name: string; gender: string; class: string; photo: string | null; status: string; klub_id: string; klub: { name: string; region: string } | null } | null;
     if (a) found = { kind: "atlet", name: a.name, sub: `Atlet · ${a.class} · ${a.gender === "L" ? "Putra" : "Putri"}`, klub: a.klub?.name ?? "–", region: a.klub?.region ?? "–", photo: a.photo, active: a.status !== "inactive", klubId: a.klub_id };
   } else if (/^FIDI-S-[PUBSTKX]-\d{5}$/.test(memberNo)) {
-    const { data } = await supabase.from("sdm_tersertifikasi").select("name, role, club, region, photo").eq("member_no", memberNo).maybeSingle();
-    const s = data as { name: string; role: string; club: string; region: string; photo: string | null } | null;
-    if (s) found = { kind: "sdm", name: s.name, sub: `${SDM_ROLES.find((r) => r.value === s.role)?.label ?? s.role} tersertifikasi`, klub: s.club, region: s.region, photo: s.photo, active: true };
+    const { data } = await supabase.from("sdm_tersertifikasi").select("*").eq("member_no", memberNo).maybeSingle();
+    const s = data as { name: string; role: string; club: string; region: string; photo: string | null; certified?: boolean } | null;
+    if (s) found = { kind: "sdm", name: s.name, sub: `${SDM_ROLES.find((r) => r.value === s.role)?.label ?? s.role} · ${s.certified === false ? "belum tersertifikasi" : "tersertifikasi"}`, klub: s.club, region: s.region, photo: s.photo, active: true };
   }
 
   return (
