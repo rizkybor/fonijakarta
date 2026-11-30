@@ -49,8 +49,8 @@ export default function DefaultClubBanner({ region }: { region: string }) {
             </div>
             <div className="border-l border-slate-200 pl-3 leading-tight text-foni-navy md:pl-4">
               <div className="text-[13px] font-black uppercase tracking-wide md:text-base">FONI DKI Jakarta</div>
-              <div className="mt-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 md:text-[11px]">
-                <span className="h-1.5 w-1.5 rounded-full bg-foni-orange" /> Klub orienteering
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 md:text-[11px]">
+                Klub orienteering
               </div>
               <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#d97f0f] md:text-[11px]">{region}</div>
             </div>
