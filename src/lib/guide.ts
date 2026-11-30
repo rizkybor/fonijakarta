@@ -63,6 +63,7 @@ export const GUIDE: GuideSection[] = [
   },
   {
     id: "events", title: "Events", roles: PROV, perms: ["events.manage"], href: "/admin/events",
+    tips: ["Panel Hasil lomba di halaman ubah event: pilih kategori (mis. Sprint, Kelas Putri), unggah beberapa berkas sekaligus (PDF, gambar, CSV/Excel, maks 2 MB per berkas; gambar besar dikompres otomatis), lalu Simpan hasil. Berkas langsung tampil di halaman event situs dan event di daftar Kegiatan Sebelumnya diberi tanda Hasil tersedia.", "Panel Dokumen event tetap untuk dokumen internal (hanya Pengurus Provinsi)."],
     summary: "Jadwal kegiatan, kompetisi, dan workshop. Status lewat atau akan datang dihitung otomatis dari tanggal.",
     steps: [
       "Klik Tambah event, isi judul, tanggal mulai, dan tanggal selesai bila lebih dari satu hari.",

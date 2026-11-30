@@ -38,6 +38,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 25 | `20261130002500_one_account_per_region.sql` | Satu akun Pengurus Cabang per wilayah (index unik parsial) + pesan jelas di `assign_admin_role`; satu akun per klub sudah dijaga sejak 0800 |
 | 26 | `20261130002600_reports_no_klub.sql` | Laporan tidak lagi untuk akun klub: policy `rpt: buat` dan unggah lampiran laporan tanpa peran klub (alur: cabang → provinsi → pusat) |
 | 27 | `20261130002700_site_settings_hero.sql` | `site_settings` (kunci `hero`: youtube / video / images), hak `beranda.manage` (bawaan admin), bucket `video` (80 MB, mp4/webm) folder beranda/, folder media/beranda untuk gambar hero |
+| 28 | `20261130002800_event_results.sql` | `event_results` (hasil lomba publik per event, label kategori, urutan) + bucket publik `hasil` (2 MB/berkas: PDF, gambar, CSV, XLS/XLSX), tulis dengan hak `events.manage` |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

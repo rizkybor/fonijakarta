@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- skrip CommonJS untuk playwright-core */
 // Uji ganti sandi untuk semua peran (superadmin, admin, cabang, klub) lewat UI: form login + /admin/sandi, di headless Chromium.
 // Butuh playwright-core dan browser Chromium; membuat akun & klub sementara lalu menghapusnya.
 //   BIN=<path chrome-headless-shell> node --env-file=.env.local supabase/scripts/test-sandi.cjs   (server: next start -p 3005)

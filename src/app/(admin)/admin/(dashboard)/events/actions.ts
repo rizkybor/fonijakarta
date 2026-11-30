@@ -108,3 +108,47 @@ export async function deleteEventDocument(id: string): Promise<{ error?: string 
   revalidatePath(`/admin/events/${row.event_id}`);
   return {};
 }
+
+// ---------- Hasil lomba (publik, bucket "hasil") ----------
+function revalidateResults(eventId: string) { revalidatePath(`/admin/events/${eventId}`); revalidatePath(`/events/${eventId}`); revalidatePath("/events"); }
+
+export async function saveEventResults(eventId: string, _prev: { error?: string; ok?: number } | undefined, formData: FormData): Promise<{ error?: string; ok?: number }> {
+  await requirePermission("events.manage");
+  if (!/^[0-9a-f-]{36}$/i.test(eventId)) return { error: "Event tidak valid." };
+  const { RESULT_ACCEPT, RESULT_MAX_BYTES, RESULT_MAX_COUNT } = await import("@/lib/validations/results");
+  let wanted: ClientFile[] = [];
+  try { wanted = JSON.parse(String(formData.get("files") ?? "[]")) as ClientFile[]; } catch { return { error: "Daftar berkas tidak valid." }; }
+  if (wanted.length === 0) return { error: "Pilih minimal satu berkas hasil." };
+  if (wanted.length > RESULT_MAX_COUNT) return { error: `Maksimal ${RESULT_MAX_COUNT} berkas sekali simpan.` };
+  const label = String(formData.get("label") ?? "").trim().slice(0, 60) || null;
+  const supabase = await createServerSupabase();
+  const { data: objects, error: lerr } = await supabase.storage.from("hasil").list(`events/${eventId}`, { limit: 1000 });
+  if (lerr) return { error: `Gagal memeriksa berkas: ${lerr.message}. Pastikan migrasi 2800 sudah dijalankan.` };
+  const byName = new Map((objects ?? []).map((o) => [o.name, o]));
+  const { count } = await supabase.from("event_results").select("id", { count: "exact", head: true }).eq("event_id", eventId);
+  const rows = [];
+  for (const [i, w] of wanted.entries()) {
+    const base = w.path.split("/").pop() ?? "";
+    const obj = byName.get(base);
+    if (!obj || w.path !== `events/${eventId}/${base}`) return { error: `${w.name} tidak ditemukan di penyimpanan.` };
+    const size = Number(obj.metadata?.size ?? w.size), mime = String(obj.metadata?.mimetype ?? w.mime);
+    if (size > RESULT_MAX_BYTES) return { error: `${w.name} melebihi 2 MB.` };
+    if (!RESULT_ACCEPT[mime]) return { error: `${w.name}: tipe tidak diizinkan.` };
+    rows.push({ event_id: eventId, path: w.path, name: String(w.name).slice(0, 120) || base, size, mime, label, sort_order: (count ?? 0) + i });
+  }
+  const { error } = await supabase.from("event_results").upsert(rows, { onConflict: "path" });
+  if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  revalidateResults(eventId);
+  return { ok: rows.length };
+}
+
+export async function deleteEventResult(id: string): Promise<{ error?: string }> {
+  await requirePermission("events.manage");
+  const supabase = await createServerSupabase();
+  const { data: row, error } = await supabase.from("event_results").delete().eq("id", id).select("event_id, path").maybeSingle();
+  if (error) return { error: `Gagal menghapus: ${error.message}` };
+  if (!row) return { error: "Berkas tidak ditemukan." };
+  await supabase.storage.from("hasil").remove([row.path]);
+  revalidateResults(row.event_id);
+  return {};
+}

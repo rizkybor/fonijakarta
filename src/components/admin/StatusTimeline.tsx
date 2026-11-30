@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { fetchAccountLabels, labelOf, type StatusEvent } from "@/lib/audit";
 import { fmtDateTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
@@ -9,7 +10,7 @@ const DOT: Record<Tone, string> = { neutral: "bg-slate-300", info: "bg-foni-navy
  * Linimasa status (tracking) satu pengajuan: setiap perubahan status, oleh siapa, kapan (WIB), dan catatannya.
  * `events` dari fetchStatusHistory(); `labels` memetakan status → label & warna.
  */
-export default async function StatusTimeline({ events, labels, current, compact = false }: {
+async function StatusTimelineInner({ events, labels, current, compact = false }: {
   events: StatusEvent[];
   labels: Record<string, { label: string; tone: Tone } | string>;
   /** Status sekarang; ditandai sebagai langkah aktif. */
@@ -38,4 +39,9 @@ export default async function StatusTimeline({ events, labels, current, compact 
       })}
     </ol>
   );
+}
+
+/** Dialirkan terpisah (Suspense) agar kueri tambahannya tidak menahan isi halaman. */
+export default function StatusTimeline(props: Parameters<typeof StatusTimelineInner>[0]) {
+  return <Suspense fallback={<div className="space-y-2" aria-hidden="true"><div className="h-3 w-2/3 rounded bg-slate-100" /><div className="h-3 w-1/2 rounded bg-slate-100" /></div>}><StatusTimelineInner {...props} /></Suspense>;
 }
