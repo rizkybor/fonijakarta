@@ -47,7 +47,7 @@ async function stats(key: SectionKey): Promise<string[]> {
     if (key === "maps") {
       const regions = (await fetchRegionSettings(supabase)).maps;
       const { count } = await supabase.from("galeripeta").select("id", { count: "exact", head: true }).in("region", regions);
-      return [...(count ? [`${fmt(count)} peta`] : []), "Standar IOF", "5 wilayah kota"];
+      return [...(count ? [`${fmt(count)} peta`] : []), "5 wilayah kota"];
     }
     if (key === "events") {
       const { count } = await supabase.from("events").select("id", { count: "exact", head: true });
@@ -91,7 +91,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ section
   const key = section as SectionKey;
   const s = SECTIONS[key];
   const chips = await stats(key);
-  const titleSize = s.headline.length > 18 ? 64 : 76;
+  const titleSize = s.headline.length > 30 ? 58 : s.headline.length > 18 ? 64 : 76;
   const fonts = await geist(`FONI DKI Jakarta Federasi Orienteering Nasional Indonesia ${s.label.toUpperCase()} ${s.headline} ${s.tagline} ${chips.join(" ")} fonijakarta.web.id${s.path} 0123456789`);
 
   return new ImageResponse(

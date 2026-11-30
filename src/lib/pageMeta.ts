@@ -17,11 +17,11 @@ export const SECTIONS = {
   },
   maps: {
     path: "/maps",
-    title: "Galeri Peta Orienteering Standar IOF",
-    description: "Koleksi peta orienteering berstandar IOF di wilayah DKI Jakarta, lengkap dengan skala, interval kontur, dan lokasi. Dikelola resmi oleh FONI Pengprov DKI Jakarta.",
+    title: "Galeri Peta Orienteering DKI Jakarta",
+    description: "Koleksi peta orienteering di wilayah DKI Jakarta, lengkap dengan skala, interval kontur, dan lokasi. Dikelola resmi oleh FONI Pengprov DKI Jakarta.",
     label: "Galeri Peta",
-    headline: "Peta Orienteering IOF",
-    tagline: "Peta teknikal berstandar IOF di wilayah DKI Jakarta",
+    headline: "Peta Orienteering di Wilayah DKI Jakarta",
+    tagline: "Peta teknikal lengkap dengan skala, interval kontur, dan lokasi",
   },
   events: {
     path: "/events",
@@ -53,7 +53,7 @@ export type SectionKey = keyof typeof SECTIONS;
 export const SECTION_KEYS = Object.keys(SECTIONS) as SectionKey[];
 
 /** Naikkan bila desain gambar OG berubah, agar WhatsApp/Facebook mengambil ulang. */
-const OG_VERSION = 2;
+const OG_VERSION = 5;
 
 export function sectionMetadata(key: SectionKey): Metadata {
   const s = SECTIONS[key];
