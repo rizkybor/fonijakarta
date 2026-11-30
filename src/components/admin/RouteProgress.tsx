@@ -29,15 +29,21 @@ export default function RouteProgress() {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const target = e.target as Element | null;
       const a = target?.closest("a[href]") as HTMLAnchorElement | null;
-      const row = target?.closest("tr[data-href]");
+      // Klik tombol/isian di dalam baris (Hapus, Ubah status, checkbox, dialog) bukan navigasi: jangan mulai progres
+      const interactive = !a && Boolean(target?.closest("button, input, select, textarea, label, form, summary, [role=dialog], [data-no-row-link]"));
+      const row = interactive ? null : target?.closest("tr[data-href]");
+      if (a?.hasAttribute("download")) return;
       const href = a?.getAttribute("href") ?? row?.getAttribute("data-href");
       if (!href || !href.startsWith("/") || a?.target === "_blank") return;
       if (href === window.location.pathname + window.location.search) return;
       set(12, true);
       if (timer.current) clearInterval(timer.current);
+      const started = Date.now();
       timer.current = setInterval(() => {
         const w = width.current;
         if (w < 85) set(w + (85 - w) * 0.12, true);
+        // Pengaman: bila tidak ada perpindahan halaman dalam 10 detik, sembunyikan agar tidak menggantung
+        if (Date.now() - started > 10_000) { if (timer.current) clearInterval(timer.current); set(0, false); }
       }, 200);
     };
     document.addEventListener("click", onClick, true);

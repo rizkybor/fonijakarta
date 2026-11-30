@@ -51,7 +51,8 @@ export default function ActionButton({
           start(async () => {
             const res = await action(note);
             if (res.error) setError(res.error);
-            else router.refresh();
+            // UI sudah diperbarui oleh revalidatePath di server action; penyegaran tambahan di latar belakang
+            else setTimeout(() => router.refresh(), 0);
           });
         }}
       >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
 import { buttonClass } from "@/components/admin/ui";
@@ -11,9 +11,20 @@ export default function DeleteButton({ label, action }: { label: string; action:
   const confirm = useConfirm();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const ref = useRef<HTMLSpanElement>(null);
+
+  /** Sembunyikan baris tabel seketika (daftar infinite scroll menyimpan baris di state klien). */
+  const hideRow = () => {
+    const row = ref.current?.closest("tr");
+    if (!row) return;
+    row.style.transition = "opacity 180ms ease, transform 180ms ease";
+    row.style.opacity = "0";
+    row.style.transform = "translateX(8px)";
+    setTimeout(() => { row.style.display = "none"; }, 190);
+  };
 
   return (
-    <span className="inline-flex flex-col items-end">
+    <span ref={ref} className="inline-flex flex-col items-end">
       <button
         type="button"
         disabled={pending}
@@ -25,8 +36,10 @@ export default function DeleteButton({ label, action }: { label: string; action:
           setError(null);
           start(async () => {
             const res = await action();
-            if (res.error) setError(res.error);
-            else router.refresh();
+            if (res.error) { setError(res.error); return; }
+            hideRow();
+            // Segarkan angka/ringkasan di latar belakang tanpa menahan tombol
+            setTimeout(() => router.refresh(), 0);
           });
         }}
       >

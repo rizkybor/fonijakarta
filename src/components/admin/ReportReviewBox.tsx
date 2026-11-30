@@ -20,7 +20,7 @@ export default function ReportReviewBox({ id, pusat }: { id: string; pusat?: boo
       : { title: "Minta perbaikan?", description: <>Catatan dikirim ke pembuat laporan: <span className="italic">“{note.trim()}”</span></>, confirmLabel: "Kirim permintaan", tone: "warning" });
     if (!ok) return;
     setError(null);
-    start(async () => { const r = await reviewReport(id, decision, note); if (r.error) setError(r.error); else router.refresh(); });
+    start(async () => { const r = await reviewReport(id, decision, note); if (r.error) setError(r.error); else setTimeout(() => router.refresh(), 0); });
   };
   return (
     <div className="space-y-3 rounded-lg border border-foni-orange/40 bg-foni-orange/[0.06] p-4">

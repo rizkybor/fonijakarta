@@ -57,7 +57,7 @@ export default function AthletePicker({ delegationId, categories, taken }: { del
               <button
                 type="button"
                 disabled={pending || already || !cat}
-                onClick={() => { if (!cat) return setError("Pilih kategori dulu."); setError(null); start(async () => { const r = await addAthlete(delegationId, cat, a.id); if (r.error) setError(r.error); else router.refresh(); }); }}
+                onClick={() => { if (!cat) return setError("Pilih kategori dulu."); setError(null); start(async () => { const r = await addAthlete(delegationId, cat, a.id); if (r.error) setError(r.error); else setTimeout(() => router.refresh(), 0); }); }}
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 px-3 text-[12.5px] font-semibold text-foni-navy hover:bg-foni-navy/[0.05] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />} {already ? "Sudah masuk" : "Masukkan"}
