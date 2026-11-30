@@ -1,16 +1,13 @@
 // src/app/maps/page.tsx
 import Link from "next/link";
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { sectionMetadata } from "@/lib/pageMeta";
 import { Search, ArrowRight, ChevronDown } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import MapCard from "@/components/maps/mapCard";
 import { fetchRegionSettings } from "@/lib/siteSettings";
 
-export const metadata: Metadata = {
-  title: "Galeri Peta IOF",
-  description:
-    "Koleksi peta teknikal berstandar IOF (International Orienteering Federation) yang dikelola resmi oleh FONI Pengprov DKI Jakarta.",
-};
+export const metadata: Metadata = sectionMetadata("maps");
 
 // Define Map Type
 export type AppMap = {

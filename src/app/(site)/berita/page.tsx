@@ -9,7 +9,9 @@ import {
   Sparkles,
   Tag,
 } from "lucide-react";
+import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
+import { sectionMetadata } from "@/lib/pageMeta";
 
 // Define the Berita type
 type Berita = {
@@ -23,6 +25,8 @@ type Berita = {
   featured: boolean;
   published_at: string;
 };
+
+export const metadata: Metadata = sectionMetadata("berita");
 
 export const revalidate = 60; // Revalidate every 60 seconds
 

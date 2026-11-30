@@ -1,14 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { sectionMetadata } from "@/lib/pageMeta";
 import { Calendar, MapPin, ArrowRight, CheckCircle2, Flag, Navigation, BookOpen, User2Icon } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 
-export const metadata: Metadata = {
-  title: "Jadwal Event & Kompetisi",
-  description: "Kalender kegiatan resmi, latihan bersama, dan kejuaraan orienteering yang diselenggarakan di wilayah Provinsi DKI Jakarta.",
-};
+export const metadata: Metadata = sectionMetadata("events");
 
 // Define Event Type
 type AppEvent = {

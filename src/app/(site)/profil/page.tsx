@@ -1,12 +1,9 @@
 import { supabase } from "@/lib/supabase";
 import { groupPengurus } from "@/lib/validations/pengurus";
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { sectionMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = {
-  title: "Profil Pengurus",
-  description:
-    "Susunan pengurus daerah Federasi Orienteering Nasional Indonesia (FONI) Provinsi DKI Jakarta masa bakti 2026-2031.",
-};
+export const metadata: Metadata = sectionMetadata("profil");
 
 export const revalidate = 60;
 

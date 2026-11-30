@@ -1,13 +1,11 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { sectionMetadata } from "@/lib/pageMeta";
 import { Users, Building2, ShieldCheck, MapPinned, Map, Navigation, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { fetchRegionSettings } from "@/lib/siteSettings";
 import Directory, { type ClubItem, type SdmItem } from "@/components/keanggotaan/Directory";
 
-export const metadata: Metadata = {
-  title: "Keanggotaan & Klub",
-  description: "Direktori klub orienteering dan tenaga ahli (mapper, course planner, event adviser) tersertifikasi maupun belum di wilayah DKI Jakarta.",
-};
+export const metadata: Metadata = sectionMetadata("keanggotaan");
 
 export const revalidate = 60;
 

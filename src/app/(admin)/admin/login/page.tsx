@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import LoginForm from "./LoginForm";
+import TopoPattern from "@/components/TopoPattern";
 
 export const metadata: Metadata = { title: "Masuk SISDAT" };
 
@@ -32,23 +33,26 @@ export default async function LoginPage({
   return (
     <div className="admin-root flex min-h-screen flex-1 flex-col lg:flex-row">
       {/* Panel kiri: identitas FONI */}
-      <section className="relative overflow-hidden bg-foni-navy text-white lg:flex lg:w-[46%] lg:flex-col lg:justify-between">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage: "linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }}
+      {/* Latar sama dengan panel sidebar SISDAT: gradasi navy, kontur topografi, cahaya oranye */}
+      <section className="relative overflow-hidden bg-[radial-gradient(140%_70%_at_0%_0%,#1c1c8c_0%,#0b0b62_45%,#06063f_100%)] text-white lg:flex lg:w-[46%] lg:flex-col lg:justify-between">
+        <TopoPattern
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          width={640} height={960}
+          peaks={[{ x: 560, y: 160, r: 300, rings: 13, seed: 2.2 }, { x: 70, y: 860, r: 330, rings: 14, seed: 5.1 }, { x: 330, y: 520, r: 120, rings: 6, seed: 3.6 }]}
+          opacity={0.08}
         />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border-[28px] border-foni-orange/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full border-[28px] border-white/[0.05]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-foni-orange/[0.12] blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#05052f] to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-px bg-gradient-to-b from-white/0 via-white/15 to-white/0 lg:block" />
 
-        <div className="relative flex items-center gap-3 px-6 py-5 lg:px-10 lg:py-8">
-          <Image src="/logo/logofonidkiwhite.png" alt="FONI DKI Jakarta" width={44} height={44} />
-          <div className="leading-tight">
-            <div className="font-display text-[15px] uppercase tracking-wide">SISDAT FONI DKI Jakarta</div>
-            <div className="text-[11.5px] text-white/55">Sistem Data · Federasi Orienteering Nasional Indonesia</div>
+        <div className="relative flex items-center gap-4 px-6 py-5 lg:gap-5 lg:px-10 lg:py-9">
+          {/* PNG persegi berpadding: dipangkas ke area logo (rasio ±2.3:1) agar tampil besar */}
+          <div className="relative h-12 w-28 shrink-0 overflow-hidden lg:h-16 lg:w-36">
+            <Image src="/logo/logofonidkiwhite.png" alt="FONI DKI Jakarta" fill sizes="144px" priority className="object-cover" />
+          </div>
+          <div className="border-l border-white/15 pl-4 leading-tight lg:pl-5">
+            <div className="font-display text-[15px] uppercase tracking-wide lg:text-[17px]">SISDAT FONI DKI Jakarta</div>
+            <div className="mt-0.5 text-[11.5px] text-white/55 lg:text-[12.5px]">Sistem Data · Federasi Orienteering Nasional Indonesia wilayah DKI Jakarta</div>
           </div>
         </div>
 
