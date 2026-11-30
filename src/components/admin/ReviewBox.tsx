@@ -27,7 +27,7 @@ export default function ReviewBox({ id, hideApprove = false }: { id: string; hid
     setError(null);
     start(async () => {
       const r = await reviewSubmission(id, decision, note);
-      if (r.error) setError(r.error); else router.refresh();
+      if (r.error) setError(r.error); else setTimeout(() => router.refresh(), 0);
     });
   };
 

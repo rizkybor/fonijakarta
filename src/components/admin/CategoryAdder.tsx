@@ -20,7 +20,7 @@ export default function CategoryAdder({ delegationId }: { delegationId: string }
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         setError(null);
-        start(async () => { const r = await addCategory(delegationId, fd); if (r.error) setError(r.error); else { form.current?.reset(); router.refresh(); } });
+        start(async () => { const r = await addCategory(delegationId, fd); if (r.error) setError(r.error); else { form.current?.reset(); setTimeout(() => router.refresh(), 0); } });
       }}
     >
       <label className="min-w-0 flex-1 basis-44 text-[12.5px] font-medium text-slate-700">Kategori / disiplin
