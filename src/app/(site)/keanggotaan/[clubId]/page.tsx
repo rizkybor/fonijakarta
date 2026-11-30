@@ -8,15 +8,18 @@ import { fetchActivePointSystems, pointsBySystem } from "@/lib/points";
 import Roster, { type RosterAthlete } from "@/components/keanggotaan/Roster";
 import Avatar from "@/components/Avatar";
 import ShareLink from "@/components/keanggotaan/ShareLink";
+import DefaultClubBanner from "@/components/keanggotaan/DefaultClubBanner";
+import ClubProfile, { type ClubProfileData } from "@/components/keanggotaan/ClubProfile";
+import { fetchRegionSettings } from "@/lib/siteSettings";
 
 type Athlete = { id: string; name: string; gender: string; class: string; photo?: string | null; athlete_points?: { system_id: string; points: number }[] };
-type Club = { id: string; name: string; region: string; registered: boolean; logo?: string | null; banner?: string | null; athletes: Athlete[] };
+type Club = ClubProfileData & { id: string; name: string; region: string; registered: boolean; logo?: string | null; banner?: string | null; athletes: Athlete[] };
 
 export async function generateMetadata({ params }: { params: Promise<{ clubId: string }> }): Promise<Metadata> {
   const { clubId } = await params;
   const { data } = await supabase.from("klub").select("name, region, registered, logo, athletes(count)").eq("id", clubId).maybeSingle();
   const club = data as { name: string; region: string; registered: boolean; logo: string | null; athletes: { count: number }[] } | null;
-  if (!club) return { title: "Klub Tidak Ditemukan", robots: { index: false } };
+  if (!club || !(await fetchRegionSettings(supabase)).keanggotaan.includes(club.region)) return { title: "Klub Tidak Ditemukan", robots: { index: false } };
   const count = club.athletes?.[0]?.count ?? 0;
   const title = `${club.name} · Klub Orienteering ${club.region}`;
   const description = `Profil ${club.name}, klub orienteering ${club.registered ? "terdaftar resmi" : "anggota"} wilayah ${club.region} dengan ${count} atlet. Direktori keanggotaan FONI DKI Jakarta (Federasi Orienteering Nasional Indonesia Pengprov DKI Jakarta).`;
@@ -38,12 +41,14 @@ export const revalidate = 60;
 
 export default async function ClubDetailPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = await params;
-  const [withPoints, systems] = await Promise.all([
+  const [withPoints, systems, regionSettings] = await Promise.all([
     supabase.from("klub").select("*, athletes (*, athlete_points (system_id, points))").eq("id", clubId).maybeSingle(),
     fetchActivePointSystems(supabase),
+    fetchRegionSettings(supabase),
   ]);
   const club = (withPoints.error ? (await supabase.from("klub").select("*, athletes (*)").eq("id", clubId).maybeSingle()).data : withPoints.data) as Club | null;
-  if (!club) notFound();
+  // Wilayah disembunyikan pengurus (menu Wilayah di situs) → anggap tidak ditemukan
+  if (!club || !regionSettings.keanggotaan.includes(club.region)) notFound();
 
   const athletes: RosterAthlete[] = (club.athletes || []).filter((a) => (a as { status?: string }).status !== "inactive").map((a) => ({ id: a.id, name: a.name, gender: a.gender, class: a.class, photo: a.photo ?? null, points: pointsBySystem(a.athlete_points) }));
   const male = athletes.filter((a) => a.gender === "L").length, female = athletes.filter((a) => a.gender === "P").length;
@@ -56,24 +61,34 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
 
   return (
     <div className="min-h-screen bg-slate-50 pb-32">
-      {club.banner ? (
-        <div className="relative mt-[5.75rem] h-44 w-full overflow-hidden bg-foni-navy md:mt-[9.25rem] md:h-64">
-          <Image src={club.banner} alt={`Banner ${club.name}`} fill unoptimized priority sizes="100vw" className="object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 to-transparent" />
-        </div>
-      ) : null}
-      <section className={`border-b border-slate-100 bg-white pb-10 ${club.banner ? "pt-6" : "pt-32"}`}>
-        <div className="mx-auto max-w-6xl px-6">
-          <Link href="/keanggotaan" className="group mb-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400 transition-colors hover:text-foni-navy">
+      <div className="relative mt-[5.75rem] h-44 w-full overflow-hidden bg-foni-navy md:mt-[9.25rem] md:h-64">
+        {club.banner ? (
+          <>
+            <Image src={club.banner} alt={`Banner ${club.name}`} fill unoptimized priority sizes="100vw" className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 to-transparent" />
+          </>
+        ) : (
+          <DefaultClubBanner region={club.region} />
+        )}
+        <div className="absolute inset-x-0 top-4 mx-auto max-w-6xl px-6">
+          <Link href="/keanggotaan" className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-black/30 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-white backdrop-blur-md transition-colors hover:bg-black/45">
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Semua klub
           </Link>
+        </div>
+      </div>
+      <section className="border-b border-slate-100 bg-white pb-10 pt-6">
+        <div className="mx-auto max-w-6xl px-6">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div className="flex min-w-0 items-start gap-5">
+            <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
               {club.logo ? (
-                <div className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg md:h-28 md:w-28 ${club.banner ? "-mt-16 md:-mt-20" : ""}`}>
+                <div className="relative -mt-16 h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg md:-mt-20 md:h-28 md:w-28">
                   <Image src={club.logo} alt={`Logo ${club.name}`} fill unoptimized sizes="112px" className="object-contain p-2" />
                 </div>
-              ) : null}
+              ) : (
+                <div className="relative -mt-16 flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-[linear-gradient(135deg,#ffffff_50%,#fff4e3_50%)] shadow-lg md:-mt-20 md:h-28 md:w-28" aria-hidden="true">
+                  <span className="text-2xl font-black tracking-tight text-foni-navy md:text-4xl">{club.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>
+                </div>
+              )}
             <div className="min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-600"><MapPin className="h-3 w-3" /> {club.region}</span>
@@ -110,6 +125,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
       </section>
 
       <section className="mx-auto max-w-6xl px-6 pt-8">
+        <ClubProfile club={club} />
         {athletes.length > 0 ? (
           <div className="mb-8 grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="rounded-3xl border border-slate-200 bg-white p-5">

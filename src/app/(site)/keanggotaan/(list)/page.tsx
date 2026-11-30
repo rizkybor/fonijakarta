@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { Users, Building2, ShieldCheck, MapPinned, Map, Navigation, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { REGIONS } from "@/lib/regions";
+import { fetchRegionSettings } from "@/lib/siteSettings";
 import Directory, { type ClubItem, type SdmItem } from "@/components/keanggotaan/Directory";
 
 export const metadata: Metadata = {
@@ -15,16 +15,20 @@ type KlubRow = { id: string; name: string; region: string; registered: boolean; 
 type SdmRow = { id: string; region: string; role: "mapper" | "planner" | "adviser"; name: string; phone: string; club: string };
 
 export default async function KeanggotaanPage() {
-  const [clubsRes, { data: sdmData }] = await Promise.all([
+  const [clubsRes, { data: sdmData }, regionSettings] = await Promise.all([
     supabase.from("klub").select("id, name, region, registered, logo, athletes(id)").order("name"),
     supabase.from("sdm_tersertifikasi").select("id, region, role, name, phone, club").order("name"),
+    fetchRegionSettings(supabase),
   ]);
+  // Hanya wilayah yang diaktifkan pengurus di SISDAT (menu Wilayah di situs)
+  const regions = regionSettings.keanggotaan;
+  const shown = new Set(regions);
   // Fallback bila kolom logo belum ada (migrasi 1300 belum dijalankan).
   const clubsData = clubsRes.error
     ? (await supabase.from("klub").select("id, name, region, registered, athletes(id)").order("name")).data
     : clubsRes.data;
-  const clubs: ClubItem[] = ((clubsData || []) as KlubRow[]).map((k) => ({ id: k.id, name: k.name, region: k.region, registered: k.registered, athletes: k.athletes?.length ?? 0, logo: k.logo ?? null }));
-  const sdm: SdmItem[] = (sdmData || []) as SdmRow[];
+  const clubs: ClubItem[] = ((clubsData || []) as KlubRow[]).filter((k) => shown.has(k.region)).map((k) => ({ id: k.id, name: k.name, region: k.region, registered: k.registered, athletes: k.athletes?.length ?? 0, logo: k.logo ?? null }));
+  const sdm: SdmItem[] = ((sdmData || []) as SdmRow[]).filter((s) => shown.has(s.region));
   const totals = {
     clubs: clubs.length,
     registered: clubs.filter((c) => c.registered).length,
@@ -56,7 +60,7 @@ export default async function KeanggotaanPage() {
                 { icon: Building2, label: "Klub", value: totals.clubs, sub: `${totals.registered} terdaftar resmi` },
                 { icon: Users, label: "Atlet", value: totals.athletes, sub: "dari seluruh klub" },
                 { icon: ShieldCheck, label: "Tenaga ahli", value: totals.sdm, sub: "bersertifikat" },
-                { icon: MapPinned, label: "Wilayah", value: totals.regions, sub: `dari ${REGIONS.length} wilayah` },
+                { icon: MapPinned, label: "Wilayah", value: totals.regions, sub: `dari ${regions.length} wilayah` },
               ].map((s) => (
                 <div key={s.label} className="rounded-3xl border border-slate-200 bg-slate-50 p-4">
                   <s.icon className="mb-2 h-4 w-4 text-foni-orange" />
@@ -81,7 +85,7 @@ export default async function KeanggotaanPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-6 pt-8">
-        <Directory regions={[...REGIONS]} clubs={clubs} sdm={sdm} />
+        {regions.length ? <Directory regions={regions} clubs={clubs} sdm={sdm} /> : <div className="rounded-4xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center text-slate-500">Belum ada data keanggotaan yang ditampilkan saat ini.</div>}
       </section>
     </div>
   );

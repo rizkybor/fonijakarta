@@ -32,13 +32,14 @@ export default async function EditKlubPage({
   const { saved } = await searchParams;
 
   const supabase = await createServerSupabase();
-  const [{ data: klubData }, athletesData, systems] = await Promise.all([
+  const [{ data: klubData }, athletesData, systems, { data: privData }] = await Promise.all([
     supabase.from("klub").select("*").eq("id", id).maybeSingle(),
     withPointsFallback(
       () => supabase.from("athletes").select(ATHLETE_WITH_POINTS).eq("klub_id", id).order("name"),
       () => supabase.from("athletes").select("*").eq("klub_id", id).order("name"),
     ),
     fetchActivePointSystems(supabase),
+    supabase.from("klub_private").select("chair_phone, secretary_phone, treasurer_phone").eq("klub_id", id).maybeSingle(),
   ]);
   if (!klubData) notFound();
   const klub = klubData as KlubRow;
@@ -54,7 +55,7 @@ export default async function EditKlubPage({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="xl:col-span-1">
-          <KlubForm action={updateKlub.bind(null, klub.id)} initial={klub} lockedRegion={scope} readOnly={!ownsKlub} />
+          <KlubForm action={updateKlub.bind(null, klub.id)} initial={klub} lockedRegion={scope} readOnly={!ownsKlub} privateInitial={privData} />
         </div>
 
         <Panel className="xl:col-span-2">

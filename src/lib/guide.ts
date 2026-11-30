@@ -49,6 +49,12 @@ export const GUIDE: GuideSection[] = [
     tips: ["Video YouTube paling ringan; video unggahan memakai penyimpanan Supabase.", "Gambar disarankan lanskap 21:9, misalnya 2100×900 px, maks 5 MB per berkas."],
   },
   {
+    id: "wilayah", title: "Wilayah di situs", roles: PROV, perms: ["beranda.manage"], href: "/admin/wilayah",
+    summary: "Memilih wilayah yang ditampilkan di halaman publik Galeri peta (/maps) dan Keanggotaan (/keanggotaan), masing-masing terpisah.",
+    steps: ["Centang wilayah yang ingin ditampilkan pada tiap kolom; gunakan Semua atau Kosongkan untuk cepat.", "Klik Simpan wilayah tampil; halaman publik langsung diperbarui."],
+    tips: ["Wilayah yang disembunyikan tidak menghapus data; peta, klub, atlet, dan SDM-nya tetap ada di SISDAT dan bisa ditampilkan lagi.", "Halaman detail klub dari wilayah yang disembunyikan juga tidak bisa dibuka publik."],
+  },
+  {
     id: "berita", title: "Berita", roles: PROV, perms: ["berita.manage"], href: "/admin/berita",
     summary: "Artikel di halaman Berita situs. Mendukung draf, sorotan utama, dan editor teks kaya.",
     steps: [
@@ -103,7 +109,7 @@ export const GUIDE: GuideSection[] = [
       "Isi nama, jenis kelamin, kelas (misalnya M21, W18), dan poin untuk tiap sistem poin yang aktif.",
       "Menghapus klub ikut menghapus semua atletnya; pastikan sebelum mengonfirmasi.",
     ],
-    tips: ["Pengurus Cabang hanya bisa mengubah atau menghapus data yang dibuat akunnya sendiri. Data yang dibuat Pengurus Provinsi (atau akun lain) tampil dengan tombol Lihat dan form baca-saja; minta Pengurus Provinsi bila perlu perubahan. Menambah data baru di wilayah sendiri tetap boleh.", "Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan.", "Kolom Akun klub menunjukkan klub mana yang sudah punya akun Pengurus Klub (beserta emailnya) dan mana yang belum; saring dengan filter Akun klub. Pengurus Cabang bisa klik Ajukan akun untuk klub di wilayahnya: permohonan masuk ke Pengajuan dan akunnya dibuat otomatis saat disetujui Pengurus Provinsi. Superadmin bisa langsung Buat akun."],
+    tips: ["Pengurus Cabang hanya bisa mengubah atau menghapus data yang dibuat akunnya sendiri. Data yang dibuat Pengurus Provinsi (atau akun lain) tampil dengan tombol Lihat dan form baca-saja; minta Pengurus Provinsi bila perlu perubahan. Menambah data baru di wilayah sendiri tetap boleh.", "Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan.", "Bagian Profil & kontak (tanggal berdiri, sekretariat, kontak, email, media sosial) dan Susunan pengurus (periode, ketua, sekretaris, bendahara beserta nomor WhatsApp) semuanya opsional. Nama pengurus dan periode tampil di halaman klub publik; nomor WhatsApp pengurus hanya terlihat oleh pengurus berwenang dan akun klub itu.", "Kolom Akun klub menunjukkan klub mana yang sudah punya akun Pengurus Klub (beserta emailnya) dan mana yang belum; saring dengan filter Akun klub. Pengurus Cabang bisa klik Ajukan akun untuk klub di wilayahnya: permohonan masuk ke Pengajuan dan akunnya dibuat otomatis saat disetujui Pengurus Provinsi. Superadmin bisa langsung Buat akun."],
   },
   {
     id: "atlet", title: "Rekap atlet", roles: ALL, perms: ["atlet.view"], href: "/admin/atlet",

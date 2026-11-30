@@ -6,10 +6,11 @@ import { BadgeCheck, CheckCircle2, Circle, ImageIcon, Shield, UserPlus, KeyRound
 import FormField, { inputClass } from "@/components/admin/FormField";
 import { selectClass } from "@/components/admin/ui";
 import SubmitRow from "@/components/admin/SubmitRow";
+import { KlubContactFields, KlubOfficerFields } from "@/components/admin/KlubProfileFields";
 import ImageUpload from "@/components/admin/ImageUpload";
 import { cn } from "@/lib/utils";
 import { REGIONS } from "@/lib/regions";
-import type { KlubRow } from "@/lib/validations/klub";
+import type { KlubPrivate, KlubRow } from "@/lib/validations/klub";
 import type { KlubFormState } from "@/app/(admin)/admin/(dashboard)/klub/actions";
 
 export default function KlubForm({
@@ -18,6 +19,7 @@ export default function KlubForm({
   lockedRegion,
   preview = false,
   readOnly = false,
+  privateInitial,
 }: {
   action: (prev: KlubFormState, formData: FormData) => Promise<KlubFormState>;
   lockedRegion?: string | null;
@@ -26,6 +28,8 @@ export default function KlubForm({
   preview?: boolean;
   /** Baca-saja: semua isian dinonaktifkan dan tombol simpan disembunyikan. */
   readOnly?: boolean;
+  /** Nomor WhatsApp pengurus (tabel klub_private). */
+  privateInitial?: Partial<KlubPrivate> | null;
 }) {
   const [state, formAction, pending] = useActionState<KlubFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
@@ -84,6 +88,12 @@ export default function KlubForm({
             <ImageUpload name="banner" folder="klub" defaultValue={initial?.banner ?? ""} onChange={setBanner} />
           </FormField>
         </div>
+      ))}
+      {section(3, "Profil & kontak", "Opsional. Tanggal berdiri, sekretariat, kontak resmi, dan media sosial klub.", (
+        <KlubContactFields initial={initial ?? {}} fe={fe as Record<string, string | undefined>} />
+      ))}
+      {section(4, "Susunan pengurus klub", "Opsional. Periode kepengurusan serta ketua, sekretaris, dan bendahara.", (
+        <KlubOfficerFields initial={initial ?? {}} priv={privateInitial} fe={fe as Record<string, string | undefined>} />
       ))}
     </>
   );

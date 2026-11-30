@@ -13,7 +13,7 @@ export type PermissionKey =
 export type Permission = { key: PermissionKey; label: string; group: string; description: string; href: string };
 
 export const PERMISSIONS: Permission[] = [
-  { group: "Konten", key: "beranda.manage", label: "Tampilan beranda", href: "/admin/beranda", description: "Mengatur bagian utama beranda: video YouTube, video unggahan, atau 1–5 gambar slide otomatis." },
+  { group: "Konten", key: "beranda.manage", label: "Tampilan situs", href: "/admin/beranda", description: "Mengatur bagian utama beranda (video atau slide gambar) dan wilayah yang tampil di Galeri peta serta Keanggotaan." },
   { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
   { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event, dokumen internal, dan hasil lomba yang tampil di situs." },
   { group: "Konten", key: "peta.manage", label: "Galeri peta", href: "/admin/peta", description: "Mengelola peta orienteering. Pengurus Cabang terbatas pada wilayahnya." },

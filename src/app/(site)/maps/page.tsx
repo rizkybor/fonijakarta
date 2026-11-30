@@ -4,6 +4,7 @@ import { Metadata } from "next";
 import { Search, ArrowRight, ChevronDown } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import MapCard from "@/components/maps/mapCard";
+import { fetchRegionSettings } from "@/lib/siteSettings";
 
 export const metadata: Metadata = {
   title: "Galeri Peta IOF",
@@ -36,12 +37,14 @@ export type AppMap = {
 export const revalidate = 60;
 
 export default async function MapsPage() {
-  const { data: mapsData } = await supabase
-    .from("galeripeta")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const [{ data: mapsData }, regionSettings] = await Promise.all([
+    supabase.from("galeripeta").select("*").order("created_at", { ascending: false }),
+    fetchRegionSettings(supabase),
+  ]);
 
-  const allMaps = (mapsData || []) as AppMap[];
+  // Hanya wilayah yang diaktifkan pengurus di SISDAT (menu Wilayah di situs)
+  const shown = new Set(regionSettings.maps);
+  const allMaps = ((mapsData || []) as AppMap[]).filter((m) => shown.has(m.region));
 
   const groupedMaps = allMaps.reduce(
     (acc, mapItem) => {
@@ -53,7 +56,7 @@ export default async function MapsPage() {
     {} as Record<string, AppMap[]>,
   );
 
-  const regions = Object.keys(groupedMaps).sort();
+  const regions = regionSettings.maps.filter((r) => groupedMaps[r]?.length);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-32">
@@ -121,6 +124,9 @@ export default async function MapsPage() {
       {/* 3. Maps Grouped by Region */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-6">
+          {regions.length === 0 ? (
+            <div className="rounded-4xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center text-slate-500">Belum ada peta yang ditampilkan saat ini.</div>
+          ) : null}
           {regions.map((region) => (
             <div key={region} className="mb-20 last:mb-0">
               <div className="flex items-center gap-4 mb-8">
