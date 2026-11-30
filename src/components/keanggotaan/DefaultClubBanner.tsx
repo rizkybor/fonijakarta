@@ -1,58 +1,66 @@
 import Image from "next/image";
+import TopoPattern from "@/components/TopoPattern";
 
 /**
- * Banner bawaan untuk klub yang belum mengunggah banner.
- * Navy FONI dengan garis kontur peta samar, sapuan diagonal bendera kontrol oranye,
- * dan logo FONI DKI Jakarta di sisi kanan (sisi kiri bawah dibiarkan kosong untuk logo klub).
+ * Banner bawaan untuk klub yang belum mengunggah banner: peta topografi orienteering
+ * dengan overprint lintasan (start, kontrol bernomor, finish) dan identitas FONI DKI Jakarta.
+ * Pojok kiri bawah dibiarkan kosong untuk logo klub.
  */
+/** Koordinat dalam viewBox 1200×260; sengaja besar dan menembus tepi banner. */
+const COURSE: [number, number][] = [[300, 236], [540, 70], [770, 222], [985, 28], [1170, 178]];
+
 export default function DefaultClubBanner({ region }: { region: string }) {
+  const [start, ...controls] = COURSE;
+  const finish = controls.pop()!;
+  const legs = COURSE.slice(0, -1).map((p, i) => [p, COURSE[i + 1]] as const);
+  const trim = (a: [number, number], b: [number, number], ra: number, rb: number) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+    return { x1: a[0] + (dx / d) * ra, y1: a[1] + (dy / d) * ra, x2: b[0] - (dx / d) * rb, y2: b[1] - (dy / d) * rb };
+  };
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[linear-gradient(120deg,#06063f_0%,#080859_45%,#0c0c6e_100%)]" aria-hidden="true">
-      {/* Garis kontur peta orienteering */}
-      <svg className="absolute inset-0 h-full w-full opacity-[0.10]" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMid slice">
-        <g fill="none" stroke="#ffffff" strokeWidth="1.2">
-          {Array.from({ length: 9 }, (_, i) => (
-            <path key={`a${i}`} d={`M -40 ${40 + i * 26} C 160 ${10 + i * 26}, 300 ${90 + i * 22}, 480 ${50 + i * 26} S 820 ${i * 24}, 1000 ${60 + i * 24} S 1180 ${110 + i * 18}, 1260 ${70 + i * 24}`} />
-          ))}
-          {Array.from({ length: 5 }, (_, i) => (
-            <ellipse key={`e${i}`} cx="920" cy="70" rx={40 + i * 34} ry={22 + i * 20} transform="rotate(-12 920 70)" />
-          ))}
-        </g>
-      </svg>
-      {/* Sapuan diagonal bendera kontrol */}
-      <div className="absolute inset-0 bg-[linear-gradient(112deg,transparent_58%,rgba(250,174,71,0.16)_58.2%,rgba(250,174,71,0.05)_100%)]" />
-      <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-white/[0.06] blur-3xl" />
+    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(120%_140%_at_85%_0%,#1b1b8a_0%,#0b0b62_38%,#06063f_100%)]" aria-hidden="true">
+      <TopoPattern
+        className="absolute inset-0 h-full w-full"
+        width={1200} height={260}
+        peaks={[{ x: 180, y: 70, r: 210, rings: 11, seed: 1.2 }, { x: 760, y: 210, r: 260, rings: 13, seed: 2.6 }, { x: 1120, y: 40, r: 190, rings: 10, seed: 4.1 }]}
+        opacity={0.09}
+      />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,6,63,0.85)_0%,rgba(6,6,63,0.25)_45%,rgba(6,6,63,0)_70%)]" />
 
-      {/* Rute lintasan: titik start (segitiga), kontrol (lingkaran), finish (dua lingkaran) */}
-      <svg className="absolute right-[34%] top-6 hidden h-32 w-72 opacity-40 md:block" viewBox="0 0 288 128">
-        <g fill="none" stroke="#faae47" strokeWidth="2">
-          <path d="M 18 104 L 34 78 L 50 104 Z" />
-          <line x1="44" y1="88" x2="114" y2="44" strokeDasharray="5 5" />
-          <circle cx="126" cy="38" r="12" />
-          <line x1="138" y1="42" x2="206" y2="78" strokeDasharray="5 5" />
-          <circle cx="220" cy="84" r="12" />
-          <circle cx="220" cy="84" r="17" />
+      {/* Overprint lintasan orienteering: ukuran besar, menembus tepi banner (terpotong overflow) dan lewat di belakang kartu */}
+      <svg className="absolute inset-0 hidden h-full w-full md:block" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMid slice">
+        <g fill="none" stroke="#e0399b" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity="0.85">
+          {legs.map(([a, b], i) => { const t = trim(a, b, i === 0 ? 44 : 42, i === legs.length - 1 ? 60 : 42); return <line key={i} {...t} />; })}
+          <path d={`M ${start[0]} ${start[1] - 42} L ${start[0] + 37} ${start[1] + 22} L ${start[0] - 37} ${start[1] + 22} Z`} />
+          {controls.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="40" />)}
+          <circle cx={finish[0]} cy={finish[1]} r="38" /><circle cx={finish[0]} cy={finish[1]} r="56" />
+        </g>
+        <g fill="#e0399b" fontFamily="system-ui, sans-serif" fontSize="44" fontWeight="900" opacity="0.9">
+          {controls.map(([x, y], i) => <text key={i} x={x + 48} y={y - 30}>{i + 1}</text>)}
         </g>
       </svg>
 
-      {/* Identitas FONI DKI Jakarta */}
-      <div className="absolute inset-y-0 right-6 flex items-center md:right-12">
-        <div className="flex items-center gap-3 md:gap-4">
-          <div className="relative h-12 w-14 shrink-0 md:h-20 md:w-24">
-            <Image src="/logo/logofonidkiwhite.png" alt="" fill sizes="96px" className="object-contain" />
-          </div>
-          <div className="leading-tight text-white">
-            <div className="text-sm font-black uppercase tracking-wide md:text-lg">FONI DKI Jakarta</div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/60 md:text-xs">
-              <span className="h-1.5 w-1.5 rounded-full bg-foni-orange" /> Klub orienteering · {region}
+      <div className="relative mx-auto h-full max-w-6xl px-6">
+        {/* Identitas FONI DKI Jakarta */}
+        <div className="absolute inset-y-0 right-6 flex items-center">
+          <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_14px_40px_-12px_rgba(0,0,0,0.55)] md:gap-4 md:px-5 md:py-4">
+            <div className="relative h-11 w-14 shrink-0 md:h-16 md:w-20">
+              <Image src="/logo/logofonidki.png" alt="" fill sizes="80px" className="object-contain" />
+            </div>
+            <div className="border-l border-slate-200 pl-3 leading-tight text-foni-navy md:pl-4">
+              <div className="text-[13px] font-black uppercase tracking-wide md:text-base">FONI DKI Jakarta</div>
+              <div className="mt-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 md:text-[11px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-foni-orange" /> Klub orienteering
+              </div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#d97f0f] md:text-[11px]">{region}</div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Bendera kontrol kecil (oranye/putih) */}
-      <div className="absolute bottom-4 right-6 h-5 w-5 overflow-hidden rounded-[3px] bg-white shadow md:right-12">
-        <div className="h-full w-full bg-[linear-gradient(135deg,#ffffff_50%,#faae47_50%)]" />
+        {/* Bendera kontrol orienteering */}
+        <div className="absolute bottom-4 right-6 h-5 w-5 overflow-hidden rounded-[3px] shadow-lg ring-1 ring-white/30">
+          <div className="h-full w-full bg-[linear-gradient(135deg,#ffffff_50%,#faae47_50%)]" />
+        </div>
       </div>
     </div>
   );

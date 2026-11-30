@@ -1,12 +1,15 @@
 import { ImageResponse } from "next/og";
 import { supabase } from "@/lib/supabase";
+import { SITE_URL } from "@/lib/site";
 
 export const alt = "Profil klub orienteering anggota FONI DKI Jakarta";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const revalidate = 300;
 
-const SITE = "https://fonijakarta.web.id";
+const SITE = SITE_URL;
+// Cache di CDN Vercel: crawler (WhatsApp, Facebook) punya batas waktu singkat
+const CACHE = { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" };
 
 /** Kartu Open Graph per klub: logo klub (atau logo FONI), nama, wilayah, jumlah atlet, kredit FONI DKI Jakarta. */
 export default async function Image({ params }: { params: Promise<{ clubId: string }> }) {
@@ -25,7 +28,7 @@ export default async function Image({ params }: { params: Promise<{ clubId: stri
   if (!logo) {
     return new ImageResponse(
       (<div style={{ width: "100%", height: "100%", display: "flex", background: "#ffffff" }}><img src={`${SITE}/logo/LOGO_FONI_DKI.jpg`} alt="" width={1200} height={630} style={{ width: 1200, height: 630, objectFit: "cover" }} /></div>),
-      { ...size },
+      { ...size, headers: CACHE },
     );
   }
 
@@ -65,6 +68,6 @@ export default async function Image({ params }: { params: Promise<{ clubId: stri
         </div>
       </div>
     ),
-    { ...size },
+    { ...size, headers: CACHE },
   );
 }
