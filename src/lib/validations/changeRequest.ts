@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { optionalUrl } from "./parse";
+import { klubProfileShape, periodOk } from "./klub";
 
 export const CR_TYPES = {
   klub_update: "Ubah profil klub",
@@ -36,4 +37,5 @@ export const klubNameSchema = z.object({
   logo: optionalUrl(),
   banner: optionalUrl(),
   note: z.string().trim().max(300).optional(),
-});
+  ...klubProfileShape,
+}).refine(periodOk, { message: "Tahun akhir periode harus sama atau setelah tahun awal.", path: ["officer_period_end"] });

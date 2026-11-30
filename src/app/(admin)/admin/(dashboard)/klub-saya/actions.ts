@@ -6,11 +6,12 @@ import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { athleteFormSchema, splitAthleteInput, type AthleteInput } from "@/lib/validations/klub";
 import { klubNameSchema } from "@/lib/validations/changeRequest";
+import { splitKlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
 
 export type AthleteFormState = FormState<AthleteInput>;
-export type KlubNameState = FormState<{ name: string; logo?: string | null; banner?: string | null; note?: string }>;
+export type KlubNameState = FormState<Record<string, unknown>>;
 
 async function klubSession() {
   const session = await requireRole("klub");
@@ -33,7 +34,12 @@ export async function submitKlubUpdate(_prev: KlubNameState, formData: FormData)
   const { session, klubId } = await klubSession();
   const { data, state } = parseForm(klubNameSchema, formData);
   if (!data) return state;
-  const err = await submit(klubId, session.userId, "klub_update", { name: data.name, logo: data.logo ?? "", banner: data.banner ?? "" }, undefined, data.note);
+  const { note, ...rest } = data;
+  const { base, priv } = splitKlubInput(rest);
+  // Kosong dikirim sebagai "" agar peninjau bisa mengosongkan field; nomor WhatsApp pengurus di payload.private
+  const payload: Record<string, unknown> = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v ?? ""]));
+  payload.private = Object.fromEntries(Object.entries(priv).map(([k, v]) => [k, v ?? ""]));
+  const err = await submit(klubId, session.userId, "klub_update", payload, undefined, note);
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }

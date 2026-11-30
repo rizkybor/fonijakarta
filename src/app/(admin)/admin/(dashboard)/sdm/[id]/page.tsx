@@ -20,7 +20,7 @@ export default async function EditSdmPage({ params }: { params: Promise<{ id: st
   const supabase = await createServerSupabase();
   const [{ data }, { data: clubs }] = await Promise.all([
     supabase.from("sdm_tersertifikasi").select("*").eq("id", id).maybeSingle(),
-    supabase.from("klub").select("name").order("name"),
+    supabase.from("klub").select("id, name, region, registered").order("region").order("name"),
   ]);
   if (!data) notFound();
   const sdm = data as SdmRow;
@@ -30,7 +30,7 @@ export default async function EditSdmPage({ params }: { params: Promise<{ id: st
     <>
       <PageHeader title="Ubah SDM tersertifikasi" description={sdm.member_no ? `${sdm.name} · ${sdm.member_no}` : sdm.name} actions={<ButtonLink href={`/admin/sdm/${sdm.id}/kartu`} variant="secondary" target="_blank"><IdCard className="h-4 w-4" /> FIDI (PDF)</ButtonLink>} />
       {canManageRow(session, sdm.created_by) ? null : <ReadOnlyNotice what="Data SDM ini" />}
-      <SdmForm action={updateSdm.bind(null, sdm.id)} lockedRegion={scope} initial={sdm} clubNames={(clubs ?? []).map((c) => c.name)} readOnly={!canManageRow(session, sdm.created_by)} />
+      <SdmForm action={updateSdm.bind(null, sdm.id)} lockedRegion={scope} initial={sdm} klubs={clubs ?? []} readOnly={!canManageRow(session, sdm.created_by)} />
       <AuditTrail row={sdm} className="mt-5 max-w-2xl" />
     </>
   );

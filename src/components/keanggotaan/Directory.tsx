@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Search, Users, ChevronRight, ShieldCheck, Map, Navigation, CheckCircle2, Phone, X } from "lucide-react";
 
 export type ClubItem = { id: string; name: string; region: string; registered: boolean; athletes: number; logo: string | null };
-export type SdmItem = { id: string; region: string; role: "mapper" | "planner" | "adviser"; name: string; phone: string; club: string };
+export type SdmItem = { id: string; region: string; role: "mapper" | "planner" | "adviser"; name: string; phone: string; club: string; klub_id?: string | null };
 
 export const ROLE_INFO = {
   mapper: { label: "Mapper", desc: "Pembuat & pemutakhir peta orienteering", icon: Map },
@@ -143,7 +143,7 @@ export default function Directory({ regions, clubs, sdm }: { regions: string[]; 
                                 const wa = waLink(s.phone);
                                 return (
                                   <li key={s.id} className="flex items-center justify-between gap-3 text-sm">
-                                    <span className="min-w-0"><span className="block truncate font-semibold text-slate-800">{s.name}</span><span className="block truncate text-xs text-slate-500">{s.club}</span></span>
+                                    <span className="min-w-0"><span className="block truncate font-semibold text-slate-800">{s.name}</span>{s.klub_id ? <a href={`/keanggotaan/${s.klub_id}`} className="relative z-10 block cursor-pointer truncate text-xs font-semibold text-foni-navy hover:underline">{s.club}</a> : <span className="block truncate text-xs text-slate-500">{s.club}</span>}</span>
                                     {wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"><Phone className="h-3 w-3" /> Hubungi</a> : <span className="shrink-0 font-mono text-[11px] text-slate-400">{s.phone}</span>}
                                   </li>
                                 );

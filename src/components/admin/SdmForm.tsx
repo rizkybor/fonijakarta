@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import { selectClass } from "@/components/admin/ui";
 import SubmitRow from "@/components/admin/SubmitRow";
@@ -12,18 +12,22 @@ import type { SdmFormState } from "@/app/(admin)/admin/(dashboard)/sdm/actions";
 export default function SdmForm({
   action,
   initial,
-  clubNames,
+  klubs,
   lockedRegion,
   readOnly = false,
 }: {
   action: (prev: SdmFormState, formData: FormData) => Promise<SdmFormState>;
   lockedRegion?: string | null;
   initial?: SdmRow;
-  clubNames: string[];
+  /** Klub di sistem untuk ditautkan. */
+  klubs: { id: string; name: string; region: string; registered: boolean }[];
   readOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<SdmFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
+  const linked = initial?.klub_id && klubs.some((k) => k.id === initial.klub_id) ? initial.klub_id : "";
+  const [klubId, setKlubId] = useState<string>(linked || (initial?.club ? "__other" : ""));
+  const regions = Array.from(new Set(klubs.map((k) => k.region)));
 
   return (
     <form action={formAction}><fieldset disabled={readOnly} className="max-w-2xl space-y-6">
@@ -60,10 +64,22 @@ export default function SdmForm({
           <FormField required label="Telepon / WhatsApp" htmlFor="phone" error={fe.phone} hint="Tampil di halaman publik Keanggotaan.">
             <input id="phone" name="phone" className={inputClass} defaultValue={initial?.phone} placeholder="0812xxxx" required />
           </FormField>
-          <FormField required label="Klub" htmlFor="club" error={fe.club}>
-            <input id="club" name="club" list="club-names" className={inputClass} defaultValue={initial?.club} required />
-            <datalist id="club-names">{clubNames.map((c) => <option key={c} value={c} />)}</datalist>
+          <FormField required label="Klub" htmlFor="klub_id" error={fe.klub_id ?? (klubId === "__other" ? undefined : fe.club)} hint={klubId && klubId !== "__other" ? "Tertaut ke klub di sistem: SDM ini tampil di halaman klub tersebut." : "Pilih klub di sistem, atau Klub lain untuk klub di luar sistem."}>
+            <select id="klub_id" name="klub_id" className={selectClass} value={klubId} onChange={(e) => setKlubId(e.target.value)} required>
+              <option value="" disabled>Pilih klub…</option>
+              {regions.map((r) => (
+                <optgroup key={r} label={r}>
+                  {klubs.filter((k) => k.region === r).map((k) => <option key={k.id} value={k.id}>{k.name}{k.registered ? "" : " (belum terdaftar resmi)"}</option>)}
+                </optgroup>
+              ))}
+              <option value="__other">Klub lain (di luar sistem)…</option>
+            </select>
           </FormField>
+          {klubId === "__other" ? (
+            <FormField required label="Nama klub (di luar sistem)" htmlFor="club" error={fe.club} hint="Hanya dicatat pada data SDM ini; tidak membuat klub baru.">
+              <input id="club" name="club" className={inputClass} defaultValue={linked ? "" : initial?.club} required maxLength={120} />
+            </FormField>
+          ) : <input type="hidden" name="club" value="" />}
         </div>
       </div>
       {readOnly ? null : <SubmitRow pending={pending} cancelHref="/admin/sdm" error={state?.error} />}

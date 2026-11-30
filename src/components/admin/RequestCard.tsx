@@ -8,7 +8,7 @@ const CR_TONES = { pending: { label: "Menunggu", tone: "warning" }, approved: { 
 import { fmtDateTime } from "@/lib/datetime";
 
 const TONE: Record<string, "warning" | "success" | "danger"> = { pending: "warning", approved: "success", rejected: "danger" };
-const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas", logo: "Logo", banner: "Banner", photo: "Foto", status: "Status", birth_date: "Tgl lahir", birth_place: "Tempat lahir", phone: "Telepon", email: "Email", address: "Alamat", joined_at: "Bergabung", si_card: "SI card", notes: "Catatan" };
+const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas", logo: "Logo", banner: "Banner", photo: "Foto", status: "Status", birth_date: "Tgl lahir", birth_place: "Tempat lahir", phone: "Telepon", email: "Email", address: "Alamat", joined_at: "Bergabung", si_card: "SI card", notes: "Catatan", founded_at: "Berdiri", instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", youtube: "YouTube", website: "Situs web", officer_period_start: "Periode mulai", officer_period_end: "Periode selesai", chair_name: "Ketua", secretary_name: "Sekretaris", treasurer_name: "Bendahara", chair_phone: "WA ketua", secretary_phone: "WA sekretaris", treasurer_phone: "WA bendahara" };
 
 export default function RequestCard({ cr, index, actions, history }: { cr: ChangeRequestRow; index?: number; actions?: ReactNode; history?: StatusEvent[] }) {
   const fmt = (iso: string) => fmtDateTime(iso);
@@ -16,7 +16,7 @@ export default function RequestCard({ cr, index, actions, history }: { cr: Chang
     if (k === "points" && v && typeof v === "object") {
       return Object.entries(v as Record<string, unknown>).map(([code, n]) => [`Poin ${code.toUpperCase()}`, n]);
     }
-    if (k === "profile" && v && typeof v === "object") {
+    if ((k === "profile" || k === "private") && v && typeof v === "object") {
       return Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== null && x !== "").map(([pk, x]) => [pk, x]);
     }
     if (k === "status") return [[k, v === "inactive" ? "Nonaktif" : "Aktif"]];

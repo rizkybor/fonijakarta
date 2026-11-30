@@ -2,15 +2,55 @@ import { z } from "zod";
 import { REGIONS } from "@/lib/regions";
 import { checkbox, optionalText, optionalUrl } from "./parse";
 
+const blank = (v: unknown) => v == null || (typeof v === "string" && v.trim() === "");
+const optDate = () => z.preprocess((v) => (blank(v) ? null : v), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid.").nullable());
+const optYear = () => z.preprocess((v) => (blank(v) ? null : Number(v)), z.number().int("Tahun harus angka.").min(1950, "Tahun tidak valid.").max(2100, "Tahun tidak valid.").nullable());
+const optPhone = () => z.preprocess((v) => (blank(v) ? null : String(v).trim()), z.string().regex(/^\+?[0-9][0-9 \-]{6,18}$/, "Nomor tidak valid (contoh 0812xxxxxxx).").nullable());
+const optEmail = () => z.preprocess((v) => (blank(v) ? null : String(v).trim()), z.string().email("Email tidak valid.").max(120).nullable());
+const optHandle = () => z.preprocess((v) => (blank(v) ? null : String(v).trim()), z.string().max(200, "Terlalu panjang.").nullable());
+
+/** Field profil & pengurus klub (semua opsional). Nomor WhatsApp pengurus disimpan terpisah (klub_private). */
+export const klubProfileShape = {
+  founded_at: optDate(),
+  address: optionalText(300),
+  phone: optPhone(),
+  email: optEmail(),
+  instagram: optHandle(),
+  tiktok: optHandle(),
+  facebook: optHandle(),
+  youtube: optHandle(),
+  website: optionalUrl(),
+  officer_period_start: optYear(),
+  officer_period_end: optYear(),
+  chair_name: optionalText(120),
+  secretary_name: optionalText(120),
+  treasurer_name: optionalText(120),
+  chair_phone: optPhone(),
+  secretary_phone: optPhone(),
+  treasurer_phone: optPhone(),
+};
+export const PRIVATE_KEYS = ["chair_phone", "secretary_phone", "treasurer_phone"] as const;
+const periodOk = (d: { officer_period_start?: number | null; officer_period_end?: number | null }) => !d.officer_period_start || !d.officer_period_end || d.officer_period_end >= d.officer_period_start;
+
 export const klubSchema = z.object({
   name: z.string().trim().min(3, "Nama klub minimal 3 karakter.").max(120),
   region: z.enum(REGIONS, { message: "Pilih wilayah." }),
   registered: checkbox(),
   logo: optionalUrl(),
   banner: optionalUrl(),
-});
+  ...klubProfileShape,
+}).refine(periodOk, { message: "Tahun akhir periode harus sama atau setelah tahun awal.", path: ["officer_period_end"] });
 export type KlubInput = z.infer<typeof klubSchema>;
-export type KlubRow = KlubInput & { id: string; created_at: string; updated_at: string; created_by?: string | null; updated_by?: string | null };
+export type KlubPrivate = { chair_phone: string | null; secretary_phone: string | null; treasurer_phone: string | null };
+export type KlubRow = Omit<KlubInput, (typeof PRIVATE_KEYS)[number]> & { id: string; created_at: string; updated_at: string; created_by?: string | null; updated_by?: string | null };
+
+/** Pisahkan input form menjadi kolom tabel klub (publik) dan klub_private (nomor WhatsApp pengurus). */
+export function splitKlubInput<T extends Partial<Record<(typeof PRIVATE_KEYS)[number], string | null>>>(d: T) {
+  const base = { ...d } as Record<string, unknown>; const priv: Record<string, string | null> = {};
+  for (const k of PRIVATE_KEYS) { priv[k] = (d[k] as string | null | undefined) ?? null; delete base[k]; }
+  return { base: base as Omit<T, (typeof PRIVATE_KEYS)[number]>, priv: priv as KlubPrivate };
+}
+export { periodOk };
 
 export const ATHLETE_CLASSES = [
   "M10", "M12", "M14", "M16", "M18", "M20", "M21", "M35", "M40", "M45", "M50", "M55", "M60",

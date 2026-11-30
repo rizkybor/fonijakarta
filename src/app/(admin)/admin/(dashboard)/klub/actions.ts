@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { regionScope, assertRegion, requirePermission, assertOwner, type AdminSession } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { athleteFormSchema, klubSchema, splitAthleteInput, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
+import { athleteFormSchema, klubSchema, splitAthleteInput, splitKlubInput, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
 
@@ -37,6 +37,21 @@ async function assertAthleteOwner(session: AdminSession, athleteId: string) {
 
 // ---------- Klub ----------
 
+const MIGRATION_HINT = "Profil & susunan pengurus belum tersimpan karena migrasi 2900 belum dijalankan di Supabase.";
+const missingSchema = (m: string) => /schema cache|does not exist|column/i.test(m);
+const CORE_KEYS = ["name", "region", "registered", "logo", "banner"] as const;
+const coreOnly = (b: Record<string, unknown>) => Object.fromEntries(CORE_KEYS.filter((k) => k in b).map((k) => [k, b[k]]));
+
+/** Simpan nomor WhatsApp pengurus ke klub_private (RLS: can_edit_klub). */
+async function saveKlubPrivate(klubId: string, priv: { chair_phone: string | null; secretary_phone: string | null; treasurer_phone: string | null }) {
+  const supabase = await createServerSupabase();
+  const empty = !priv.chair_phone && !priv.secretary_phone && !priv.treasurer_phone;
+  const { data: existing } = await supabase.from("klub_private").select("klub_id").eq("klub_id", klubId).maybeSingle();
+  if (empty && !existing) return null;
+  const { error } = await supabase.from("klub_private").upsert({ klub_id: klubId, ...priv }, { onConflict: "klub_id" });
+  return error ? error.message : null;
+}
+
 export async function createKlub(_prev: KlubFormState, formData: FormData): Promise<KlubFormState> {
   const session = await requirePermission("klub.manage");
   const { data, state } = parseForm(klubSchema, formData);
@@ -45,8 +60,14 @@ export async function createKlub(_prev: KlubFormState, formData: FormData): Prom
   if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
-  const { data: row, error } = await supabase.from("klub").insert(data).select("id").single();
+  const { base, priv } = splitKlubInput(data);
+  let res = await supabase.from("klub").insert(base).select("id").single();
+  let pending = false;
+  if (res.error && missingSchema(res.error.message)) { res = await supabase.from("klub").insert(coreOnly(base)).select("id").single(); pending = true; }
+  const { data: row, error } = res;
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  const perr = pending ? null : await saveKlubPrivate(row.id, priv);
+  if (perr) return { error: missingSchema(perr) ? MIGRATION_HINT : `Klub tersimpan, tapi kontak pengurus gagal: ${perr}` };
 
   revalidateKlub(row.id);
   redirect(`/admin/klub/${row.id}?saved=1`);
@@ -61,9 +82,16 @@ export async function updateKlub(id: string, _prev: KlubFormState, formData: For
   if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
-  const { data: row, error } = await supabase.from("klub").update(data).eq("id", id).select("id").maybeSingle();
+  const { base, priv } = splitKlubInput(data);
+  let res = await supabase.from("klub").update(base).eq("id", id).select("id").maybeSingle();
+  let pending = false;
+  if (res.error && missingSchema(res.error.message)) { res = await supabase.from("klub").update(coreOnly(base)).eq("id", id).select("id").maybeSingle(); pending = true; }
+  const { data: row, error } = res;
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
   if (!row) return { error: "Klub tidak ditemukan." };
+  if (pending) { revalidateKlub(id); return { error: `Nama, wilayah, logo, dan banner tersimpan. ${MIGRATION_HINT}` }; }
+  const perr = await saveKlubPrivate(id, priv);
+  if (perr) return { error: missingSchema(perr) ? MIGRATION_HINT : `Klub tersimpan, tapi kontak pengurus gagal: ${perr}` };
 
   revalidateKlub(id);
   redirect("/admin/klub?saved=1");
