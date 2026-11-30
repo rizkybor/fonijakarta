@@ -27,7 +27,7 @@ export default function PasswordForm({ email }: { email: string }) {
     return (
       <div className="max-w-md rounded-xl border border-emerald-200 bg-emerald-50 p-5">
         <div className="flex items-center gap-2 text-[14px] font-bold text-emerald-800"><Check className="h-4 w-4" /> Kata sandi berhasil diubah</div>
-        <p className="mt-1 text-[13px] text-emerald-900/80">Gunakan kata sandi baru saat masuk berikutnya. Sesi di perangkat ini tetap aktif.</p>
+        <p className="mt-1 text-[13px] text-emerald-900/80">Gunakan kata sandi baru saat masuk berikutnya. Sesi di perangkat ini tetap aktif; perangkat lain yang masih masuk dengan akun ini otomatis dikeluarkan.</p>
       </div>
     );
   }

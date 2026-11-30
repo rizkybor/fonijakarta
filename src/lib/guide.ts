@@ -256,8 +256,8 @@ export const GUIDE: GuideSection[] = [
   {
     id: "sandi", title: "Ubah kata sandi", roles: ALL, href: "/admin/sandi",
     summary: "Setiap akun bisa mengganti kata sandinya sendiri dari menu akun di kanan atas (avatar) lalu Ubah kata sandi.",
-    steps: ["Masukkan kata sandi saat ini, lalu kata sandi baru dua kali (minimal 8 karakter, memuat huruf dan angka).", "Setelah berhasil, sesi di perangkat ini tetap aktif; gunakan sandi baru saat masuk berikutnya."],
-    tips: ["Lupa sandi lama? Minta superadmin mereset dari menu Akun, lalu ganti sendiri setelah masuk."],
+    steps: ["Masukkan kata sandi saat ini, lalu kata sandi baru dua kali (minimal 8 karakter, memuat huruf dan angka).", "Setelah berhasil, sesi di perangkat ini tetap aktif, perangkat lain yang masih masuk otomatis dikeluarkan, dan perubahan tercatat di Riwayat aktivitas."],
+    tips: ["Lupa sandi lama? Minta superadmin mereset dari menu Akun, lalu ganti sendiri setelah masuk.", "Setelah 5 kali salah memasukkan sandi saat ini, formulir dikunci 15 menit."],
   },
   {
     id: "notifikasi", title: "Notifikasi", roles: ALL, href: "/admin/notifikasi",
