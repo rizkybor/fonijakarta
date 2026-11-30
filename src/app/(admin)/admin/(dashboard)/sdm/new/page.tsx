@@ -11,12 +11,12 @@ export default async function NewSdmPage() {
   const session = await requirePermission("sdm.manage");
   const scope = regionScope(session);
   const supabase = await createServerSupabase();
-  const { data: clubs } = await supabase.from("klub").select("name").order("name");
+  const { data: clubs } = await supabase.from("klub").select("id, name, region, registered").order("region").order("name");
 
   return (
     <>
       <PageHeader title="Tambah SDM tersertifikasi" />
-      <SdmForm action={createSdm} lockedRegion={scope} clubNames={(clubs ?? []).map((c) => c.name)} />
+      <SdmForm action={createSdm} lockedRegion={scope} klubs={clubs ?? []} />
     </>
   );
 }

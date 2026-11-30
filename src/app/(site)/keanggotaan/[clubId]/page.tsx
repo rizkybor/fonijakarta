@@ -10,6 +10,7 @@ import Avatar from "@/components/Avatar";
 import ShareLink from "@/components/keanggotaan/ShareLink";
 import DefaultClubBanner from "@/components/keanggotaan/DefaultClubBanner";
 import ClubProfile, { type ClubProfileData } from "@/components/keanggotaan/ClubProfile";
+import ClubSdm, { type ClubSdmItem } from "@/components/keanggotaan/ClubSdm";
 import { fetchRegionSettings } from "@/lib/siteSettings";
 
 type Athlete = { id: string; name: string; gender: string; class: string; photo?: string | null; athlete_points?: { system_id: string; points: number }[] };
@@ -41,11 +42,14 @@ export const revalidate = 60;
 
 export default async function ClubDetailPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = await params;
-  const [withPoints, systems, regionSettings] = await Promise.all([
+  const [withPoints, systems, regionSettings, sdmRes] = await Promise.all([
     supabase.from("klub").select("*, athletes (*, athlete_points (system_id, points))").eq("id", clubId).maybeSingle(),
     fetchActivePointSystems(supabase),
     fetchRegionSettings(supabase),
+    supabase.from("sdm_tersertifikasi").select("id, name, role, phone, region, photo").eq("klub_id", clubId).order("role").order("name"),
   ]);
+  // Kolom klub_id belum ada (migrasi 3000) → tanpa daftar SDM
+  const clubSdm = (sdmRes.error ? [] : sdmRes.data ?? []) as ClubSdmItem[];
   const club = (withPoints.error ? (await supabase.from("klub").select("*, athletes (*)").eq("id", clubId).maybeSingle()).data : withPoints.data) as Club | null;
   // Wilayah disembunyikan pengurus (menu Wilayah di situs) → anggap tidak ditemukan
   if (!club || !regionSettings.keanggotaan.includes(club.region)) notFound();
@@ -126,6 +130,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
 
       <section className="mx-auto max-w-6xl px-6 pt-8">
         <ClubProfile club={club} />
+        <ClubSdm items={clubSdm} />
         {athletes.length > 0 ? (
           <div className="mb-8 grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="rounded-3xl border border-slate-200 bg-white p-5">

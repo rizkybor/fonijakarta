@@ -126,7 +126,7 @@ export const GUIDE: GuideSection[] = [
   },
   {
     id: "sdm", title: "SDM tersertifikasi", roles: REGION, perms: ["sdm.manage"], href: "/admin/sdm",
-    tips: ["Tombol FIDI di baris atau halaman ubah mengunduh kartu FIDI tenaga ahli (PDF) dengan nomor anggota FIDI-S-<wilayah>-xxxxx dan QR verifikasi. Lengkapi foto agar kartu tampil utuh."],
+    tips: ["Kolom Klub: pilih klub yang ada di sistem agar SDM tampil di halaman klub tersebut (publik dan admin) dan namanya ikut berubah bila klub berganti nama; pilih Klub lain (di luar sistem) untuk menulis nama klub bebas tanpa membuat klub baru.", "Tombol FIDI di baris atau halaman ubah mengunduh kartu FIDI tenaga ahli (PDF) dengan nomor anggota FIDI-S-<wilayah>-xxxxx dan QR verifikasi. Lengkapi foto agar kartu tampil utuh."],
     summary: "Daftar mapper, course planner, dan event adviser bersertifikat per wilayah, tampil di halaman Keanggotaan.",
     steps: ["Klik Tambah SDM, isi nama, peran, wilayah, telepon, dan klub.", "Nomor telepon tampil di situs publik; pastikan sudah disetujui pemiliknya."],
   },
