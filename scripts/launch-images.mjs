@@ -64,7 +64,7 @@ const s1 = (n, N) => svg(`${contour(1010, 120, 8, 60, 48, 0.07)}${header}
 /* ---------- 2. Publik: lintasan orienteering sebagai peta fitur ---------- */
 const s2 = (n, N) => {
   const pts = [[150, 560], [420, 470], [600, 610], [430, 800], [690, 940]];
-  const labels = [["Berita", "prestasi & kegiatan terbaru"], ["Events", "jadwal lomba & pendaftaran"], ["Galeri peta", "berstandar IOF, per wilayah"], ["Keanggotaan", "klub, atlet, tenaga ahli"], ["Profil", "visi, misi, pengurus"]];
+  const labels = [["Berita", "prestasi & kegiatan terbaru"], ["Events", "jadwal lomba & pendaftaran"], ["Galeri peta", "peta orienteering per wilayah"], ["Keanggotaan", "klub, atlet, tenaga ahli"], ["Profil", "visi, misi, pengurus"]];
   return svg(`${contour(220, 760, 11, 90, 54, 0.07, 1.8)}${contour(960, 1100, 6, 60, 50, 0.06)}${header}
   ${badge2027(858, 92)}
   ${t(72, 240, 20, ORANGE, "UNTUK PUBLIK", 'letter-spacing="3"', HEAD)}
@@ -160,7 +160,7 @@ const s0 = () => svg(`${contour(1010, 120, 8, 60, 48, 0.07)}${contour(80, 1250, 
   ${badge2027(858, 92)}
   ${lines(72, 292, 60, INK, ["Satu website untuk", "orienteering DKI Jakarta"], 68, HEAD, 'letter-spacing="-1.5"')}
   ${t(72, 410, 24, MUTED, "Informasi untuk publik, pengelolaan berjenjang dari provinsi hingga klub.")}
-  ${[["Publik", "tanpa akun", ["Berita & prestasi", "Jadwal event", "Galeri peta IOF", "Direktori klub & atlet", "Tenaga ahli bersertifikat", "Profil pengurus"], "#dbeafe"], ["Pengurus Cabang", "akun per wilayah", ["Kelola klub & atlet", "Daftarkan SDM & peta", "Tinjau pengajuan klub", "Usulan ke provinsi", "Dashboard & notifikasi", "Panduan di aplikasi"], "#fef3c7"], ["Pengurus Klub", "satu akun per klub", ["Profil: logo & banner", "Atlet: foto & poin", "Pengajuan + lampiran", "Pantau status", "Lewat persetujuan", "Akses dari ponsel"], "#dcfce7"]].map(([h, sub, items, tint], i) => {
+  ${[["Publik", "tanpa akun", ["Berita & prestasi", "Jadwal event", "Galeri peta per wilayah", "Direktori klub & atlet", "Tenaga ahli bersertifikat", "Profil pengurus"], "#dbeafe"], ["Pengurus Cabang", "akun per wilayah", ["Kelola klub & atlet", "Daftarkan SDM & peta", "Tinjau pengajuan klub", "Usulan ke provinsi", "Dashboard & notifikasi", "Panduan di aplikasi"], "#fef3c7"], ["Pengurus Klub", "satu akun per klub", ["Profil: logo & banner", "Atlet: foto & poin", "Pengajuan + lampiran", "Pantau status", "Lewat persetujuan", "Akses dari ponsel"], "#dcfce7"]].map(([h, sub, items, tint], i) => {
     const x = 72 + i * 318;
     return `<g filter="url(#sh)"><rect x="${x}" y="470" width="300" height="490" rx="24" fill="#fff" stroke="${LINE}"/></g>
       <rect x="${x}" y="470" width="300" height="112" rx="24" fill="${tint}"/><rect x="${x}" y="540" width="300" height="42" fill="${tint}"/>
