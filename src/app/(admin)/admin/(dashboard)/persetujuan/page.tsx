@@ -43,8 +43,8 @@ export default async function PersetujuanPage() {
               history={eventsOf(cr.id)}
               actions={
                 <>
-                  <ActionButton action={(note) => reviewRequest(cr.id, false, note)} title="Tolak pengajuan?" confirm="Alasan dikirim ke akun klub sebagai notifikasi." prompt="Alasan penolakan (opsional)" confirmLabel="Tolak" variant="danger"><X className="h-3.5 w-3.5" /> Tolak</ActionButton>
-                  <ActionButton action={() => reviewRequest(cr.id, true)} title="Setujui perubahan?" confirm="Perubahan langsung diterapkan ke data atlet atau klub." confirmLabel="Ya, setujui" variant="primary"><Check className="h-3.5 w-3.5" /> Setujui</ActionButton>
+                  <ActionButton action={reviewRequest.bind(null, cr.id, false)} title="Tolak pengajuan?" confirm="Alasan dikirim ke akun klub sebagai notifikasi." prompt="Alasan penolakan (opsional)" confirmLabel="Tolak" variant="danger"><X className="h-3.5 w-3.5" /> Tolak</ActionButton>
+                  <ActionButton action={reviewRequest.bind(null, cr.id, true)} title="Setujui perubahan?" confirm="Perubahan langsung diterapkan ke data atlet atau klub." confirmLabel="Ya, setujui" variant="primary"><Check className="h-3.5 w-3.5" /> Setujui</ActionButton>
                 </>
               }
             />
