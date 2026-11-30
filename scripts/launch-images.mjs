@@ -17,9 +17,10 @@ const t = (x, y, size, fill, str, extra = "", w = BODY) => `<text x="${x}" y="${
 const lines = (x, y, size, fill, arr, lh, w = BODY, extra = "") => arr.map((l, i) => t(x, y + i * lh, size, fill, l, extra, w)).join("");
 
 /* ---------- motif orienteering ---------- */
+// Kontur: tiap kelompok berupa cincin bersarang dengan bentuk yang sama; kelompok tidak saling tumpang tindih.
 const flag = (x, y, s = 28, rot = 0) => `<g transform="rotate(${rot} ${x + s / 2} ${y + s / 2})"><rect x="${x}" y="${y}" width="${s}" height="${s}" rx="5" fill="#fff" stroke="${LINE}"/><path d="M${x + 2} ${y + s - 2} L${x + s - 2} ${y + 2} L${x + s - 2} ${y + s - 2} Z" fill="${ORANGE}"/></g>`;
 const contour = (cx, cy, n, r0, step, op, sw = 1.4) => Array.from({ length: n }, (_, i) => {
-  const r = r0 + i * step, k = 0.16 + (i % 3) * 0.07;
+  const r = r0 + i * step, k = 0.22; // bentuk sama, hanya diskalakan: cincin bersarang, tidak bersilangan
   return `<path d="M${cx - r} ${cy} C${cx - r} ${cy - r * (0.55 + k)}, ${cx - r * (0.45 - k)} ${cy - r}, ${cx} ${cy - r} S${cx + r} ${cy - r * (0.6 - k)}, ${cx + r} ${cy} S${cx + r * (0.5 + k)} ${cy + r}, ${cx} ${cy + r} S${cx - r} ${cy + r * (0.55 + k)}, ${cx - r} ${cy} Z" fill="none" stroke="${NAVY}" stroke-opacity="${op}" stroke-width="${sw}"/>`;
 }).join("");
 const control = (x, y, r = 22, label) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#d946ef" stroke-opacity="0" /><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${NAVY}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r - 8}" fill="none" stroke="${ORANGE}" stroke-width="3"/>${label ? t(x, y + 6, 16, NAVY, label, 'text-anchor="middle"', HEAD) : ""}`;
@@ -74,7 +75,7 @@ const s1 = (n, N) => svg(`${contour(1010, 120, 8, 60, 48, 0.07)}${header}
 const s2 = (n, N) => {
   const pts = [[150, 560], [420, 470], [600, 610], [430, 800], [690, 940]];
   const labels = [["Berita", "prestasi & kegiatan terbaru"], ["Events", "jadwal lomba & pendaftaran"], ["Galeri peta", "peta orienteering per wilayah"], ["Keanggotaan", "klub, atlet, tenaga ahli"], ["Profil", "visi, misi, pengurus"]];
-  return svg(`${contour(220, 760, 11, 90, 54, 0.07, 1.8)}${contour(960, 1100, 6, 60, 50, 0.06)}${header}
+  return svg(`${contour(220, 760, 11, 90, 54, 0.07, 1.8)}${header}
   ${badge2027(858, 92)}
   ${t(72, 240, 20, ORANGE, "UNTUK PUBLIK", 'letter-spacing="3"', HEAD)}
   ${lines(72, 316, 66, INK, ["Ikuti lintasannya,", "semua ada di satu situs"], 76, HEAD, 'letter-spacing="-1.5"')}
@@ -170,18 +171,16 @@ const s6 = (n, N) => svg(`${contour(140, 1180, 9, 70, 52, 0.07, 1.8)}${header}
 /* ---------- 0. Ringkasan: poster tiga kolom ---------- */
 const s0 = () => svg(`${contour(1010, 120, 8, 60, 48, 0.07)}${contour(80, 1250, 6, 60, 50, 0.06)}${header}
   ${badge2027(858, 92)}
-  ${lines(72, 292, 60, INK, ["Satu website untuk", "orienteering DKI Jakarta"], 68, HEAD, 'letter-spacing="-1.5"')}
-  ${t(72, 410, 24, MUTED, "Informasi untuk publik, pengelolaan berjenjang dari provinsi hingga klub.")}
+  ${lines(72, 318, 64, INK, ["Satu website untuk", "orienteering DKI Jakarta"], 74, HEAD, 'letter-spacing="-1.5"')}
+  ${t(72, 448, 24, MUTED, "Informasi untuk publik, pengelolaan berjenjang dari provinsi hingga klub.")}
   ${[["Publik", "tanpa akun", ["Berita & prestasi", "Jadwal event", "Galeri peta per wilayah", "Direktori klub & atlet", "Tenaga ahli & sertifikasi", "Profil pengurus"], "#dbeafe"], ["Pengurus Cabang", "akun per wilayah", ["Kelola klub & atlet", "Tenaga ahli & peta", "Tinjau pengajuan klub", "Usulan & laporan", "Kartu anggota FIDI", "Panduan di aplikasi"], "#fef3c7"], ["Pengurus Klub", "satu akun per klub", ["Profil, kontak & pengurus", "Atlet: foto, poin, IOF ID", "Pengajuan + lampiran", "Pantau status", "Kartu anggota FIDI", "Akses dari ponsel"], "#dcfce7"]].map(([h, sub, items, tint], i) => {
-    const x = 72 + i * 318;
-    return `<g filter="url(#sh)"><rect x="${x}" y="470" width="300" height="490" rx="24" fill="#fff" stroke="${LINE}"/></g>
-      <rect x="${x}" y="470" width="300" height="112" rx="24" fill="${tint}"/><rect x="${x}" y="540" width="300" height="42" fill="${tint}"/>
-      ${flag(x + 24, 494, 26)}${t(x + 24, 554, 24, INK, h, "", HEAD)}${t(x + 24, 576, 14, MUTED, sub, "", DEMI)}
-      ${items.map((it, j) => `${t(x + 24, 632 + j * 56, 18, INK, it, "", DEMI)}<rect x="${x + 24}" y="${646 + j * 56}" width="252" height="1" fill="${MIST}"/>`).join("")}
+    const x = 72 + i * 318, Y = 520;
+    return `<g filter="url(#sh)"><rect x="${x}" y="${Y}" width="300" height="572" rx="24" fill="#fff" stroke="${LINE}"/></g>
+      <rect x="${x}" y="${Y}" width="300" height="120" rx="24" fill="${tint}"/><rect x="${x}" y="${Y + 70}" width="300" height="50" fill="${tint}"/>
+      ${flag(x + 24, Y + 24, 26)}${t(x + 24, Y + 86, 25, INK, h, "", HEAD)}${t(x + 24, Y + 108, 14, MUTED, sub, "", DEMI)}
+      ${items.map((it, j) => `${t(x + 24, Y + 176 + j * 70, 19, INK, it, "", DEMI)}${j < items.length - 1 ? `<rect x="${x + 24}" y="${Y + 202 + j * 70}" width="252" height="1" fill="${MIST}"/>` : ""}`).join("")}
       `;
   }).join("")}
-  <rect x="72" y="1000" width="936" height="110" rx="20" fill="${SOFT}" stroke="${LINE}"/>
-  ${flag(100, 1028, 28)}${t(146, 1046, 22, INK, "Akun pengurus diberikan berjenjang", "", HEAD)}${t(146, 1078, 17, MUTED, "Klub meminta ke Pengurus Cabang wilayahnya; cabang meminta ke Pengurus Provinsi DKI Jakarta.")}
   ${footer(1, 1, "Nantikan di fonijakarta.web.id")}`);
 
 const jobs = [["00-ringkasan-semua-fitur", s0()], ...[s1, s2, s3, s4, s5, s6].map((f, i) => [`${String(i + 1).padStart(2, "0")}-${["sampul", "publik", "keanggotaan", "pengurus-cabang", "pengurus-klub", "cara-akun"][i]}`, f(i + 1, 6)])];

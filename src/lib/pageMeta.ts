@@ -53,7 +53,7 @@ export type SectionKey = keyof typeof SECTIONS;
 export const SECTION_KEYS = Object.keys(SECTIONS) as SectionKey[];
 
 /** Naikkan bila desain gambar OG berubah, agar WhatsApp/Facebook mengambil ulang. */
-const OG_VERSION = 5;
+const OG_VERSION = 6;
 
 export function sectionMetadata(key: SectionKey): Metadata {
   const s = SECTIONS[key];

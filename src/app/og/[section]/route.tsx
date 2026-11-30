@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { SITE_URL } from "@/lib/site";
 import { SECTIONS, SECTION_KEYS, type SectionKey } from "@/lib/pageMeta";
 import { fetchRegionSettings } from "@/lib/siteSettings";
-import { topoRing } from "@/components/TopoPattern";
+import { topoLines } from "@/lib/topo";
 
 /** Gambar Open Graph (1200×630) untuk halaman indeks: /keanggotaan, /maps, /events, /berita, /profil. */
 export const revalidate = 3600;
@@ -67,8 +67,7 @@ async function stats(key: SectionKey): Promise<string[]> {
 /** Latar: kontur topografi + lintasan orienteering magenta besar yang menembus tepi kanan. */
 function background() {
   const peaks = [{ x: 140, y: 520, r: 300, rings: 12, seed: 1.4 }, { x: 900, y: 120, r: 330, rings: 13, seed: 3.2 }];
-  const contours = peaks.flatMap((p) => Array.from({ length: p.rings }, (_, i) =>
-    `<path d="${topoRing(p.x, p.y, p.r * ((i + 1) / p.rings), p.seed + i * 0.35)}" stroke-width="${(i + 1) % 5 === 0 ? 2.4 : 1.3}"/>`)).join("");
+  const contours = topoLines(W, H, peaks).map((l) => `<path d="${l.d}" stroke-width="${l.index ? 2.4 : 1.3}"/>`).join("");
   const course: [number, number][] = [[770, 560], [930, 330], [1110, 470], [1190, 150]];
   const trim = (a: [number, number], b: [number, number], ra: number, rb: number) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
