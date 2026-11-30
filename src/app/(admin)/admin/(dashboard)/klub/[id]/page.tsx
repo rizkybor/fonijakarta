@@ -41,9 +41,9 @@ export default async function EditKlubPage({
     ),
     fetchActivePointSystems(supabase),
     supabase.from("klub_private").select("chair_phone, secretary_phone, treasurer_phone").eq("klub_id", id).maybeSingle(),
-    supabase.from("sdm_tersertifikasi").select("id, name, role, region, phone").eq("klub_id", id).order("name"),
+    supabase.from("sdm_tersertifikasi").select("id, name, role, region, phone, certified").eq("klub_id", id).order("name"),
   ]);
-  const clubSdm = (sdmRes.error ? [] : sdmRes.data ?? []) as { id: string; name: string; role: string; region: string; phone: string }[];
+  const clubSdm = (sdmRes.error ? [] : sdmRes.data ?? []) as { id: string; name: string; role: string; region: string; phone: string; certified?: boolean }[];
   if (!klubData) notFound();
   const klub = klubData as KlubRow;
   assertRegion(session, klub.region);
@@ -110,12 +110,12 @@ export default async function EditKlubPage({
         </Panel>
         <Panel className="xl:col-span-3">
           <PanelHeader
-            title={`SDM tersertifikasi klub (${clubSdm.length})`}
-            description="SDM yang ditautkan ke klub ini dari menu SDM tersertifikasi. Tampil juga di halaman klub publik."
-            actions={<ButtonLink href="/admin/sdm/new" size="sm" variant="secondary"><Plus className="h-3.5 w-3.5" /> Tambah SDM</ButtonLink>}
+            title={`Tenaga ahli klub (${clubSdm.length})`}
+            description="Tenaga ahli yang ditautkan ke klub ini dari menu Tenaga ahli. Tampil juga di halaman klub publik."
+            actions={<ButtonLink href="/admin/sdm/new" size="sm" variant="secondary"><Plus className="h-3.5 w-3.5" /> Tambah tenaga ahli</ButtonLink>}
           />
           {clubSdm.length === 0 ? (
-            <EmptyState icon={<BadgeCheck />} title="Belum ada SDM tertaut" description="Saat menambah atau mengubah SDM tersertifikasi, pilih klub ini pada kolom Klub." />
+            <EmptyState icon={<BadgeCheck />} title="Belum ada tenaga ahli tertaut" description="Saat menambah atau mengubah tenaga ahli, pilih klub ini pada kolom Klub." />
           ) : (
             <ul className="divide-y divide-slate-100">
               {clubSdm.map((s) => (
@@ -123,6 +123,7 @@ export default async function EditKlubPage({
                   <Link href={`/admin/sdm/${s.id}`} className="flex items-center gap-3 px-4 py-2.5 text-[13px] hover:bg-foni-navy/[0.03]">
                     <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{s.name}</span>
                     <span className="text-slate-500">{SDM_ROLES.find((r) => r.value === s.role)?.label ?? s.role}</span>
+                    <span className={s.certified === false ? "text-[12px] text-slate-400" : "text-[12px] font-semibold text-emerald-600"}>{s.certified === false ? "Belum tersertifikasi" : "Tersertifikasi"}</span>
                     <span className="hidden text-slate-400 sm:inline">{s.region}</span>
                     <span className="hidden tabular-nums text-slate-400 md:inline">{s.phone}</span>
                   </Link>

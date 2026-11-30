@@ -46,10 +46,10 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
     supabase.from("klub").select("*, athletes (*, athlete_points (system_id, points))").eq("id", clubId).maybeSingle(),
     fetchActivePointSystems(supabase),
     fetchRegionSettings(supabase),
-    supabase.from("sdm_tersertifikasi").select("id, name, role, phone, region, photo").eq("klub_id", clubId).order("role").order("name"),
+    supabase.from("sdm_tersertifikasi").select("id, name, role, phone, region, photo, certified").eq("klub_id", clubId).order("role").order("name"),
   ]);
   // Kolom klub_id belum ada (migrasi 3000) → tanpa daftar SDM
-  const clubSdm = (sdmRes.error ? [] : sdmRes.data ?? []) as ClubSdmItem[];
+  const clubSdm = (sdmRes.error ? ((await supabase.from("sdm_tersertifikasi").select("id, name, role, phone, region, photo").eq("klub_id", clubId).order("name")).data ?? []) : sdmRes.data ?? []) as ClubSdmItem[];
   const club = (withPoints.error ? (await supabase.from("klub").select("*, athletes (*)").eq("id", clubId).maybeSingle()).data : withPoints.data) as Club | null;
   // Wilayah disembunyikan pengurus (menu Wilayah di situs) → anggap tidak ditemukan
   if (!club || !regionSettings.keanggotaan.includes(club.region)) notFound();

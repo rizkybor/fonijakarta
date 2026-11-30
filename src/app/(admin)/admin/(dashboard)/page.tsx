@@ -54,7 +54,7 @@ export default async function AdminDashboardPage({
       const { count: c } = await q;
       return { label: "Atlet", href: "/admin/atlet", icon: UserRound, value: c ?? 0 } as Stat;
     })(),
-    count("sdm_tersertifikasi", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "SDM tersertifikasi", href: "/admin/sdm", icon: BadgeCheck, value: v })),
+    count("sdm_tersertifikasi", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "Tenaga ahli", href: "/admin/sdm", icon: BadgeCheck, value: v })),
     count("galeripeta", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "Peta", href: "/admin/peta", icon: Map, value: v })),
   );
 
@@ -76,7 +76,7 @@ export default async function AdminDashboardPage({
       ]
     : [
         { href: "/admin/klub/new", label: "Tambah klub", icon: Users },
-        { href: "/admin/sdm/new", label: "Tambah SDM", icon: BadgeCheck },
+        { href: "/admin/sdm/new", label: "Tambah tenaga ahli", icon: BadgeCheck },
         { href: "/admin/peta/new", label: "Tambah peta", icon: Map },
       ];
 

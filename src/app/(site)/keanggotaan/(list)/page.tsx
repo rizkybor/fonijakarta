@@ -6,18 +6,18 @@ import Directory, { type ClubItem, type SdmItem } from "@/components/keanggotaan
 
 export const metadata: Metadata = {
   title: "Keanggotaan & Klub",
-  description: "Direktori klub orienteering terdaftar dan tenaga ahli tersertifikasi (mapper, course planner, event adviser) di enam wilayah DKI Jakarta.",
+  description: "Direktori klub orienteering dan tenaga ahli (mapper, course planner, event adviser) tersertifikasi maupun belum di wilayah DKI Jakarta.",
 };
 
 export const revalidate = 60;
 
 type KlubRow = { id: string; name: string; region: string; registered: boolean; logo: string | null; athletes: { id: string }[] };
-type SdmRow = { id: string; region: string; role: "mapper" | "planner" | "adviser"; name: string; phone: string; club: string; klub_id?: string | null };
+type SdmRow = { id: string; region: string; role: "mapper" | "planner" | "adviser"; name: string; phone: string; club: string; klub_id?: string | null; certified?: boolean };
 
 export default async function KeanggotaanPage() {
   const [clubsRes, sdmRes, regionSettings] = await Promise.all([
     supabase.from("klub").select("id, name, region, registered, logo, athletes(id)").order("name"),
-    supabase.from("sdm_tersertifikasi").select("id, region, role, name, phone, club, klub_id").order("name"),
+    supabase.from("sdm_tersertifikasi").select("id, region, role, name, phone, club, klub_id, certified").order("certified", { ascending: false }).order("name"),
     fetchRegionSettings(supabase),
   ]);
   // Cadangan bila kolom klub_id belum ada (migrasi 3000)
