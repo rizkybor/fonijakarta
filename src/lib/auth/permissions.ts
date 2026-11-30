@@ -15,7 +15,7 @@ export type Permission = { key: PermissionKey; label: string; group: string; des
 export const PERMISSIONS: Permission[] = [
   { group: "Konten", key: "beranda.manage", label: "Tampilan beranda", href: "/admin/beranda", description: "Mengatur bagian utama beranda: video YouTube, video unggahan, atau 1–5 gambar slide otomatis." },
   { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
-  { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event beserta dokumen kegiatannya." },
+  { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event, dokumen internal, dan hasil lomba yang tampil di situs." },
   { group: "Konten", key: "peta.manage", label: "Galeri peta", href: "/admin/peta", description: "Mengelola peta orienteering. Pengurus Cabang terbatas pada wilayahnya." },
   { group: "Keanggotaan", key: "atlet.view", label: "Rekap atlet", href: "/admin/atlet", description: "Melihat rekap dan detail atlet sesuai cakupan: provinsi semua, cabang wilayahnya, klub atletnya sendiri." },
   { group: "Keanggotaan", key: "klub.manage", label: "Klub & atlet", href: "/admin/klub", description: "Menambah dan mengubah klub, atlet, foto, serta poin. Pengurus Cabang terbatas pada wilayahnya." },

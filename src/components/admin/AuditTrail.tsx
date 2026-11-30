@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Clock3, UserRound } from "lucide-react";
 import { fetchAccountLabels, labelOf } from "@/lib/audit";
 import { fmtDateTime } from "@/lib/datetime";
@@ -11,7 +12,7 @@ export type AuditRow = {
  * Jejak audit: dibuat/diubah/disetujui oleh siapa dan kapan (WIB).
  * `extra` untuk peristiwa khusus seperti "Diajukan" atau "Disetujui".
  */
-export default async function AuditTrail({ row, extra = [], className = "" }: {
+async function AuditTrailInner({ row, extra = [], className = "" }: {
   row: AuditRow;
   extra?: { label: string; at: string | null | undefined; by?: string | null }[];
   className?: string;
@@ -38,4 +39,9 @@ export default async function AuditTrail({ row, extra = [], className = "" }: {
       </ul>
     </div>
   );
+}
+
+/** Dialirkan terpisah (Suspense) agar kueri tambahannya tidak menahan isi halaman. */
+export default function AuditTrail(props: Parameters<typeof AuditTrailInner>[0]) {
+  return <Suspense fallback={<div className="h-9 rounded-lg border border-dashed border-slate-200 bg-slate-50/60" aria-hidden="true" />}><AuditTrailInner {...props} /></Suspense>;
 }

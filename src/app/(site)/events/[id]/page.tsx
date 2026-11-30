@@ -5,6 +5,8 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import EventImageModal from "./EventImageModal";
 import ShareButtons from "./ShareButtons";
+import EventResultsSection from "./EventResultsSection";
+import type { EventResult } from "@/lib/validations/results";
 
 export const revalidate = 60;
 
@@ -15,15 +17,16 @@ export default async function EventDetailPage({
 }) {
   const { id } = await params;
 
-  const { data: evt, error } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const [{ data: evt, error }, resultsRes] = await Promise.all([
+    supabase.from("events").select("*").eq("id", id).single(),
+    supabase.from("event_results").select("*").eq("event_id", id).order("sort_order").order("created_at"),
+  ]);
 
   if (error || !evt) {
     notFound();
   }
+  // Tabel belum ada (migrasi 2800) → anggap belum ada hasil
+  const results = ((resultsRes.error ? [] : resultsRes.data ?? []) as EventResult[]).map((r) => ({ ...r, url: supabase.storage.from("hasil").getPublicUrl(r.path).data.publicUrl }));
 
   return (
     <div className="pt-42 pb-24 min-h-screen bg-slate-50">
@@ -109,8 +112,15 @@ export default async function EventDetailPage({
                 </div>
               </div>
             )}
+            {results.length ? (
+              <a href="#hasil" className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-foni-orange px-6 py-3 text-sm font-bold text-foni-navy transition-transform hover:-translate-y-0.5">
+                Lihat hasil lomba ({results.length})
+              </a>
+            ) : null}
           </div>
         </div>
+
+        <EventResultsSection results={results} />
       </div>
     </div>
   );

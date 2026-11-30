@@ -44,6 +44,13 @@ async function ensureAthlete(klub, label) {
   __tempAthletes.push(created.id); return created;
 }
 const atlPusat = await ensureAthlete(klubPusat, "A"), atlSelatan = await ensureAthlete(klubSelatan, "B");
+// Uji unduh massal butuh minimal 2 atlet di klub R1 dan 1 SDM di wilayah R1 (data sementara bila kosong)
+{ const { count } = await sa.from("athletes").select("id", { count: "exact", head: true }).eq("klub_id", klubPusat.id);
+  if ((count ?? 0) < 2) { const { data: x } = await admin.from("athletes").insert({ klub_id: klubPusat.id, name: `Atlet Sementara A2 ${stamp}`, gender: "P", class: "W21" }).select("id").single(); __tempAthletes.push(x.id); } }
+const __tempSdm = [];
+{ const { count } = await sa.from("sdm_tersertifikasi").select("id", { count: "exact", head: true }).eq("region", R1);
+  if (!count) { const { data: x } = await admin.from("sdm_tersertifikasi").insert({ name: `SDM Sementara ${stamp}`, region: R1, role: "mapper", phone: "0800", club: "Uji" }).select("id").single(); __tempSdm.push(x.id); } }
+process.on("beforeExit", async () => { for (const id of __tempSdm.splice(0)) await admin.from("sdm_tersertifikasi").delete().eq("id", id); });
 process.on("beforeExit", async () => { for (const id of __tempAthletes.splice(0)) await admin.from("athletes").delete().eq("id", id); });
 const accounts = {
   superadmin: { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD },

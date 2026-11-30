@@ -24,6 +24,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Halaman yang baru dibuka disimpan 30 detik di cache router klien: kembali ke menu sebelumnya terasa instan.
+    // Server action yang memanggil revalidatePath tetap mengosongkan cache ini, jadi data hasil aksi selalu terbaru.
+    staleTimes: { dynamic: 30, static: 180 },
+  },
   serverExternalPackages: ["sharp", "pdf-lib", "qrcode"],
   poweredByHeader: false,
   images: {

@@ -20,9 +20,12 @@ if (tableErr) { console.log("Migrasi 1200 belum dijalankan di produksi (tabel su
 const { data: klubs } = await sa.from("klub").select("id, name, region");
 const { data: __accs } = await sa.rpc("list_admin_accounts");
 const __taken = new Set((__accs ?? []).filter((a) => a.role === "cabang").map((a) => a.region));
-const R1 = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"].find((r) => !__taken.has(r) && klubs.some((k) => k.region === r));
-if (!R1) { console.error("Uji butuh wilayah berklub tanpa akun Pengurus Cabang."); process.exit(1); }
-const klubPusat = klubs.find((k) => k.region === R1);
+const R1 = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur", "Kepulauan Seribu"].find((r) => !__taken.has(r));
+if (!R1) { console.error("Uji butuh wilayah tanpa akun Pengurus Cabang."); process.exit(1); }
+// Klub sementara tanpa akun di wilayah uji (dihapus otomatis)
+const __svc = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` } } });
+const { data: klubPusat } = await __svc.from("klub").insert({ name: `Klub Sementara Pengajuan ${Date.now().toString(36)}`, region: R1, registered: true }).select("id, name, region").single();
+process.on("beforeExit", async () => { if (!klubPusat.__done) { klubPusat.__done = true; await __svc.from("admin_users").delete().eq("klub_id", klubPusat.id); await __svc.from("klub").delete().eq("id", klubPusat.id); } });
 const stamp = Date.now().toString(36), DOMAIN = process.env.TEST_DOMAIN || "fonijakarta.web.id", PW = `Uji-${stamp}-Aa1`;
 const acc = { klub: `uji-klub-${stamp}@${DOMAIN}`, cabang: `uji-cab-${stamp}@${DOMAIN}`, admin: `uji-adm-${stamp}@${DOMAIN}` };
 const ids = {}; let subId = null, folder = null;

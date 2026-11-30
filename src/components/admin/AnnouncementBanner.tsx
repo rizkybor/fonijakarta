@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Megaphone, ArrowUpRight } from "lucide-react";
@@ -12,7 +13,7 @@ const STYLE: Record<string, { box: string; icon: string }> = {
 };
 
 /** Banner pengumuman aktif untuk peran yang sedang login (RLS menyaring audience & jadwal). */
-export default async function AnnouncementBanner() {
+async function AnnouncementBannerInner() {
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("announcements").select("id, title, body, kind, link_href, link_label, image").order("sort_order").order("created_at", { ascending: false }).limit(3);
   const items = (data ?? []) as Pick<AnnouncementRow, "id" | "title" | "body" | "kind" | "link_href" | "link_label" | "image">[];
@@ -37,4 +38,9 @@ export default async function AnnouncementBanner() {
       })}
     </div>
   );
+}
+
+/** Dialirkan terpisah agar kueri pengumuman tidak menahan isi dashboard. */
+export default function AnnouncementBanner() {
+  return <Suspense fallback={null}><AnnouncementBannerInner /></Suspense>;
 }

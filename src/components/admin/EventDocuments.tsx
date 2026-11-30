@@ -17,7 +17,7 @@ export default function EventDocuments({ eventId, documents }: { eventId: string
 
   return (
     <Panel>
-      <PanelHeader title={`Dokumen event (${documents.length})`} description="Proposal, surat, hasil lomba, dokumentasi. Hanya Pengurus Provinsi yang bisa membuka." />
+      <PanelHeader title={`Dokumen event (${documents.length})`} description="Dokumen internal: proposal, surat, dokumentasi. Hanya Pengurus Provinsi yang bisa membuka. Hasil lomba untuk publik ada di panel Hasil lomba." />
       <PanelBody className="space-y-5">
         {documents.length === 0 ? (
           <EmptyState icon={<Upload />} title="Belum ada dokumen" description="Unggah dokumen terkait event di bawah." />

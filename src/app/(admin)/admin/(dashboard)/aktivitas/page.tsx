@@ -22,7 +22,7 @@ const ENTITY_LABEL: Record<string, string> = {
   reports: "Laporan", report_files: "Lampiran laporan", archives: "Arsip", archive_files: "Berkas arsip", delegations: "Delegasi", delegation_categories: "Kategori delegasi", delegation_athletes: "Atlet delegasi", event_documents: "Dokumen event", announcements: "Pengumuman",
 };
 const ACTION_LABEL: Record<string, { label: string; tone: "info" | "success" | "warning" | "danger" | "neutral" }> = {
-  insert: { label: "Tambah", tone: "success" }, update: { label: "Ubah", tone: "info" }, delete: { label: "Hapus", tone: "danger" }, login: { label: "Masuk", tone: "neutral" }, logout: { label: "Keluar", tone: "neutral" },
+  insert: { label: "Tambah", tone: "success" }, update: { label: "Ubah", tone: "info" }, delete: { label: "Hapus", tone: "danger" }, login: { label: "Masuk", tone: "neutral" }, logout: { label: "Keluar", tone: "neutral" }, password_change: { label: "Ganti sandi", tone: "warning" }, password_reset: { label: "Reset sandi", tone: "warning" },
 };
 
 export default async function AktivitasPage({ searchParams }: { searchParams: Promise<{ q?: string; action?: string; entity?: string; day?: string; page?: string }> }) {

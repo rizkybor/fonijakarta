@@ -26,7 +26,11 @@ const __REG = ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selat
 const __free = [...__REG.filter((r) => !__taken.has(r) && klubs.some((k) => k.region === r)), ...__REG.filter((r) => !__taken.has(r) && !klubs.some((k) => k.region === r))];
 if (__free.length < 3) { console.error("Uji butuh 3 wilayah tanpa akun Pengurus Cabang; tersedia:", __free); process.exit(1); }
 const [R1, R2, R3] = __free;
-const klubA = klubs.find((k) => k.region === R1) ?? klubs[0], klubB = klubs.find((k) => k.region === R2) ?? klubs.find((k) => k.id !== klubA.id) ?? klubs[0];
+// Klub sementara tanpa akun (satu akun per klub; klub asli bisa sudah punya akun)
+const __tmp = [];
+for (const r of [R1, R2]) { const { data: tk } = await admin.from("klub").insert({ name: `Klub Sementara Akun ${r} ${Date.now().toString(36)}`, region: r, registered: true }).select("id, name, region").single(); __tmp.push(tk); }
+const [klubA, klubB] = __tmp;
+process.on("beforeExit", async () => { for (const k of __tmp.splice(0)) { await admin.from("admin_users").delete().eq("klub_id", k.id); await admin.from("klub").delete().eq("id", k.id); } });
 
 try {
   // ---- BUAT: user Auth terkonfirmasi + peran ----

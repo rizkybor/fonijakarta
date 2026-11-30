@@ -31,10 +31,13 @@ export const revalidate = 60; // Revalidate every 60 seconds
 
 export default async function EventsPage() {
   // Fetch events from Supabase
-  const { data: eventsData, error } = await supabase
-    .from('events')
-    .select('*')
-    .order('starts_at', { ascending: true, nullsFirst: false });
+  const [{ data: eventsData, error }, resultsRes] = await Promise.all([
+    supabase.from('events').select('*').order('starts_at', { ascending: true, nullsFirst: false }),
+    supabase.from('event_results').select('event_id'),
+  ]);
+  // Hitung berkas hasil per event (abaikan bila tabel belum ada)
+  const resultCount = new Map<string, number>();
+  for (const r of (resultsRes.error ? [] : resultsRes.data ?? []) as { event_id: string }[]) resultCount.set(r.event_id, (resultCount.get(r.event_id) ?? 0) + 1);
 
   if (error) {
     console.error("Failed to fetch events:", error);
@@ -228,6 +231,9 @@ export default async function EventsPage() {
                   >
                     <div>
                       <div className="flex items-center gap-3 mb-2 text-xs font-bold uppercase tracking-widest">
+                        {resultCount.get(evt.id) ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-foni-orange/15 px-2 py-1 text-[10px] text-foni-navy">Hasil tersedia</span>
+                        ) : null}
                         {evt.category && (
                           <span className={`px-2 py-1 rounded-md text-[10px] ${
                             evt.category === 'Workshop' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'

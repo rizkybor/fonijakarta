@@ -24,13 +24,17 @@ export default async function AdminKlubPage({
   const session = await requirePermission("klub.manage");
   const scope = regionScope(session);
   const { saved, ...filters } = await searchParams;
-  const accounts = await fetchKlubAccounts();
-  const first = await fetchKlub(filters, 1, scope, accounts);
-  // Ringkasan akun klub dalam cakupan
+  // Semua kueri jalan paralel; daftar klub hanya menunggu data akun bila filter "Akun klub" dipakai
   const supabase = await createServerSupabase();
   let countQ = supabase.from("klub").select("id", { count: "exact", head: true });
   if (scope) countQ = countQ.eq("region", scope);
-  const totalKlub = (await countQ).count ?? 0;
+  const accountsP = fetchKlubAccounts();
+  const [accounts, first, { count: totalCount }] = await Promise.all([
+    accountsP,
+    filters.account ? accountsP.then((a) => fetchKlub(filters, 1, scope, a)) : fetchKlub(filters, 1, scope),
+    countQ,
+  ]);
+  const totalKlub = totalCount ?? 0;
   const withAccount = accounts.size;
 
   const fields: FilterField[] = [
