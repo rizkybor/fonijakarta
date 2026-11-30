@@ -6,10 +6,10 @@ import { supabase } from "@/lib/supabase";
 import ShareMenu from "@/components/berita/ShareMenu";
 import type { Metadata } from "next";
 import { cache } from "react";
+import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60; // Revalidate every 60 seconds
 
-const SITE_URL = "https://fonijakarta.web.id";
 
 const getArticle = cache(async (slug: string) => {
   const { data, error } = await supabase

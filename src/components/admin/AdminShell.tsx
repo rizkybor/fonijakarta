@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
+import TopoPattern from "@/components/TopoPattern";
 import { ConfirmProvider } from "@/components/admin/ConfirmDialog";
 import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import { fmtDate } from "@/lib/datetime";
@@ -83,10 +84,17 @@ export default function AdminShell({
   const today = useSyncExternalStore(subscribeMinute, () => fmtDate(new Date(), "long"), () => "");
 
   const sidebar = (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[linear-gradient(180deg,#0a0a63_0%,#080859_55%,#06063f_100%)] text-white">
-      {/* aksen: sapuan diagonal bendera kontrol, sangat samar */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_62%,rgba(250,174,71,0.07)_62.2%)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-white/[0.05] blur-3xl" />
+    <div className="relative flex h-full flex-col overflow-hidden bg-[radial-gradient(140%_70%_at_0%_0%,#1c1c8c_0%,#0b0b62_45%,#06063f_100%)] text-white">
+      {/* Latar: peta topografi samar + cahaya oranye lembut, senada dengan banner klub */}
+      <TopoPattern
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        width={240} height={900}
+        peaks={[{ x: 40, y: 760, r: 190, rings: 12, seed: 2.2 }, { x: 230, y: 330, r: 150, rings: 9, seed: 5.1 }]}
+        opacity={0.07}
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-16 top-0 h-56 w-56 rounded-full bg-foni-orange/[0.10] blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#05052f] to-transparent" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-white/0 via-white/15 to-white/0" />
 
       <div className="relative flex h-16 items-center gap-3 px-4">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 shadow-md shadow-black/20">

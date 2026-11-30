@@ -12,6 +12,7 @@ import DefaultClubBanner from "@/components/keanggotaan/DefaultClubBanner";
 import ClubProfile, { type ClubProfileData } from "@/components/keanggotaan/ClubProfile";
 import ClubSdm, { type ClubSdmItem } from "@/components/keanggotaan/ClubSdm";
 import { fetchRegionSettings } from "@/lib/siteSettings";
+import { SITE_URL } from "@/lib/site";
 
 type Athlete = { id: string; name: string; gender: string; class: string; photo?: string | null; athlete_points?: { system_id: string; points: number }[] };
 type Club = ClubProfileData & { id: string; name: string; region: string; registered: boolean; logo?: string | null; banner?: string | null; athletes: Athlete[] };
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ clubId: s
   const count = club.athletes?.[0]?.count ?? 0;
   const title = `${club.name} · Klub Orienteering ${club.region}`;
   const description = `Profil ${club.name}, klub orienteering ${club.registered ? "terdaftar resmi" : "anggota"} wilayah ${club.region} dengan ${count} atlet. Direktori keanggotaan FONI DKI Jakarta (Federasi Orienteering Nasional Indonesia Pengprov DKI Jakarta).`;
-  const url = `https://fonijakarta.web.id/keanggotaan/${clubId}`;
+  const url = `${SITE_URL}/keanggotaan/${clubId}`;
   return {
     title,                       // template root menambah " | FONI Pengprov DKI Jakarta"
     description,
@@ -122,7 +123,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
                 </div>
               ))}
             </dl>
-            <ShareLink url={`https://fonijakarta.web.id/keanggotaan/${club.id}`} title={`${club.name} · FONI DKI Jakarta`} text={`Profil klub ${club.name} (${club.region}) di direktori keanggotaan FONI DKI Jakarta`} />
+            <ShareLink url={`${SITE_URL}/keanggotaan/${club.id}`} title={`${club.name} · FONI DKI Jakarta`} text={`Profil klub ${club.name} (${club.region}) di direktori keanggotaan FONI DKI Jakarta`} />
             </div>
           </div>
         </div>

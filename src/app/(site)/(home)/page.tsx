@@ -19,6 +19,7 @@ import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 import HeroVideo from "@/components/home/HeroVideo";
 import HeroSlides from "@/components/home/HeroSlides";
 import { fetchHero } from "@/lib/siteSettings";
+import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
 
@@ -75,7 +76,7 @@ export default async function Home() {
     .filter((evt) => !isEventPast(evt, today))
     .sort(byStartAsc)
     .slice(0, 5);
-  const siteUrl = "https://fonijakarta.web.id";
+  const siteUrl = SITE_URL;
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",

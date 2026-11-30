@@ -28,7 +28,8 @@ export type CardPerson = {
   verifyUrl: string;
 };
 
-export const SITE_URL = "https://fonijakarta.web.id";
+export { SITE_URL } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 export const CARD_NAME = "FIDI";
 export const CARD_FULL_NAME = "FONI DKI Identity";
 const NAVY = rgb(8 / 255, 8 / 255, 89 / 255);

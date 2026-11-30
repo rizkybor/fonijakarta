@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Russo_One } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,7 +22,7 @@ const russoOne = Russo_One({
 
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://fonijakarta.web.id"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "FONI DKI Jakarta - Satu Peta Seribu Sinergi",
     template: "%s | FONI Pengprov DKI Jakarta",
@@ -45,13 +46,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "id_ID",
-    url: "https://fonijakarta.web.id",
+    url: SITE_URL,
     title: "FONI Pengprov DKI Jakarta - Satu Peta Seribu Sinergi",
     description: "Situs resmi Federasi Orienteering Nasional Indonesia Pengprov DKI Jakarta. Informasi event & kompetisi, klub klub terdaftar dan berita.",
     siteName: "FONI Pengprov DKI Jakarta",
     images: [
       {
-        url: "https://fonijakarta.web.id/logo/LOGO_FONI_DKI.jpg",
+        url: `${SITE_URL}/logo/LOGO_FONI_DKI.jpg`,
         width: 1200,
         height: 630,
         alt: "FONI Pengprov DKI Jakarta - Orienteering Indonesia",
@@ -62,7 +63,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "FONI Pengprov DKI Jakarta - Satu Peta Seribu Sinergi",
     description: "Situs resmi Federasi Orienteering Nasional Indonesia Pengprov DKI Jakarta. Informasi event & kompetisi, klub klub terdaftar dan berita.",
-    images: ["https://fonijakarta.web.id/logo/LOGO_FONI_DKI.jpg"],
+    images: [`${SITE_URL}/logo/LOGO_FONI_DKI.jpg`],
   },
   robots: {
     index: true,
@@ -76,7 +77,7 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: "https://fonijakarta.web.id",
+    canonical: SITE_URL,
   },
 };
 

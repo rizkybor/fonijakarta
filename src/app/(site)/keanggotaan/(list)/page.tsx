@@ -54,14 +54,14 @@ export default async function KeanggotaanPage() {
                 Klub & Tenaga Ahli <span className="text-foni-navy">FONI DKI Jakarta</span>
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-500 md:text-lg">
-                Semua klub orienteering yang bernaung di bawah FONI Pengprov DKI Jakarta beserta tenaga ahli bersertifikat di tiap wilayah. Buka klub untuk melihat daftar atlet dan poin peringkatnya.
+                Semua klub orienteering yang bernaung di bawah FONI Pengprov DKI Jakarta beserta tenaga ahli di tiap wilayah. Buka klub untuk melihat daftar atlet dan poin peringkatnya.
               </p>
             </div>
             <dl className="grid grid-cols-2 gap-3 lg:col-span-2">
               {[
                 { icon: Building2, label: "Klub", value: totals.clubs, sub: `${totals.registered} terdaftar resmi` },
                 { icon: Users, label: "Atlet", value: totals.athletes, sub: "dari seluruh klub" },
-                { icon: ShieldCheck, label: "Tenaga ahli", value: totals.sdm, sub: "bersertifikat" },
+                { icon: ShieldCheck, label: "Tenaga ahli", value: totals.sdm, sub: `${totals.sdm} terdaftar` },
                 { icon: MapPinned, label: "Wilayah", value: totals.regions, sub: `dari ${regions.length} wilayah` },
               ].map((s) => (
                 <div key={s.label} className="rounded-3xl border border-slate-200 bg-slate-50 p-4">
@@ -80,7 +80,7 @@ export default async function KeanggotaanPage() {
       <section className="mx-auto max-w-7xl px-6 pt-8">
         <div className="grid grid-cols-1 gap-3 rounded-3xl border border-foni-navy/10 bg-foni-navy/[0.03] p-4 text-sm md:grid-cols-4 md:p-5">
           <div className="flex gap-3"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><p><span className="font-bold text-slate-900">Klub terdaftar</span><span className="block text-xs text-slate-500">Sudah tercatat resmi di FONI DKI dan berhak mengikuti kejuaraan resmi.</span></p></div>
-          <div className="flex gap-3"><Map className="mt-0.5 h-4 w-4 shrink-0 text-foni-navy" /><p><span className="font-bold text-slate-900">Mapper</span><span className="block text-xs text-slate-500">Pembuat dan pemutakhir peta orienteering berstandar IOF.</span></p></div>
+          <div className="flex gap-3"><Map className="mt-0.5 h-4 w-4 shrink-0 text-foni-navy" /><p><span className="font-bold text-slate-900">Mapper</span><span className="block text-xs text-slate-500">Pembuat dan pemutakhir peta orienteering.</span></p></div>
           <div className="flex gap-3"><Navigation className="mt-0.5 h-4 w-4 shrink-0 text-foni-navy" /><p><span className="font-bold text-slate-900">Course Planner</span><span className="block text-xs text-slate-500">Perancang lintasan dan penempatan titik kontrol lomba.</span></p></div>
           <div className="flex gap-3"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foni-navy" /><p><span className="font-bold text-slate-900">Event Adviser</span><span className="block text-xs text-slate-500">Pengawas mutu teknis dan keadilan penyelenggaraan event.</span></p></div>
         </div>
