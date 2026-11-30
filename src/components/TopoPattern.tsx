@@ -4,7 +4,7 @@
  */
 type Peak = { x: number; y: number; r: number; rings: number; seed: number };
 
-function ring(cx: number, cy: number, r: number, seed: number) {
+export function topoRing(cx: number, cy: number, r: number, seed: number) {
   const n = 48, pts: string[] = [];
   for (let i = 0; i <= n; i++) {
     const a = (i / n) * Math.PI * 2;
@@ -22,7 +22,7 @@ export default function TopoPattern({
       <g fill="none" stroke={stroke} strokeOpacity={opacity} strokeLinejoin="round">
         {peaks.flatMap((p, pi) =>
           Array.from({ length: p.rings }, (_, i) => (
-            <path key={`${pi}-${i}`} d={ring(p.x, p.y, p.r * ((i + 1) / p.rings), p.seed + i * 0.35)} strokeWidth={(i + 1) % indexEvery === 0 ? strokeWidth * 1.9 : strokeWidth} />
+            <path key={`${pi}-${i}`} d={topoRing(p.x, p.y, p.r * ((i + 1) / p.rings), p.seed + i * 0.35)} strokeWidth={(i + 1) % indexEvery === 0 ? strokeWidth * 1.9 : strokeWidth} />
           )),
         )}
       </g>
