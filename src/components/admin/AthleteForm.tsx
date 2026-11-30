@@ -47,6 +47,9 @@ export default function AthleteForm({
             <FormField label="Nama atlet" htmlFor="name" error={fe.name} required>
               <input id="name" name="name" className={inputClass} defaultValue={initial?.name} required />
             </FormField>
+            <FormField label="IOF ID" htmlFor="iof_id" error={fe.iof_id} hint="Opsional. Nomor atlet di IOF (International Orienteering Federation), contoh 33336. Tampil di situs.">
+              <input id="iof_id" name="iof_id" inputMode="numeric" pattern="[0-9]{1,10}" maxLength={10} className={inputClass} defaultValue={initial?.iof_id ?? ""} placeholder="33336" />
+            </FormField>
             <p className="text-[12.5px] text-slate-500">Tanpa foto, situs menampilkan avatar default.</p>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { REGIONS } from "@/lib/regions";
 import { checkbox, optionalText, optionalUrl } from "./parse";
+import { IOF_ID_RE } from "@/lib/iof";
 
 const blank = (v: unknown) => v == null || (typeof v === "string" && v.trim() === "");
 const optDate = () => z.preprocess((v) => (blank(v) ? null : v), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid.").nullable());
@@ -69,6 +70,8 @@ export const athleteSchema = z.object({
   class: z.string().trim().min(2, "Kelas wajib diisi.").max(10).toUpperCase(),
   photo: optionalUrl(),
   status: z.enum(["active", "inactive"]).default("active"),
+  /** IOF ID (opsional, publik, unik). */
+  iof_id: z.preprocess((v) => (blank(v) ? null : String(v).trim()), z.string().regex(IOF_ID_RE, "IOF ID hanya angka, contoh 33336.").nullable()),
 });
 /** Data diri (tabel athlete_profiles; hanya untuk pengurus berwenang). */
 export const athleteProfileSchema = z.object({

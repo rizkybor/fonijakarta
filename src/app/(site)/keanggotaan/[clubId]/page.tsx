@@ -14,7 +14,7 @@ import ClubSdm, { type ClubSdmItem } from "@/components/keanggotaan/ClubSdm";
 import { fetchRegionSettings } from "@/lib/siteSettings";
 import { SITE_URL } from "@/lib/site";
 
-type Athlete = { id: string; name: string; gender: string; class: string; photo?: string | null; athlete_points?: { system_id: string; points: number }[] };
+type Athlete = { id: string; name: string; gender: string; class: string; photo?: string | null; iof_id?: string | null; athlete_points?: { system_id: string; points: number }[] };
 type Club = ClubProfileData & { id: string; name: string; region: string; registered: boolean; logo?: string | null; banner?: string | null; athletes: Athlete[] };
 
 export async function generateMetadata({ params }: { params: Promise<{ clubId: string }> }): Promise<Metadata> {
@@ -55,7 +55,7 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
   // Wilayah disembunyikan pengurus (menu Wilayah di situs) → anggap tidak ditemukan
   if (!club || !regionSettings.keanggotaan.includes(club.region)) notFound();
 
-  const athletes: RosterAthlete[] = (club.athletes || []).filter((a) => (a as { status?: string }).status !== "inactive").map((a) => ({ id: a.id, name: a.name, gender: a.gender, class: a.class, photo: a.photo ?? null, points: pointsBySystem(a.athlete_points) }));
+  const athletes: RosterAthlete[] = (club.athletes || []).filter((a) => (a as { status?: string }).status !== "inactive").map((a) => ({ id: a.id, name: a.name, gender: a.gender, class: a.class, photo: a.photo ?? null, iof_id: a.iof_id ?? null, points: pointsBySystem(a.athlete_points) }));
   const male = athletes.filter((a) => a.gender === "L").length, female = athletes.filter((a) => a.gender === "P").length;
   const classes = Array.from(new Set(athletes.map((a) => a.class))).sort();
   const withAnyPoint = athletes.filter((a) => Object.values(a.points).some((v) => v > 0)).length;

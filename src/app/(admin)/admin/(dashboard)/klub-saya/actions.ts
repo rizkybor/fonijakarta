@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { iofIdTaken } from "@/lib/athleteIof";
 import { athleteFormSchema, splitAthleteInput, type AthleteInput } from "@/lib/validations/klub";
 import { klubNameSchema } from "@/lib/validations/changeRequest";
 import { splitKlubInput } from "@/lib/validations/klub";
@@ -57,7 +58,9 @@ export async function submitAthleteCreate(_prev: AthleteFormState, formData: For
   const { base, profile } = splitAthleteInput(data);
   const { points, error: pointsErr } = await pointsPayload(formData);
   if (pointsErr) return { error: pointsErr };
-  const err = await submit(klubId, session.userId, "athlete_create", { ...base, photo: base.photo ?? "", points, profile });
+  const dup = await iofIdTaken(base.iof_id);
+  if (dup) return { fieldErrors: { iof_id: dup } };
+  const err = await submit(klubId, session.userId, "athlete_create", { ...base, photo: base.photo ?? "", iof_id: base.iof_id ?? "", points, profile });
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }
@@ -69,7 +72,9 @@ export async function submitAthleteUpdate(athleteId: string, _prev: AthleteFormS
   const { base, profile } = splitAthleteInput(data);
   const { points, error: pointsErr } = await pointsPayload(formData);
   if (pointsErr) return { error: pointsErr };
-  const err = await submit(klubId, session.userId, "athlete_update", { ...base, photo: base.photo ?? "", points, profile }, athleteId);
+  const dup = await iofIdTaken(base.iof_id, athleteId);
+  if (dup) return { fieldErrors: { iof_id: dup } };
+  const err = await submit(klubId, session.userId, "athlete_update", { ...base, photo: base.photo ?? "", iof_id: base.iof_id ?? "", points, profile }, athleteId);
   if (err) return { error: err };
   redirect("/admin/klub-saya?submitted=1");
 }

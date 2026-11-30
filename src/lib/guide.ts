@@ -115,7 +115,7 @@ export const GUIDE: GuideSection[] = [
     id: "atlet", title: "Rekap atlet", roles: ALL, perms: ["atlet.view"], href: "/admin/atlet",
     summary: "Daftar seluruh atlet sesuai cakupan: Provinsi melihat semua, Cabang wilayahnya, Klub atletnya sendiri. Lengkap dengan angka ringkas, filter, urutan, dan halaman detail.",
     steps: [
-      "Saring dengan kotak cari (nama, klub, SI card), wilayah, klub, jenis kelamin, kelas, dan status.",
+      "Saring dengan kotak cari (nama, klub, SI card, IOF ID), wilayah, klub, jenis kelamin, kelas, dan status.",
       "Urutkan lewat pilihan Urutkan dan Arah, atau klik judul kolom tabel. Poin per sistem juga bisa diurutkan.",
       "Klik baris untuk membuka detail: data diri, poin, riwayat delegasi beserta hasil, dan riwayat pengajuan.",
       "Tombol Ubah data (atau Ajukan perubahan untuk akun klub) membuka form atlet. Data diri hanya terlihat oleh pengurus yang berwenang.",
@@ -183,7 +183,7 @@ export const GUIDE: GuideSection[] = [
       "Pantau statusnya di Riwayat pengajuan (buka bagian Pelacakan untuk melihat siapa dan kapan). Pengajuan yang masih menunggu bisa dibatalkan.",
       "Unduh kartu anggota FIDI: tombol FIDI di baris atlet untuk satu kartu, atau FIDI semua / Cetak 1 PDF di kepala tabel untuk seluruh atlet klub.",
     ],
-    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang.", "Data diri atlet (tanggal lahir, kontak, alamat, SI card) diajukan lewat form yang sama dan tidak tampil di situs publik."],
+    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang.", "Data diri atlet (tanggal lahir, kontak, alamat, SI card) diajukan lewat form yang sama dan tidak tampil di situs publik.", "IOF ID (opsional) tampil di situs dan tertaut ke profil atlet di IOF World Ranking. Satu IOF ID hanya untuk satu atlet."],
   },
   {
     id: "sistem-poin", title: "Sistem poin", roles: PROV, perms: ["sistem_poin.manage"], href: "/admin/sistem-poin",

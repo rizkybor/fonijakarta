@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { iofProfileUrl } from "@/lib/iof";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Phone, Mail, MapPin, CreditCard, CalendarDays, Flag, ClipboardList, IdCard } from "lucide-react";
+import { ArrowLeft, Pencil, Phone, Mail, MapPin, CreditCard, CalendarDays, Flag, ClipboardList, IdCard, ExternalLink } from "lucide-react";
 import { hasPermission, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -83,6 +84,11 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
                 <Badge tone="neutral">{a.gender === "L" ? "Laki-laki" : "Perempuan"}</Badge>
                 {a.status === "active" ? <Badge tone="success">Aktif</Badge> : <Badge tone="warning">Nonaktif</Badge>}
               </div>
+              {a.iof_id ? (
+                <a href={iofProfileUrl(a.iof_id)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-0.5 text-[12px] font-semibold text-foni-navy hover:border-foni-navy/40 hover:bg-foni-navy/5">
+                  IOF ID {a.iof_id} <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : null}
               <div className="mt-3 text-[12.5px] text-slate-500">
                 <Link href={session.role === "klub" ? "/admin/klub-saya" : `/admin/klub/${a.klub_id}`} className="font-medium text-foni-navy hover:underline">{a.klub_name}</Link>
                 <span> · {a.region}</span>{a.klub_registered ? null : <span className="text-amber-600"> · klub belum terdaftar</span>}

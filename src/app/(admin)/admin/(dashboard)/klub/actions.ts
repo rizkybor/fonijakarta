@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { regionScope, assertRegion, requirePermission, assertOwner, type AdminSession } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { iofIdTaken, athleteSaveError } from "@/lib/athleteIof";
 import { athleteFormSchema, klubSchema, splitAthleteInput, splitKlubInput, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
@@ -141,8 +142,10 @@ export async function createAthlete(klubId: string, _prev: AthleteFormState, for
   const { points, error: pointsErr } = readPointsFromForm(formData, systems);
   if (pointsErr) return { error: pointsErr };
 
+  const dup = await iofIdTaken(base.iof_id);
+  if (dup) return { fieldErrors: { iof_id: dup } };
   const { data: row, error } = await supabase.from("athletes").insert({ ...base, klub_id: klubId }).select("id").single();
-  if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  if (error) return { error: athleteSaveError(error) };
   const perr = await saveAthletePoints(row.id, points);
   if (perr) return { error: `Atlet tersimpan, tapi poin gagal: ${perr}` };
   const prerr = await saveAthleteProfile(row.id, profile);
@@ -165,9 +168,11 @@ export async function updateAthlete(klubId: string, athleteId: string, _prev: At
   const { points, error: pointsErr } = readPointsFromForm(formData, systems);
   if (pointsErr) return { error: pointsErr };
 
+  const dup = await iofIdTaken(base.iof_id, athleteId);
+  if (dup) return { fieldErrors: { iof_id: dup } };
   const { data: row, error } = await supabase
     .from("athletes").update(base).eq("id", athleteId).eq("klub_id", klubId).select("id").maybeSingle();
-  if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  if (error) return { error: athleteSaveError(error) };
   if (!row) return { error: "Atlet tidak ditemukan." };
   const perr = await saveAthletePoints(athleteId, points);
   if (perr) return { error: `Atlet tersimpan, tapi poin gagal: ${perr}` };

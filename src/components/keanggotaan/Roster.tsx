@@ -1,10 +1,11 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import { ArrowDownAZ, ArrowUpDown, Search, Users, X } from "lucide-react";
+import { iofProfileUrl } from "@/lib/iof";
+import { ArrowDownAZ, ArrowUpDown, Search, Users, X, ArrowUpRight } from "lucide-react";
 import Avatar from "@/components/Avatar";
 
-export type RosterAthlete = { id: string; name: string; gender: string; class: string; photo: string | null; points: Record<string, number> };
+export type RosterAthlete = { id: string; name: string; gender: string; class: string; photo: string | null; iof_id?: string | null; points: Record<string, number> };
 export type RosterSystem = { id: string; code: string; name: string; description: string | null };
 
 type SortKey = "name" | "class" | string; // string = system id
@@ -16,7 +17,7 @@ export default function Roster({ athletes, systems }: { athletes: RosterAthlete[
   const needle = q.trim().toLowerCase();
 
   const rows = useMemo(() => {
-    const list = athletes.filter((a) => (!needle || a.name.toLowerCase().includes(needle) || a.class.toLowerCase().includes(needle)) && (!gender || a.gender === gender));
+    const list = athletes.filter((a) => (!needle || a.name.toLowerCase().includes(needle) || a.class.toLowerCase().includes(needle) || (a.iof_id ?? "").includes(needle)) && (!gender || a.gender === gender));
     const dir = sort.dir === "asc" ? 1 : -1;
     return list.sort((a, b) => {
       if (sort.key === "name") return a.name.localeCompare(b.name) * dir;
@@ -66,7 +67,14 @@ export default function Roster({ athletes, systems }: { athletes: RosterAthlete[
             {rows.map((a, i) => (
               <tr key={a.id} className="transition-colors hover:bg-foni-navy/[0.03]">
                 <td className="px-5 py-4 text-right text-sm tabular-nums text-slate-400">{i + 1}</td>
-                <td className="px-5 py-4"><span className="flex items-center gap-3"><Avatar src={a.photo} alt={a.name} size={40} /><span className="text-[15px] font-bold text-slate-900">{a.name}</span></span></td>
+                <td className="px-5 py-4"><span className="flex items-center gap-3"><Avatar src={a.photo} alt={a.name} size={40} /><span className="flex flex-col">
+                  <span className="text-[15px] font-bold text-slate-900">{a.name}</span>
+                  {a.iof_id ? (
+                    <a href={iofProfileUrl(a.iof_id)} target="_blank" rel="noopener noreferrer" title="Profil di IOF World Ranking" className="mt-0.5 inline-flex w-fit items-center gap-1 text-[12px] font-semibold text-slate-500 hover:text-foni-navy hover:underline">
+                      IOF ID {a.iof_id} <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  ) : null}
+                </span></span></td>
                 <td className="px-5 py-4"><span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${a.gender === "P" ? "bg-rose-50 text-rose-600" : "bg-sky-50 text-sky-700"}`} title={a.gender === "P" ? "Putri" : "Putra"}>{a.gender}</span></td>
                 <td className="px-5 py-4"><span className="rounded-lg bg-foni-navy/5 px-2.5 py-1 text-xs font-bold tracking-wider text-foni-navy">{a.class}</span></td>
                 {systems.map((s) => {

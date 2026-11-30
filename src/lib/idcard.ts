@@ -233,7 +233,7 @@ export const pdfResponse = (bytes: Uint8Array, filename: string) =>
 export const safeFilename = (s: string) => s.replace(/[^a-z0-9-]+/gi, "-").replace(/^-|-$/g, "").slice(0, 60);
 
 /* ---------- Pembentuk data kartu dari baris database ---------- */
-export type AthleteCardRow = { id: string; member_no: string | null; name: string; gender: string; class: string; photo: string | null; status: string; klub_name: string; region: string;
+export type AthleteCardRow = { id: string; member_no: string | null; iof_id?: string | null; name: string; gender: string; class: string; photo: string | null; status: string; klub_name: string; region: string;
   birth_date: string | null; birth_place: string | null; si_card: string | null; joined_at: string | null };
 export type SdmCardRow = { id: string; member_no?: string | null; name: string; role: string; club: string; region: string; phone: string; photo?: string | null; certified?: boolean | null };
 
@@ -245,6 +245,7 @@ export function athleteCard(a: AthleteCardRow): CardPerson {
     klub: a.klub_name, region: a.region, photo: a.photo,
     details: [
       ...(a.birth_date ? [["Tanggal lahir", `${a.birth_place ? `${a.birth_place}, ` : ""}${fmtDate(a.birth_date, "long")}`] as [string, string]] : []),
+      ...(a.iof_id ? [["IOF ID", a.iof_id] as [string, string]] : []),
       ...(a.si_card ? [["SI card", a.si_card] as [string, string]] : []),
       ...(a.joined_at ? [["Bergabung", fmtDate(a.joined_at, "long")] as [string, string]] : []),
       ["Status", a.status === "active" ? "Aktif" : "Nonaktif"],

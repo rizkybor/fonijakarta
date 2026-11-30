@@ -15,7 +15,7 @@ import { fmtDate } from "@/lib/datetime";
 export type AtletFilters = { q?: string; region?: string; klub?: string; gender?: string; class?: string; status?: string; sort?: string; dir?: string };
 
 export type RecapRow = {
-  id: string; member_no: string | null; name: string; gender: "L" | "P"; class: string; photo: string | null; status: "active" | "inactive";
+  id: string; member_no: string | null; iof_id?: string | null; name: string; gender: "L" | "P"; class: string; photo: string | null; status: "active" | "inactive";
   klub_id: string; klub_name: string; region: string; klub_registered: boolean;
   birth_date: string | null; birth_place: string | null; phone: string | null; email: string | null; address: string | null;
   joined_at: string | null; si_card: string | null; notes: string | null; age: number | null;
@@ -44,7 +44,7 @@ export async function fetchRecap(filters: AtletFilters, page: number, session: A
   let q = supabase.from("athlete_recap").select("*").range(from, to);
   if (scope.region) q = q.eq("region", scope.region); else if (filters.region) q = q.eq("region", filters.region);
   if (scope.klubId) q = q.eq("klub_id", scope.klubId); else if (filters.klub) q = q.eq("klub_id", filters.klub);
-  if (filters.q) q = q.or(`name.ilike.${likePattern(filters.q)},klub_name.ilike.${likePattern(filters.q)},si_card.ilike.${likePattern(filters.q)},member_no.ilike.${likePattern(filters.q)}`);
+  if (filters.q) q = q.or(`name.ilike.${likePattern(filters.q)},klub_name.ilike.${likePattern(filters.q)},si_card.ilike.${likePattern(filters.q)},iof_id.ilike.${likePattern(filters.q)},member_no.ilike.${likePattern(filters.q)}`);
   if (filters.gender === "L" || filters.gender === "P") q = q.eq("gender", filters.gender);
   if (filters.class) q = q.eq("class", filters.class.toUpperCase().slice(0, 10));
   if (filters.status === "active" || filters.status === "inactive") q = q.eq("status", filters.status);
