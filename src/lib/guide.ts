@@ -17,8 +17,8 @@ export type GuideSection = {
 export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
   superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun dan mengatur hak setiap peran di menu Peran & hak; bawaan: struktur pengurus dan mitra hanya superadmin." },
   admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun; hak lain (misalnya pengurus dan mitra) mengikuti pengaturan superadmin di Peran & hak." },
-  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet, tenaga ahli, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
-  klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan data atlet, mengirim pengajuan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui." },
+  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet (termasuk IOF ID), tenaga ahli, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
+  klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan profil klub (nama, logo, banner, kontak, susunan pengurus) dan data atlet termasuk IOF ID, mengirim pengajuan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui. Laporan tingkat klub dirangkum oleh Pengurus Cabang." },
 };
 
 const ALL: Role[] = ["superadmin", "admin", "cabang", "klub"];
@@ -106,10 +106,10 @@ export const GUIDE: GuideSection[] = [
     steps: [
       "Klik Tambah klub, isi nama dan wilayah, centang Terdaftar resmi bila sudah terdaftar di FONI DKI.",
       "Setelah disimpan Anda diarahkan ke halaman klub; klik Tambah atlet.",
-      "Isi nama, jenis kelamin, kelas (misalnya M21, W18), dan poin untuk tiap sistem poin yang aktif.",
+      "Isi nama, jenis kelamin, kelas (misalnya M21, W18), IOF ID bila atlet sudah terdaftar di IOF (opsional, angka saja, misalnya 33336), dan poin untuk tiap sistem poin yang aktif.",
       "Menghapus klub ikut menghapus semua atletnya; pastikan sebelum mengonfirmasi.",
     ],
-    tips: ["Pengurus Cabang hanya bisa mengubah atau menghapus data yang dibuat akunnya sendiri. Data yang dibuat Pengurus Provinsi (atau akun lain) tampil dengan tombol Lihat dan form baca-saja; minta Pengurus Provinsi bila perlu perubahan. Menambah data baru di wilayah sendiri tetap boleh.", "Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan.", "Bagian Profil & kontak (tanggal berdiri, sekretariat, kontak, email, media sosial) dan Susunan pengurus (periode, ketua, sekretaris, bendahara beserta nomor WhatsApp) semuanya opsional. Nama pengurus dan periode tampil di halaman klub publik; nomor WhatsApp pengurus hanya terlihat oleh pengurus berwenang dan akun klub itu.", "Kolom Akun klub menunjukkan klub mana yang sudah punya akun Pengurus Klub (beserta emailnya) dan mana yang belum; saring dengan filter Akun klub. Pengurus Cabang bisa klik Ajukan akun untuk klub di wilayahnya: permohonan masuk ke Pengajuan dan akunnya dibuat otomatis saat disetujui Pengurus Provinsi. Superadmin bisa langsung Buat akun."],
+    tips: ["Pengurus Cabang hanya bisa mengubah atau menghapus data yang dibuat akunnya sendiri. Data yang dibuat Pengurus Provinsi (atau akun lain) tampil dengan tombol Lihat dan form baca-saja; minta Pengurus Provinsi bila perlu perubahan. Menambah data baru di wilayah sendiri tetap boleh.", "Perubahan yang diajukan akun klub masuk ke menu Persetujuan atlet, bukan langsung tersimpan.", "Klub tanpa banner otomatis memakai banner bawaan FONI DKI Jakarta (peta kontur, lintasan orienteering, dan nama wilayah). Unggah logo agar logo klub tampil di pratinjau saat tautan halaman klub dibagikan.", "Satu IOF ID hanya untuk satu atlet; bila nomornya sudah dipakai, form menyebutkan atlet dan klub pemakainya.", "Bagian Profil & kontak (tanggal berdiri, sekretariat, kontak, email, media sosial) dan Susunan pengurus (periode, ketua, sekretaris, bendahara beserta nomor WhatsApp) semuanya opsional. Nama pengurus dan periode tampil di halaman klub publik; nomor WhatsApp pengurus hanya terlihat oleh pengurus berwenang dan akun klub itu.", "Kolom Akun klub menunjukkan klub mana yang sudah punya akun Pengurus Klub (beserta emailnya) dan mana yang belum; saring dengan filter Akun klub. Pengurus Cabang bisa klik Ajukan akun untuk klub di wilayahnya: permohonan masuk ke Pengajuan dan akunnya dibuat otomatis saat disetujui Pengurus Provinsi. Superadmin bisa langsung Buat akun."],
   },
   {
     id: "atlet", title: "Rekap atlet", roles: ALL, perms: ["atlet.view"], href: "/admin/atlet",
@@ -117,7 +117,7 @@ export const GUIDE: GuideSection[] = [
     steps: [
       "Saring dengan kotak cari (nama, klub, SI card, IOF ID), wilayah, klub, jenis kelamin, kelas, dan status.",
       "Urutkan lewat pilihan Urutkan dan Arah, atau klik judul kolom tabel. Poin per sistem juga bisa diurutkan.",
-      "Klik baris untuk membuka detail: data diri, poin, riwayat delegasi beserta hasil, dan riwayat pengajuan.",
+      "Klik baris untuk membuka detail: IOF ID (tautan ke profil di IOF World Ranking), data diri, poin, riwayat delegasi beserta hasil, dan riwayat pengajuan.",
       "Tombol Ubah data (atau Ajukan perubahan untuk akun klub) membuka form atlet. Data diri hanya terlihat oleh pengurus yang berwenang.",
       "Centang beberapa atlet di daftar lalu pilih Unduh ZIP (PDF per orang, tersusun folder wilayah/klub dengan nama file otomatis \"<nomor> - <nama>.pdf\") atau Cetak 1 PDF (gabungan). Di halaman klub ada tombol FIDI semua untuk seluruh atlet klub.",
       "Tombol FIDI (PDF) mengunduh kartu anggota FIDI (FONI DKI Identity) ukuran CR80 (depan & belakang) lengkap dengan nomor anggota dan kode QR verifikasi. Bisa diunduh oleh Pengurus Klub, Pengurus Cabang wilayahnya, atau Provinsi.",
@@ -132,7 +132,7 @@ export const GUIDE: GuideSection[] = [
   },
   {
     id: "persetujuan", title: "Persetujuan atlet", roles: REGION, perms: ["persetujuan.review"], href: "/admin/persetujuan",
-    summary: "Pengajuan perubahan data atlet dari akun klub: tambah, ubah, hapus atlet, dan ubah nama klub.",
+    summary: "Pengajuan perubahan dari akun klub: tambah, ubah, hapus atlet (termasuk IOF ID), dan perubahan profil klub (nama, logo, banner, kontak, susunan pengurus).",
     steps: [
       "Buka Persetujuan atlet; pengajuan yang menunggu tampil paling atas.",
       "Periksa detail yang diajukan, lalu klik Setujui untuk menerapkannya langsung ke data, atau Tolak dengan alasan.",
@@ -177,13 +177,13 @@ export const GUIDE: GuideSection[] = [
     id: "klub-saya", title: "Klub saya", roles: ["klub"], href: "/admin/klub-saya",
     summary: "Data klub dan atlet Anda. Semua perubahan diajukan dulu ke Pengurus Cabang.",
     steps: [
-      "Klik Ajukan atlet baru, isi data dan poin, lalu Ajukan.",
+      "Klik Ajukan atlet baru, isi data (termasuk IOF ID bila ada) dan poin, lalu Ajukan.",
       "Untuk mengubah atlet, klik Ajukan ubah pada barisnya. Untuk menghapus, klik Ajukan hapus.",
-      "Untuk mengganti nama klub, klik Ubah nama klub dan sertakan alasan.",
+      "Untuk mengubah nama, logo, banner, profil & kontak, atau susunan pengurus klub, klik Ubah profil klub, isi perubahan, lalu kirim dengan catatan bila perlu.",
       "Pantau statusnya di Riwayat pengajuan (buka bagian Pelacakan untuk melihat siapa dan kapan). Pengajuan yang masih menunggu bisa dibatalkan.",
       "Unduh kartu anggota FIDI: tombol FIDI di baris atlet untuk satu kartu, atau FIDI semua / Cetak 1 PDF di kepala tabel untuk seluruh atlet klub.",
     ],
-    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang.", "Data diri atlet (tanggal lahir, kontak, alamat, SI card) diajukan lewat form yang sama dan tidak tampil di situs publik.", "IOF ID (opsional) tampil di situs dan tertaut ke profil atlet di IOF World Ranking. Satu IOF ID hanya untuk satu atlet."],
+    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang.", "Data diri atlet (tanggal lahir, kontak, alamat, SI card) diajukan lewat form yang sama dan tidak tampil di situs publik.", "IOF ID (opsional) tampil di situs dan tertaut ke profil atlet di IOF World Ranking. Satu IOF ID hanya untuk satu atlet.", "Klub tanpa banner tampil dengan banner bawaan FONI DKI Jakarta; logo klub tampil di pratinjau tautan WhatsApp dan media sosial."],
   },
   {
     id: "sistem-poin", title: "Sistem poin", roles: PROV, perms: ["sistem_poin.manage"], href: "/admin/sistem-poin",
@@ -256,6 +256,16 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
+    id: "situs-publik", title: "Situs publik & berbagi tautan", roles: ALL,
+    summary: "Data yang disimpan di SISDAT langsung tampil di situs fonijakarta.web.id. Setiap halaman punya judul, deskripsi, dan gambar pratinjau sendiri saat tautannya dibagikan.",
+    steps: [
+      "Halaman klub (/keanggotaan/<klub>): banner, logo, profil, susunan pengurus, daftar atlet beserta IOF ID, dan tenaga ahli klub. Tombol Bagikan, WhatsApp, dan Salin tautan ada di halaman itu.",
+      "Pratinjau tautan klub menampilkan logo, nama, wilayah, dan jumlah atlet. Klub tanpa logo memakai gambar bawaan FONI DKI Jakarta.",
+      "Halaman Keanggotaan, Galeri peta, Event, Berita, dan Profil memiliki gambar pratinjau bermerek FONI DKI Jakarta dengan angka terbaru (jumlah klub, atlet, peta, artikel, pengurus).",
+    ],
+    tips: ["Gambar pratinjau diperbarui paling lama tiap jam. WhatsApp dan media sosial menyimpan pratinjau lama beberapa waktu; bila belum berubah, coba bagikan ulang nanti.", "Nomor WhatsApp pengurus klub, data diri atlet, dan dokumen sertifikat tidak pernah tampil di situs publik."],
+  },
+  {
     id: "pelacakan", title: "Pelacakan & jejak audit", roles: ALL,
     summary: "Setiap pengajuan (atlet, pengajuan umum, laporan) punya linimasa status: diajukan, ditinjau, disetujui/ditolak, diajukan ulang, lengkap dengan siapa dan kapan (WIB). Setiap data juga mencatat dibuat dan terakhir diubah oleh siapa.",
     tips: ["Seluruh waktu di SISDAT ditampilkan dalam Waktu Indonesia Barat (WIB).", "Linimasa ada di halaman detail pengajuan/laporan, kartu pengajuan atlet (bagian Pelacakan), dan detail atlet."],
@@ -283,5 +293,7 @@ export const FAQ: { q: string; a: string; roles: Role[] }[] = [
   { q: "Ukuran cetak kartu FIDI?", a: "CR80 (54 × 85,6 mm), sama dengan kartu ATM. Cetak skala 100%; halaman 1 depan, halaman 2 belakang. Untuk cetak massal pakai Cetak 1 PDF agar urutannya tetap depan-belakang per orang.", roles: ALL },
   { q: "Foto di kartu FIDI terpotong atau kosong?", a: "Unggah foto persegi dengan wajah di tengah di form atlet atau SDM; kartu otomatis memotong bulat. Tanpa foto, kartu memakai siluet.", roles: ALL },
   { q: "Jam di SISDAT berbeda dengan jam komputer saya?", a: "Semua waktu ditampilkan dalam WIB (Asia/Jakarta) agar seragam untuk seluruh pengurus, apa pun zona waktu perangkat.", roles: ALL },
+  { q: "Apa itu IOF ID dan wajibkah diisi?", a: "IOF ID adalah nomor atlet di International Orienteering Federation (contoh 33336). Opsional; bila diisi, tampil di halaman klub dan detail atlet sebagai tautan ke profil atlet di IOF World Ranking, serta tercetak di kartu FIDI.", roles: ALL },
+  { q: "Logo klub tidak muncul saat tautan dibagikan di WhatsApp?", a: "Pastikan klub sudah mengunggah logo. WhatsApp menyimpan pratinjau lama beberapa waktu; bagikan ulang tautan beberapa saat kemudian atau kirim ke percakapan lain.", roles: ALL },
   { q: "Bagaimana memberi akses ke klub baru?", a: "Pastikan klubnya sudah ada di menu Klub, lalu buat akun berperan Pengurus Klub dan pilih klub tersebut.", roles: ["superadmin"] },
 ];

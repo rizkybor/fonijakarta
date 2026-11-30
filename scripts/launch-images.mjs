@@ -23,6 +23,14 @@ const contour = (cx, cy, n, r0, step, op, sw = 1.4) => Array.from({ length: n },
   return `<path d="M${cx - r} ${cy} C${cx - r} ${cy - r * (0.55 + k)}, ${cx - r * (0.45 - k)} ${cy - r}, ${cx} ${cy - r} S${cx + r} ${cy - r * (0.6 - k)}, ${cx + r} ${cy} S${cx + r * (0.5 + k)} ${cy + r}, ${cx} ${cy + r} S${cx - r} ${cy + r * (0.55 + k)}, ${cx - r} ${cy} Z" fill="none" stroke="${NAVY}" stroke-opacity="${op}" stroke-width="${sw}"/>`;
 }).join("");
 const control = (x, y, r = 22, label) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#d946ef" stroke-opacity="0" /><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${NAVY}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r - 8}" fill="none" stroke="${ORANGE}" stroke-width="3"/>${label ? t(x, y + 6, 16, NAVY, label, 'text-anchor="middle"', HEAD) : ""}`;
+const MAGENTA = "#e0399b";
+/** Overprint lintasan orienteering magenta (seperti banner bawaan klub di situs). */
+const overprint = (pts, r = 30, sw = 5) => {
+  const [s0, ...rest] = pts; const fin = rest.pop();
+  const trim = (a, b, ra, rb) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); return `<line x1="${a[0] + (dx / d) * ra}" y1="${a[1] + (dy / d) * ra}" x2="${b[0] - (dx / d) * rb}" y2="${b[1] - (dy / d) * rb}"/>`; };
+  const legs = pts.slice(0, -1).map((p, i) => trim(p, pts[i + 1], r * 1.05, i === pts.length - 2 ? r * 1.45 : r)).join("");
+  return `<g fill="none" stroke="${MAGENTA}" stroke-width="${sw}" stroke-linecap="round" opacity="0.9">${legs}<path d="M${s0[0]} ${s0[1] - r} L${s0[0] + r * 0.9} ${s0[1] + r * 0.55} L${s0[0] - r * 0.9} ${s0[1] + r * 0.55} Z"/>${rest.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}<circle cx="${fin[0]}" cy="${fin[1]}" r="${r * 0.95}"/><circle cx="${fin[0]}" cy="${fin[1]}" r="${r * 1.4}"/></g>`;
+};
 const route = (pts, dashed = true) => `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${NAVY}" stroke-opacity="0.45" stroke-width="3" ${dashed ? 'stroke-dasharray="10 10"' : ""} stroke-linejoin="round"/>`;
 const sticker = (x, y, text, rot = -4) => `<g transform="rotate(${rot} ${x} ${y})"><rect x="${x}" y="${y}" width="${text.length * 13 + 44}" height="44" rx="10" fill="${ORANGE}"/><text x="${x + 22}" y="${y + 29}" font-size="19" letter-spacing="1.5" fill="${NAVY}" ${HEAD}>${esc(text)}</text></g>`;
 const badge2027 = (x, y) => `<rect x="${x}" y="${y}" width="150" height="34" rx="17" fill="${NAVY}"/>${t(x + 75, y + 23, 15, "#fff", "SEGERA · 2027", 'text-anchor="middle" letter-spacing="2"', HEAD)}`;
@@ -40,8 +48,9 @@ const avatar = (x, y, r, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${["#
 const chip = (x, y, text, bg = MIST, fg = NAVY) => `<rect x="${x}" y="${y}" width="${text.length * 9.2 + 24}" height="28" rx="14" fill="${bg}"/>${t(x + 12, y + 19, 14, fg, text, "", DEMI)}`;
 
 const header = `<rect x="0" y="0" width="${W}" height="12" fill="${NAVY}"/><rect x="0" y="12" width="${W}" height="3" fill="${ORANGE}"/>
-  <image href="${logo}" x="72" y="70" width="76" height="76"/>
-  ${t(166, 104, 26, NAVY, "FONI DKI Jakarta", "", HEAD)}${t(166, 134, 18, MUTED, "Federasi Orienteering Nasional Indonesia · Pengurus Provinsi")}`;
+  <image href="${logo}" x="64" y="66" width="200" height="86" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="282" y="74" width="2" height="70" fill="${LINE}"/>
+  ${t(304, 104, 26, NAVY, "FONI DKI Jakarta", "", HEAD)}${t(304, 134, 17, MUTED, "Federasi Orienteering Nasional Indonesia")}`;
 const footer = (step, total, cta = "fonijakarta.web.id") => `<rect x="72" y="1210" width="936" height="1.5" fill="${LINE}"/>
   ${t(72, 1262, 30, NAVY, cta, "", HEAD)}${t(72, 1298, 18, MUTED, "Develope by JCD · jcdigital.co.id")}${t(1008, 1298, 18, MUTED, `${step} / ${total}`, 'text-anchor="end"')}`;
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${shadow}</defs><rect width="${W}" height="${H}" fill="#fff"/>${body}</svg>`;
@@ -84,19 +93,22 @@ const s3 = (n, N) => svg(`${contour(1010, 1240, 7, 70, 50, 0.06)}${header}
   ${badge2027(858, 92)}
   ${t(72, 240, 20, ORANGE, "KEANGGOTAAN", 'letter-spacing="3"', HEAD)}
   ${lines(72, 316, 66, INK, ["Setiap klub punya", "halaman profilnya"], 76, HEAD, 'letter-spacing="-1.5"')}
-  ${lines(72, 444, 25, MUTED, ["Logo, banner, daftar atlet dengan foto, kelas,", "dan poin peringkat sesuai ketentuan Pengurus Provinsi."], 36)}
+  ${lines(72, 444, 25, MUTED, ["Logo, banner, profil & pengurus, daftar atlet dengan foto,", "kelas, IOF ID, dan poin sesuai ketentuan Pengurus Provinsi."], 36)}
   <g filter="url(#sh)"><rect x="72" y="540" width="936" height="620" rx="26" fill="#fff" stroke="${LINE}"/></g>
   <clipPath id="banner3"><rect x="72" y="540" width="936" height="150" rx="26"/></clipPath><rect x="72" y="540" width="936" height="150" rx="26" fill="${NAVY}"/><rect x="72" y="640" width="936" height="50" fill="${NAVY}"/>
-  <g clip-path="url(#banner3)">${contour(860, 615, 7, 40, 34, 0.25, 2)}</g>${flag(930, 570, 26, -8)}${flag(964, 586, 26, 6)}
+  <g clip-path="url(#banner3)"><g opacity="0.55">${contour(300, 600, 7, 40, 34, 0.25, 1.6)}</g>${overprint([[370, 700], [480, 572], [590, 668], [680, 560]], 34, 5)}</g>
+  <g filter="url(#sh)"><rect x="760" y="566" width="228" height="80" rx="14" fill="#fff"/></g>
+  <image href="${logo}" x="768" y="582" width="72" height="48" preserveAspectRatio="xMidYMid slice"/><rect x="848" y="584" width="1.5" height="44" fill="${LINE}"/>
+  ${t(860, 600, 11.5, NAVY, "FONI DKI JAKARTA", 'letter-spacing="0.3"', HEAD)}${t(860, 617, 9, MUTED, "KLUB ORIENTEERING", 'letter-spacing="1"', DEMI)}${t(860, 632, 9, "#d97f0f", "JAKARTA SELATAN", 'letter-spacing="1"', HEAD)}
   <circle cx="160" cy="690" r="54" fill="#fff"/><circle cx="160" cy="690" r="44" fill="${ORANGE}"/>${t(160, 701, 28, NAVY, "OC", 'text-anchor="middle"', HEAD)}
   ${t(236, 740, 32, INK, "Jakarta Orienteering Club", "", HEAD)}
   ${chip(236, 756, "Jakarta Selatan")}${chip(392, 756, "Klub terdaftar", "#dcfce7", "#15803d")}
   ${[["Atlet", "18"], ["Putra", "11"], ["Putri", "7"]].map(([l, v], i) => `<rect x="${708 + i * 100}" y="714" width="88" height="70" rx="14" fill="${SOFT}" stroke="${LINE}"/>${t(752 + i * 100, 752, 26, INK, v, 'text-anchor="middle"', HEAD)}${t(752 + i * 100, 774, 12, MUTED, l.toUpperCase(), 'text-anchor="middle" letter-spacing="1.5"', DEMI)}`).join("")}
   <rect x="104" y="818" width="872" height="1" fill="${LINE}"/>
   ${["Nama", "Kelas", "Poin"].map((h, i) => t([104, 560, 900][i], 848, 12, MUTED, h.toUpperCase(), `letter-spacing="2" ${i === 2 ? 'text-anchor="end"' : ""}`, DEMI)).join("")}
-  ${[["Andi Saputra", "M21", "1.200"], ["Citra Kirana", "W21", "1.100"], ["Fajar Nugraha", "M18", "920"], ["Manda Sari", "W35", "–"]].map((r, i) => {
+  ${[["Andi Saputra", "M21", "1.200", "33336"], ["Citra Kirana", "W21", "1.100", "41872"], ["Fajar Nugraha", "M18", "920", ""], ["Manda Sari", "W35", "–", "52019"]].map((r, i) => {
     const y = 896 + i * 62;
-    return `${avatar(124, y - 8, 20, i)}${t(160, y - 1, 21, INK, r[0], "", DEMI)}<rect x="560" y="${y - 24}" width="54" height="30" rx="8" fill="${MIST}"/>${t(587, y - 3, 15, NAVY, r[1], 'text-anchor="middle"', HEAD)}${t(900, y - 1, 21, r[2] === "–" ? "#cbd5e1" : INK, r[2], 'text-anchor="end"', HEAD)}${i < 3 ? `<rect x="104" y="${y + 20}" width="872" height="1" fill="${MIST}"/>` : ""}`;
+    return `${avatar(124, y - 8, 20, i)}${r[3] ? `${t(160, y - 10, 21, INK, r[0], "", DEMI)}${t(160, y + 12, 13, MUTED, `IOF ID ${r[3]} ↗`, "", DEMI)}` : t(160, y - 1, 21, INK, r[0], "", DEMI)}<rect x="560" y="${y - 24}" width="54" height="30" rx="8" fill="${MIST}"/>${t(587, y - 3, 15, NAVY, r[1], 'text-anchor="middle"', HEAD)}${t(900, y - 1, 21, r[2] === "–" ? "#cbd5e1" : INK, r[2], 'text-anchor="end"', HEAD)}${i < 3 ? `<rect x="104" y="${y + 20}" width="872" height="1" fill="${MIST}"/>` : ""}`;
   }).join("")}
   ${footer(n, N, "fonijakarta.web.id/keanggotaan")}`);
 
@@ -106,7 +118,7 @@ const s4 = (n, N) => svg(`${contour(1000, 1200, 8, 60, 50, 0.06)}${header}
   ${t(72, 240, 20, ORANGE, "UNTUK PENGURUS CABANG", 'letter-spacing="3"', HEAD)}
   ${lines(72, 316, 62, INK, ["Data wilayah Anda,", "di tangan Anda"], 70, HEAD, 'letter-spacing="-1.5"')}
   ${lines(72, 430, 24, MUTED, ["Satu akun per Pengurus Cabang", "wilayah DKI Jakarta untuk:"], 34)}
-  ${[["Klub & atlet", "tambah, ubah, atur poin"], ["SDM & peta", "daftarkan yang baru"], ["Pengajuan klub", "setujui, tolak, minta perbaikan"], ["Usulan ke provinsi", "event, peta, sertifikasi"], ["Notifikasi", "tahu lebih dulu"]].map(([a, b], i) => {
+  ${[["Klub & atlet", "tambah, ubah, poin, IOF ID"], ["Tenaga ahli & peta", "daftarkan yang baru"], ["Pengajuan klub", "setujui, tolak, minta perbaikan"], ["Usulan ke provinsi", "event, peta, sertifikasi"], ["Notifikasi", "tahu lebih dulu"]].map(([a, b], i) => {
     const y = 530 + i * 92;
     return `${flag(72, y - 22, 26)}${t(116, y, 24, INK, a, "", HEAD)}${t(116, y + 28, 17, MUTED, b)}`;
   }).join("")}
@@ -160,7 +172,7 @@ const s0 = () => svg(`${contour(1010, 120, 8, 60, 48, 0.07)}${contour(80, 1250, 
   ${badge2027(858, 92)}
   ${lines(72, 292, 60, INK, ["Satu website untuk", "orienteering DKI Jakarta"], 68, HEAD, 'letter-spacing="-1.5"')}
   ${t(72, 410, 24, MUTED, "Informasi untuk publik, pengelolaan berjenjang dari provinsi hingga klub.")}
-  ${[["Publik", "tanpa akun", ["Berita & prestasi", "Jadwal event", "Galeri peta per wilayah", "Direktori klub & atlet", "Tenaga ahli bersertifikat", "Profil pengurus"], "#dbeafe"], ["Pengurus Cabang", "akun per wilayah", ["Kelola klub & atlet", "Daftarkan SDM & peta", "Tinjau pengajuan klub", "Usulan ke provinsi", "Dashboard & notifikasi", "Panduan di aplikasi"], "#fef3c7"], ["Pengurus Klub", "satu akun per klub", ["Profil: logo & banner", "Atlet: foto & poin", "Pengajuan + lampiran", "Pantau status", "Lewat persetujuan", "Akses dari ponsel"], "#dcfce7"]].map(([h, sub, items, tint], i) => {
+  ${[["Publik", "tanpa akun", ["Berita & prestasi", "Jadwal event", "Galeri peta per wilayah", "Direktori klub & atlet", "Tenaga ahli & sertifikasi", "Profil pengurus"], "#dbeafe"], ["Pengurus Cabang", "akun per wilayah", ["Kelola klub & atlet", "Tenaga ahli & peta", "Tinjau pengajuan klub", "Usulan & laporan", "Kartu anggota FIDI", "Panduan di aplikasi"], "#fef3c7"], ["Pengurus Klub", "satu akun per klub", ["Profil, kontak & pengurus", "Atlet: foto, poin, IOF ID", "Pengajuan + lampiran", "Pantau status", "Kartu anggota FIDI", "Akses dari ponsel"], "#dcfce7"]].map(([h, sub, items, tint], i) => {
     const x = 72 + i * 318;
     return `<g filter="url(#sh)"><rect x="${x}" y="470" width="300" height="490" rx="24" fill="#fff" stroke="${LINE}"/></g>
       <rect x="${x}" y="470" width="300" height="112" rx="24" fill="${tint}"/><rect x="${x}" y="540" width="300" height="42" fill="${tint}"/>
