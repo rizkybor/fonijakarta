@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkbox } from "./parse";
+import { checkbox, optionalText, optionalUrl } from "./parse";
 
 export const BERITA_CATEGORIES = [
   "Organisasi", "Prestasi", "Pelatihan", "Event", "Sosialisasi", "Pemetaan", "Kegiatan",
@@ -17,6 +17,8 @@ export const beritaSchema = z.object({
   content: z.string().trim().min(1, "Isi berita wajib diisi."),
   category: z.string().trim().min(2, "Kategori wajib diisi.").max(50),
   image: z.string().trim().url("Gambar utama wajib diunggah."),
+  image_credit: optionalText(140),
+  image_credit_url: optionalUrl(),
   featured: checkbox(),
   is_published: checkbox(),
   published_at: z
@@ -36,6 +38,8 @@ export type Berita = {
   content: string | null;
   category: string;
   image: string;
+  image_credit?: string | null;
+  image_credit_url?: string | null;
   featured: boolean;
   is_published: boolean;
   published_at: string;

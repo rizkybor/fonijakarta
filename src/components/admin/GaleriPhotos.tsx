@@ -5,27 +5,9 @@ import Image from "next/image";
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { photosOf, type GaleriPhoto } from "@/lib/galeri";
+import { compressImage as compress, extOf } from "@/lib/compressImage";
 
-const MAX_SIDE = 2000;
-const QUALITY = 0.82;
 const MAX_INPUT = 25 * 1024 * 1024;
-
-/** Perkecil foto di peramban (sisi terpanjang 2000 px, JPEG) agar unggah cepat dan storage hemat. */
-async function compress(file: File): Promise<Blob> {
-  if (file.type === "image/gif") return file;
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
-  const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return file;
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(bmp, 0, 0, w, h);
-  bmp.close();
-  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", QUALITY));
-  return blob && blob.size < file.size ? blob : file;
-}
 
 /**
  * Kelola foto album: unggah banyak sekaligus, keterangan, urutan, sampul, hapus.
@@ -54,7 +36,7 @@ export default function GaleriPhotos({ initial, initialCover, error }: { initial
         const idx = i++;
         try {
           const blob = await compress(ok[idx]);
-          const ext = blob.type === "image/gif" ? "gif" : blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+          const ext = extOf(blob.type);
           const path = `galeri/${crypto.randomUUID()}.${ext}`;
           const { error: upErr } = await supabase.storage.from("media").upload(path, blob, { cacheControl: "31536000", upsert: false, contentType: blob.type || "image/jpeg" });
           if (upErr) throw upErr;
