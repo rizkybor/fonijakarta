@@ -41,7 +41,7 @@ export default function Directory({ regions, clubs, sdm }: { regions: string[]; 
   return (
     <div>
       {/* Pencarian & filter */}
-      <div className="sticky top-20 z-20 mb-6 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-sm backdrop-blur md:mb-8 md:rounded-3xl md:p-4">
+      <div className="sticky top-[calc(var(--nav-h,80px)+8px)] z-20 transition-[top] duration-500 ease-out mb-6 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-sm backdrop-blur md:mb-8 md:rounded-3xl md:p-4">
         <div className="flex items-center gap-2 md:gap-3">
           <label className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 md:left-4" />

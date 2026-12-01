@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -22,6 +22,16 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+
+  // Tinggi navbar aktual -> CSS var --nav-h, dipakai elemen sticky (filter /maps, /keanggotaan) agar menempel tepat di bawahnya
+  useEffect(() => {
+    const el = navRef.current; if (!el) return;
+    const set = () => document.documentElement.style.setProperty('--nav-h', `${Math.round(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set); ro.observe(el, { box: 'border-box' });
+    return () => ro.disconnect();
+  }, []);
 
   // Pages with dark hero sections where navbar text should be white initially
   const isDarkHeroPage = false; // pathname?.startsWith('/maps');
@@ -73,6 +83,7 @@ export default function Navbar() {
   return (
     <>
       <nav
+        ref={navRef}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out ${
           isScrolled || isMobileMenuOpen
             ? 'bg-white/80 backdrop-blur-xl border-b border-slate-200/50 shadow-[0_4px_30px_rgb(0,0,0,0.03)] py-4'
