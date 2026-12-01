@@ -23,11 +23,15 @@ const mappersField = z.preprocess((v) => {
   try { return JSON.parse(v); } catch { return v; }
 }, z.array(mapperEntry, { message: "Riwayat mapper tidak valid." }).max(40, "Maksimal 40 entri riwayat mapper."));
 
-export const MAP_NORMS = ["ISSprOM 2019-2", "ISOM 2017-2", "ISInOM 2024", "ISSkiOM 2019", "ISMTBOM 2022"] as const;
+/** Pilihan standar peta di form (selain itu bisa diketik sendiri, mis. versi "ISSprOM 2019-2"). */
+export const MAP_NORMS = ["ISSprOM", "ISSOM", "ISOM", "ISInOM"] as const;
+/** Pilihan perangkat lunak pemetaan (selain itu bisa diketik sendiri). */
+export const MAP_SOFTWARE = ["OCAD", "OOM", "OCCA"] as const;
 
 /** Jenis peta (keluarga standar IOF) dari teks norm, mis. "ISSprOM 2019-2" -> "ISSprOM". */
 export const MAP_KINDS = [
   { value: "ISSprOM", label: "ISSprOM (sprint)" },
+  { value: "ISSOM", label: "ISSOM (sekolah)" },
   { value: "ISOM", label: "ISOM (foot/forest)" },
   { value: "ISInOM", label: "ISInOM (indoor)" },
   { value: "ISSkiOM", label: "ISSkiOM (ski)" },

@@ -115,7 +115,7 @@ export const GUIDE: GuideSection[] = [
     id: "peta", title: "Galeri peta", roles: REGION, perms: ["peta.manage"], href: "/admin/peta",
     summary: "Koleksi peta orienteering yang tampil di halaman Maps, dikelompokkan per wilayah, lengkap dengan riwayat mapper dan status Peta terbaru / Peta lama.",
     steps: [
-      "Klik Tambah peta, isi nama, wilayah, skala, interval kontur, tahun pembuatan, standar (ISSprOM, ISOM, ISInOM, ISSkiOM, ISMTBOM), dan luas area.",
+      "Klik Tambah peta, isi nama, wilayah, skala, interval kontur, tahun pembuatan, standar (ISSprOM, ISSOM, ISOM, ISInOM, atau ketik sendiri), perangkat lunak (OCAD, OOM, OCCA, atau ketik sendiri), dan luas area.",
       "Di bagian Mapper & riwayat pembaruan, catat Pembuat pertama (boleh lebih dari satu orang). Setiap kali peta diperbarui, klik + Pembaruan lalu isi nama mapper, bulan & tahun (tanggal opsional), dan apa yang diperbarui. Riwayat lama tetap tersimpan dan tampil di situs.",
       "Unggah gambar peta dan isi kontak pemetaan bila ingin tombol Minta Akses Peta tampil di situs.",
     ],
