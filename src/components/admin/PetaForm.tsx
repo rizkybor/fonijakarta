@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Loader2, Save } from "lucide-react";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import { selectClass, textareaClass } from "@/components/admin/ui";
 import ImageUpload from "@/components/admin/ImageUpload";
-import { MAP_NORMS, MAP_STATUSES, REGIONS, type PetaRow } from "@/lib/validations/peta";
+import { MAP_NORMS, REGIONS, type PetaRow } from "@/lib/validations/peta";
+import MapperHistory from "@/components/admin/MapperHistory";
 import type { PetaFormState } from "@/app/(admin)/admin/(dashboard)/peta/actions";
 
 export default function PetaForm({
@@ -14,7 +15,10 @@ export default function PetaForm({
   initial,
   lockedRegion,
   readOnly = false,
+  mapperSuggestions = [],
 }: {
+  /** Nama tenaga ahli Mapper terdaftar untuk saran isian. */
+  mapperSuggestions?: string[];
   action: (prev: PetaFormState, formData: FormData) => Promise<PetaFormState>;
   lockedRegion?: string | null;
   initial?: PetaRow;
@@ -23,6 +27,7 @@ export default function PetaForm({
   const [state, formAction, pending] = useActionState<PetaFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
   const v = (k: keyof PetaRow) => (initial?.[k] as string | null | undefined) ?? "";
+  const [year, setYear] = useState(v("year"));
 
   return (
     <form action={formAction}><fieldset disabled={readOnly} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -45,19 +50,14 @@ export default function PetaForm({
                 </select>
               )}
             </FormField>
-            <FormField label="Status" htmlFor="status" error={fe.status}>
-              <select id="status" name="status" className={selectClass} defaultValue={v("status") || "Active"}>
-                {MAP_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
-            </FormField>
             <FormField required label="Skala" htmlFor="scale" error={fe.scale}>
               <input id="scale" name="scale" className={inputClass} defaultValue={v("scale")} placeholder="1:4.000" required />
             </FormField>
             <FormField required label="Interval kontur" htmlFor="contour_interval" error={fe.contour_interval}>
               <input id="contour_interval" name="contour_interval" className={inputClass} defaultValue={v("contour_interval")} placeholder="2m" required />
             </FormField>
-            <FormField required label="Tahun" htmlFor="year" error={fe.year}>
-              <input id="year" name="year" inputMode="numeric" className={inputClass} defaultValue={v("year")} placeholder="2026" required />
+            <FormField required label="Tahun pembuatan" htmlFor="year" error={fe.year} hint="Tahun peta pertama kali dibuat.">
+              <input id="year" name="year" inputMode="numeric" className={inputClass} value={year} onChange={(e) => setYear(e.target.value)} placeholder="2026" required />
             </FormField>
             <FormField required label="Luas area" htmlFor="area_size" error={fe.area_size}>
               <input id="area_size" name="area_size" className={inputClass} defaultValue={v("area_size")} placeholder="0.32 km²" required />
@@ -74,6 +74,14 @@ export default function PetaForm({
           <FormField label="Catatan" htmlFor="notes" error={fe.notes}>
             <textarea id="notes" name="notes" rows={3} className={textareaClass} defaultValue={v("notes")} />
           </FormField>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-3">
+          <div>
+            <h2 className="text-[13px] font-semibold text-slate-900">Mapper & riwayat pembaruan</h2>
+            <p className="text-[12.5px] text-slate-500">Catat pembuat pertama peta dan setiap pembaruan. Semuanya tetap tampil di situs.</p>
+          </div>
+          <MapperHistory initial={initial?.mappers} year={year} suggestions={mapperSuggestions} error={fe.mappers} />
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">

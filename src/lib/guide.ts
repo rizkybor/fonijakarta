@@ -92,13 +92,13 @@ export const GUIDE: GuideSection[] = [
   },
   {
     id: "peta", title: "Galeri peta", roles: REGION, perms: ["peta.manage"], href: "/admin/peta",
-    summary: "Koleksi peta orienteering yang tampil di halaman Maps, dikelompokkan per wilayah.",
+    summary: "Koleksi peta orienteering yang tampil di halaman Maps, dikelompokkan per wilayah, lengkap dengan riwayat mapper dan status Peta terbaru / Peta lama.",
     steps: [
-      "Klik Tambah peta, isi nama, wilayah, skala, interval kontur, tahun, standar, dan luas area.",
-      "Unggah gambar peta. Status Perlu pembaruan menandai peta yang sudah tidak akurat.",
-      "Isi kontak pemetaan bila ingin tampil di situs.",
+      "Klik Tambah peta, isi nama, wilayah, skala, interval kontur, tahun pembuatan, standar (ISSprOM, ISOM, ISInOM, ISSkiOM, ISMTBOM), dan luas area.",
+      "Di bagian Mapper & riwayat pembaruan, catat Pembuat pertama (boleh lebih dari satu orang). Setiap kali peta diperbarui, klik + Pembaruan lalu isi nama mapper, bulan & tahun (tanggal opsional), dan apa yang diperbarui. Riwayat lama tetap tersimpan dan tampil di situs.",
+      "Unggah gambar peta dan isi kontak pemetaan bila ingin tombol Minta Akses Peta tampil di situs.",
     ],
-    tips: ["Akun cabang hanya melihat dan mengelola peta di wilayahnya; kolom wilayah terkunci otomatis."],
+    tips: ["Status dihitung otomatis: Peta terbaru bila tahun terakhir peta paling lama 2 tahun dari tahun berjalan, selain itu Peta lama. Tahun terakhir = tahun pembaruan terakhir, atau tahun pembuatan bila belum pernah diperbarui.", "Nama mapper bisa dipilih dari tenaga ahli Mapper terdaftar atau diketik bebas.", "Akun cabang hanya melihat dan mengelola peta di wilayahnya; kolom wilayah terkunci otomatis."],
   },
   {
     id: "klub", title: "Klub & atlet", roles: REGION, perms: ["klub.manage"], href: "/admin/klub",
@@ -232,7 +232,12 @@ export const GUIDE: GuideSection[] = [
   {
     id: "aktivitas", title: "Riwayat aktivitas", roles: ["superadmin"], perms: ["aktivitas.view"], href: "/admin/aktivitas",
     summary: "Catatan otomatis setiap tambah, ubah, hapus data, serta masuk dan keluar akun, lengkap dengan siapa, kapan, dan kolom yang berubah.",
-    tips: ["Saring per akun, aksi, modul, atau rentang waktu. Catatan tidak bisa diubah atau dihapus dari aplikasi."],
+    steps: [
+      "Saring per akun, aksi, modul, atau rentang waktu.",
+      "Hapus satuan: tombol hapus di ujung baris. Hapus beberapa: centang baris (atau kotak di judul kolom untuk semua di halaman ini), lalu Hapus terpilih (maks 500 sekaligus).",
+      "Hapus rentang tanggal: klik Hapus rentang tanggal, pilih Dari dan Sampai (WIB, termasuk kedua tanggal). Bila filter Aksi atau Modul sedang aktif, centang Hanya sesuai filter aktif untuk membatasi penghapusan.",
+    ],
+    tips: ["Hanya superadmin yang bisa menghapus; admin yang diberi hak lihat riwayat tidak bisa.", "Penghapusan permanen. Setiap penghapusan tercatat sebagai Hapus riwayat (jumlah dan rentangnya), dan catatan itu tidak bisa ikut dihapus.", "Catatan tidak bisa diubah dari aplikasi."],
   },
   {
     id: "penyimpanan", title: "Penyimpanan", roles: ["superadmin"], perms: ["penyimpanan.view"], href: "/admin/penyimpanan",

@@ -9,26 +9,38 @@ import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui"
 import DeleteButton from "@/components/admin/DeleteButton";
 import RowLink from "@/components/admin/RowLink";
 import type { PetaRow } from "@/lib/validations/peta";
+import { freshThreshold, mapFreshness, mappersOf, lastUpdate, fmtMapperDate } from "@/lib/peta";
 import { deletePeta } from "./actions";
 
-export type PetaFilters = { q?: string; region?: string; status?: string };
-type Row = Pick<PetaRow, "id" | "name" | "region" | "scale" | "year" | "status" | "image"> & { created_by?: string | null };
+export type PetaFilters = { q?: string; region?: string; kebaruan?: string };
+type Row = Pick<PetaRow, "id" | "name" | "region" | "scale" | "year" | "image"> & { created_by?: string | null; latest_year?: number | null; mappers?: unknown };
 
 export async function fetchPeta(filters: PetaFilters, page: number, scope: string | null) {
+  try {
+    return await queryPeta(filters, page, scope, true);
+  } catch (e) {
+    // Migrasi 3300 belum dijalankan: tampilkan daftar tanpa riwayat mapper / filter kebaruan.
+    if (e instanceof Error && /latest_year|mappers/.test(e.message)) return queryPeta({ ...filters, kebaruan: undefined }, page, scope, false);
+    throw e;
+  }
+}
+
+async function queryPeta(filters: PetaFilters, page: number, scope: string | null, v2: boolean) {
   const supabase = await createServerSupabase();
   const [from, to] = pageRangePlusOne(page);
   let q = supabase
     .from("galeripeta")
-    .select("id, name, region, scale, year, status, image, created_by")
+    .select(v2 ? "id, name, region, scale, year, image, created_by, latest_year, mappers" : "id, name, region, scale, year, image, created_by")
     .order("region").order("name")
     .range(from, to);
   const region = scope ?? filters.region;
   if (region) q = q.eq("region", region);
   if (filters.q) q = q.ilike("name", likePattern(filters.q));
-  if (filters.status) q = q.eq("status", filters.status);
+  if (filters.kebaruan === "terbaru") q = q.gte("latest_year", freshThreshold());
+  if (filters.kebaruan === "lama") q = q.or(`latest_year.lt.${freshThreshold()},latest_year.is.null`);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  return splitPage((data ?? []) as Row[]);
+  return splitPage((data ?? []) as unknown as Row[]);
 }
 
 export function renderPetaRows(rows: Row[], page: number, viewer?: { role: string; userId: string }) {
@@ -48,7 +60,10 @@ export function renderPetaRows(rows: Row[], page: number, viewer?: { role: strin
       <Td className="hidden md:table-cell">{row.region}</Td>
       <Td className="hidden md:table-cell">{row.scale}</Td>
       <Td className="hidden lg:table-cell">{row.year}</Td>
-      <Td>{row.status === "Active" ? <Badge tone="success">Aktif</Badge> : <Badge tone="warning">Perlu pembaruan</Badge>}</Td>
+      <Td>{(() => {
+        const ms = mappersOf(row.mappers); const f = mapFreshness(row.year, ms, row.latest_year); const up = lastUpdate(ms);
+        return <span className="flex flex-col items-start gap-0.5">{f.fresh ? <Badge tone="success">Peta terbaru</Badge> : <Badge tone="neutral">Peta lama</Badge>}{up ? <span className="text-[11px] text-slate-400">Diperbarui {fmtMapperDate(up.date)}</span> : null}</span>;
+      })()}</Td>
       <Td align="right">
         <div className="flex items-center justify-end gap-0.5">
           {owns(row) ? <>

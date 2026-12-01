@@ -9,6 +9,9 @@ import { parseForm, type FormState } from "@/lib/validations/parse";
 
 export type PetaFormState = FormState<PetaInput>;
 
+const saveError = (msg: string) =>
+  /mappers|latest_year/.test(msg) ? "Kolom riwayat mapper belum ada di database. Jalankan migrasi 20261201003300_peta_mappers.sql." : `Gagal menyimpan: ${msg}`;
+
 function revalidatePeta() {
   revalidatePath("/");
   revalidatePath("/maps");
@@ -24,7 +27,7 @@ export async function createPeta(_prev: PetaFormState, formData: FormData): Prom
 
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("galeripeta").insert(data);
-  if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  if (error) return { error: saveError(error.message) };
 
   revalidatePeta();
   redirect("/admin/peta?saved=1");
@@ -41,7 +44,7 @@ export async function updatePeta(id: string, _prev: PetaFormState, formData: For
   const { data: existing } = await supabase.from("galeripeta").select("region, created_by").eq("id", id).maybeSingle();
   if (existing) { assertRegion(session, existing.region); assertOwner(session, existing.created_by); }
   const { data: row, error } = await supabase.from("galeripeta").update(data).eq("id", id).select("id").maybeSingle();
-  if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  if (error) return { error: saveError(error.message) };
   if (!row) return { error: "Peta tidak ditemukan." };
 
   revalidatePeta();

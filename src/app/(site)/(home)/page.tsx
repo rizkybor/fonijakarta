@@ -11,13 +11,13 @@ import {
   Activity,
   ShieldCheck,
   Timer,
-  Medal,
   User2Icon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 import HeroVideo from "@/components/home/HeroVideo";
 import HeroSlides from "@/components/home/HeroSlides";
+import TopoPattern from "@/components/TopoPattern";
 import { fetchHero } from "@/lib/siteSettings";
 import { SITE_URL } from "@/lib/site";
 
@@ -426,75 +426,77 @@ export default async function Home() {
         )}
       </section>
 
-      {/* 6. Achievement Showcase (FORNAS NTB) */}
-      <section className="py-16 sm:py-24 bg-slate-900 relative overflow-hidden">
-        {/* Decorative Background */}
-        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top_right,var(--tw-gradient-stops))] from-foni-orange via-transparent to-transparent"></div>
-        <div className="absolute -left-40 top-20 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
-        
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-20">
-            
-            {/* Left Content */}
-            <div className="flex-1 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-slate-300 uppercase tracking-widest mb-6">
-                <Medal className="w-4 h-4 text-amber-400" /> 
-                Highlight Prestasi
-              </div>
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white tracking-tight mb-6 leading-tight">
-                Dominasi <br className="hidden lg:block"/> di <span className="text-transparent bg-clip-text bg-linear-to-r from-amber-200 to-amber-500">FORNAS NTB VIII 2025</span>
+      {/* 6. Prestasi FORNAS: gaya lembar hasil lomba */}
+      <section className="relative overflow-hidden bg-foni-navy py-14 text-white sm:py-24">
+        <TopoPattern
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          width={1200} height={560}
+          peaks={[{ x: 1040, y: 120, r: 300, rings: 12, seed: 3.3 }, { x: 160, y: 520, r: 260, rings: 10, seed: 1.7 }]}
+          opacity={0.07}
+        />
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-6">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+            {/* Kiri: pernyataan + rekam jejak */}
+            <div className="lg:col-span-7">
+              <p className="text-[13px] font-semibold text-foni-orange">FORNAS VIII · Nusa Tenggara Barat 2025</p>
+              <h2 className="mt-4 max-w-xl text-[32px] font-black leading-[1.1] tracking-tight sm:text-5xl">
+                Juara Umum, tiga kali berturut-turut.
               </h2>
-              <p className="text-lg text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0 font-light">
-                Pada ajang terbaru di Nusa Tenggara Barat, FONI Pengprov DKI Jakarta kembali mengukuhkan dominasinya sekaligus mencetak sejarah emas dengan mempertahankan gelar Juara Umum tiga kali berturut-turut di ajang FORNAS (Sumsel 2021, Jabar 2023, NTB 2025).
+              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/70 sm:text-base">
+                Pada ajang terbaru di Nusa Tenggara Barat, FONI Pengprov DKI Jakarta kembali mengukuhkan dominasinya sekaligus mencetak sejarah emas dengan mempertahankan gelar Juara Umum tiga kali berturut-turut di ajang FORNAS.
               </p>
+
+              {/* Rekam jejak sebagai lintasan: kontrol 1, 2, lalu finish */}
+              <ol className="mt-10 grid max-w-xl grid-cols-3" aria-label="Rekam jejak Juara Umum FORNAS">
+                {[
+                  { n: "1", place: "Sumsel", year: "2021" },
+                  { n: "2", place: "Jabar", year: "2023" },
+                  { n: "", place: "NTB", year: "2025" },
+                ].map((c, i, arr) => (
+                  <li key={c.year} className="relative">
+                    {i < arr.length - 1 ? <span aria-hidden="true" className="absolute left-7 right-0 top-[13px] h-px bg-[#e0399b]/70" /> : null}
+                    {c.n ? (
+                      <span className="relative flex h-[27px] w-[27px] items-center justify-center rounded-full border-2 border-[#e0399b] bg-foni-navy text-[11px] font-bold text-white">{c.n}</span>
+                    ) : (
+                      <span className="relative flex h-[27px] w-[27px] items-center justify-center rounded-full border-2 border-[#e0399b] bg-foni-navy" title="Finish">
+                        <span className="h-[15px] w-[15px] rounded-full border-2 border-[#e0399b]" />
+                      </span>
+                    )}
+                    <span className="mt-3 block text-[15px] font-bold">{c.place} {c.year}</span>
+                    <span className="block text-[12.5px] text-white/55">Juara Umum</span>
+                  </li>
+                ))}
+              </ol>
             </div>
 
-            {/* Right Content - Medals Display */}
-            <div className="w-full lg:w-1/2">
-              <div className="bg-white/5 border border-white/10 backdrop-blur-md rounded-4xl p-8 sm:p-10 shadow-2xl">
-                
-                {/* Total Medals */}
-                <div className="text-center mb-10 pb-10 border-b border-white/10">
-                  <div className="text-6xl md:text-7xl font-black text-white mb-2 tracking-tighter">18</div>
-                  <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Total Medali Keseluruhan di FORNAS VIII NTB 2025</div>
+            {/* Kanan: perolehan medali sebagai tabel hasil */}
+            <div className="lg:col-span-5 lg:pt-2">
+              <div className="border-t-2 border-white">
+                <div className="flex items-baseline justify-between py-3 text-[12px] font-semibold uppercase tracking-wider text-white/55">
+                  <span>Perolehan medali</span>
+                  <span>FORNAS VIII 2025</span>
                 </div>
-
-                {/* Medals Breakdown */}
-                <div className="grid grid-cols-3 gap-4 sm:gap-6 text-center">
-                  <div className="flex flex-col items-center rounded-4xl bg-white/5 border border-white/10 p-5 sm:p-6 shadow-[0_0_30px_rgba(251,191,36,0.08)]">
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-amber-400/15 border border-amber-400/25 flex items-center justify-center mb-4">
-                      <Medal className="w-7 h-7 sm:w-8 sm:h-8 text-amber-300" />
+                <dl className="divide-y divide-white/15 border-y border-white/15">
+                  {[
+                    { label: "Emas", value: 6, dot: "bg-[#e8b931]" },
+                    { label: "Perak", value: 6, dot: "bg-[#c5ccd6]" },
+                    { label: "Perunggu", value: 6, dot: "bg-[#c47a3d]" },
+                  ].map((m) => (
+                    <div key={m.label} className="flex items-center justify-between py-4">
+                      <dt className="flex items-center gap-3 text-[15px] text-white/85">
+                        <span aria-hidden="true" className={`h-3 w-3 rounded-full ${m.dot}`} />
+                        {m.label}
+                      </dt>
+                      <dd className="text-3xl font-black tabular-nums tracking-tight">{m.value}</dd>
                     </div>
-                    <div className="text-3xl sm:text-4xl font-black text-white tracking-tighter">6</div>
-                    <div className="mt-1 text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-300">
-                      Emas
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col items-center rounded-4xl bg-white/5 border border-white/10 p-5 sm:p-6 shadow-[0_0_30px_rgba(203,213,225,0.06)]">
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-slate-200/10 border border-slate-200/20 flex items-center justify-center mb-4">
-                      <Medal className="w-7 h-7 sm:w-8 sm:h-8 text-slate-200" />
-                    </div>
-                    <div className="text-3xl sm:text-4xl font-black text-white tracking-tighter">6</div>
-                    <div className="mt-1 text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-300">
-                      Perak
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col items-center rounded-4xl bg-white/5 border border-white/10 p-5 sm:p-6 shadow-[0_0_30px_rgba(249,115,22,0.08)]">
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-orange-500/15 border border-orange-500/20 flex items-center justify-center mb-4">
-                      <Medal className="w-7 h-7 sm:w-8 sm:h-8 text-orange-300" />
-                    </div>
-                    <div className="text-3xl sm:text-4xl font-black text-white tracking-tighter">6</div>
-                    <div className="mt-1 text-[10px] sm:text-xs font-bold uppercase tracking-widest text-slate-300">
-                      Perunggu
-                    </div>
-                  </div>
+                  ))}
+                </dl>
+                <div className="flex items-end justify-between pt-5">
+                  <span className="text-[15px] font-bold">Total</span>
+                  <span className="text-6xl font-black leading-none tabular-nums tracking-tighter text-foni-orange sm:text-7xl">18</span>
                 </div>
-
               </div>
             </div>
-
           </div>
         </div>
       </section>
