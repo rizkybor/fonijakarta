@@ -94,17 +94,18 @@ export default function Navbar() {
           
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 group z-50 relative">
-            <div className="relative w-57 h-11 md:w-38 md:h-25 flex items-center transition-transform hover:scale-105 duration-300">
+            {/* PNG persegi berpadding: di ponsel dipangkas ke area logo (±2,3:1) agar tampil besar; desktop tetap */}
+            <div className="relative h-[42px] w-[98px] overflow-hidden flex items-center transition-transform hover:scale-105 duration-300 md:h-25 md:w-38 md:overflow-visible">
               <Image
                 src="/logo/logofonidki.png"
                 alt="FONI Pengprov DKI Jakarta Logo"
                 width={520}
                 height={140}
                 priority
-                className={`w-full h-full object-contain object-left ${
+                className={`w-full h-full object-cover object-center md:object-contain md:object-left ${
                   isTextWhite
-                    ? 'drop-shadow-[0_10px_24px_rgba(0,0,0,0.35)]'
-                    : 'drop-shadow-[0_8px_18px_rgba(15,23,42,0.12)]'
+                    ? 'md:drop-shadow-[0_10px_24px_rgba(0,0,0,0.35)]'
+                    : 'md:drop-shadow-[0_8px_18px_rgba(15,23,42,0.12)]'
                 }`}
               />
             </div>
