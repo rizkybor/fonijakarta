@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { History } from "lucide-react";
 import { requirePermission } from "@/lib/auth/admin";
 import { SelectAllBox, RowSelectBox } from "@/components/admin/BatchSelect";
@@ -34,6 +35,7 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
   const canDelete = session.role === "superadmin";
   const { q, action, entity, day, page } = await searchParams;
   const p = Math.max(1, Number(page) || 1), size = 60;
+  const qsFor = (n: number) => { const sp = new URLSearchParams(); if (q) sp.set("q", q); if (action) sp.set("action", action); if (entity) sp.set("entity", entity); if (day) sp.set("day", day); if (n > 1) sp.set("page", String(n)); const t = sp.toString(); return `/admin/aktivitas${t ? `?${t}` : ""}`; };
   const supabase = await createServerSupabase();
   let query = supabase.from("activity_log").select("*", { count: "exact" }).order("id", { ascending: false }).range((p - 1) * size, p * size - 1);
   if (q) query = query.or(`email.ilike.${likePattern(q)},summary.ilike.${likePattern(q)}`);
@@ -43,6 +45,18 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
   if (day === "7d") query = query.gte("created_at", sinceIso(7));
   if (day === "30d") query = query.gte("created_at", sinceIso(30));
   const { data, error, count } = await query;
+  // Halaman di luar jumlah data (mis. setelah hapus rentang/terpilih): pindah ke halaman terakhir yang ada
+  if (error && p > 1 && (error.code === "PGRST103" || /range not satisfiable/i.test(error.message))) {
+    let cq = supabase.from("activity_log").select("id", { count: "exact", head: true });
+    if (q) cq = cq.or(`email.ilike.${likePattern(q)},summary.ilike.${likePattern(q)}`);
+    if (action) cq = cq.eq("action", action);
+    if (entity) cq = cq.eq("entity", entity);
+    if (day === "today") cq = cq.gte("created_at", startOfTodayIso());
+    if (day === "7d") cq = cq.gte("created_at", sinceIso(7));
+    if (day === "30d") cq = cq.gte("created_at", sinceIso(30));
+    const { count: n } = await cq;
+    redirect(qsFor(Math.max(1, Math.ceil((n ?? 0) / size))));
+  }
   const rows = (data ?? []) as Row[];
   const total = count ?? 0, pages = Math.max(1, Math.ceil(total / size));
   const fmt = (iso: string) => fmtDateTime(iso, { seconds: true });
