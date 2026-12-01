@@ -7,8 +7,28 @@ import EventImageModal from "./EventImageModal";
 import ShareButtons from "./ShareButtons";
 import EventResultsSection from "./EventResultsSection";
 import type { EventResult } from "@/lib/validations/results";
+import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site";
+import { ogImageUrl } from "@/lib/ogImage";
 
 export const revalidate = 60;
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const { data: evt } = /^[0-9a-f-]{36}$/i.test(id) ? await supabase.from("events").select("title, date, location, category, type, image").eq("id", id).maybeSingle() : { data: null };
+  if (!evt) return { title: "Event Tidak Ditemukan", robots: { index: false } };
+  const e = evt as { title: string; date: string | null; location: string | null; category: string | null; type: string | null; image: string | null };
+  const description = [e.category === "Workshop" ? "Workshop" : "Event orienteering", e.date, e.location].filter(Boolean).join(" · ") + ". Info lengkap, pendaftaran, dan hasil dari FONI Pengprov DKI Jakarta.";
+  const url = `${SITE_URL}/events/${id}`;
+  const image = ogImageUrl(e.image) ?? `${SITE_URL}/logo/LOGO_FONI_DKI.jpg`;
+  return {
+    title: e.title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "article", url, locale: "id_ID", siteName: "FONI Pengprov DKI Jakarta", title: `${e.title} | FONI DKI Jakarta`, description, images: [{ url: image, width: 1200, height: 630, alt: e.title }] },
+    twitter: { card: "summary_large_image", title: `${e.title} | FONI DKI Jakarta`, description, images: [image] },
+  };
+}
 
 export default async function EventDetailPage({
   params,
