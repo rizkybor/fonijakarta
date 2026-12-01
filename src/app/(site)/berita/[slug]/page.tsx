@@ -40,7 +40,7 @@ export async function generateMetadata({
 
   const url = `${SITE_URL}/berita/${slug}`;
   const title = article.title as string;
-  const description = (article.excerpt as string) || title;
+  const description = ((article.meta_description as string | null)?.trim() || (article.excerpt as string)) || title;
   const image = article.image as string;
 
   return {

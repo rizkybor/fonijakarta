@@ -49,6 +49,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 36 | `20261201003600_galeri_storage.sql` | Izin unggah/hapus foto galeri di bucket `media` folder `galeri/` (hak `galeri.manage`) |
 | 37 | `20261201003700_kalender.sql` | Kalender kegiatan di /events: tabel `kalender_kegiatan` (agenda per jenis, tanggal/jam), pengaturan `site_settings.kalender`; kelola lewat hak `events.manage` |
 | 38 | `20261201003800_berita_image_credit.sql` | Berita: `image_credit` dan `image_credit_url` (sumber gambar utama, opsional); kredit gambar di isi berita disimpan di HTML konten |
+| 39 | `20261202003900_berita_meta_description.sql` | Berita: `meta_description` opsional (maks 300) untuk mesin pencari & pratinjau tautan; bawaan memakai ringkasan |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

@@ -60,7 +60,7 @@ export const GUIDE: GuideSection[] = [
     steps: [
       "Buka Berita, klik Tulis berita.",
       "Isi judul; slug (alamat URL) terbentuk otomatis dan bisa diubah sebelum disimpan.",
-      "Tulis ringkasan (tampil di daftar dan pratinjau media sosial) dan isi berita di editor.",
+      "Tulis ringkasan (tampil di daftar berita) dan isi berita di editor. Meta description opsional untuk Google dan pratinjau WhatsApp (ideal 120–160 karakter); bila kosong, ringkasan dipakai.",
       "Unggah gambar utama (JPG, PNG, WebP, maks 5 MB), isi Sumber gambar dan Link sumber bila gambar bukan milik FONI DKI (opsional, tampil sebagai \"Sumber gambar: …\" di bawah gambar), lalu pilih kategori dan tanggal terbit.",
       "Untuk gambar di dalam isi berita, klik ikon gambar di editor: unggah satu atau beberapa gambar sekaligus (otomatis diperkecil) atau tempel URL, dan isi sumber serta link sumber bila perlu (opsional). Keterangan \"Sumber: …\" muncul di bawah setiap gambar dan tetap bisa diedit.",
       "Hilangkan centang Terbitkan untuk menyimpan sebagai draf; centang Sorotan utama agar tampil di bagian atas.",
