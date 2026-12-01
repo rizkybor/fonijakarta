@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_HERO, type HeroSettings } from "@/lib/validations/beranda";
 import { REGIONS } from "@/lib/regions";
+import { DEFAULT_KALENDER, normalizeKalender, type KalenderSettings } from "@/lib/kalender";
 
 /** Pengaturan hero beranda; kembali ke bawaan bila tabel belum ada atau nilai tidak lengkap. */
 export async function fetchHero(supabase: SupabaseClient): Promise<HeroSettings> {
@@ -24,4 +25,11 @@ export async function fetchRegionSettings(supabase: SupabaseClient): Promise<Reg
   if (error || !data?.value) return DEFAULT_REGION_SETTINGS;
   const v = data.value as Partial<RegionSettings>;
   return { maps: clean(v.maps, DEFAULT_REGION_SETTINGS.maps), keanggotaan: clean(v.keanggotaan, DEFAULT_REGION_SETTINGS.keanggotaan) };
+}
+
+/** Pengaturan kalender kegiatan di /events. Kunci site_settings "kalender". */
+export async function fetchKalenderSettings(supabase: SupabaseClient): Promise<KalenderSettings> {
+  const { data, error } = await supabase.from("site_settings").select("value").eq("key", "kalender").maybeSingle();
+  if (error || !data?.value) return DEFAULT_KALENDER;
+  return normalizeKalender(data.value);
 }
