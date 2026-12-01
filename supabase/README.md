@@ -43,6 +43,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 30 | `20261130003000_sdm_klub_link.sql` | `sdm_tersertifikasi.klub_id` (tautan opsional ke klub di sistem, isi awal dari nama yang cocok), nama klub SDM tersinkron saat klub berganti nama |
 | 31 | `20261130003100_tenaga_ahli.sql` | Tenaga ahli: `certified` (bawaan true untuk data lama), `doc_folder`, tabel `sdm_documents` (dokumen sertifikat privat, folder `sdm/` di bucket dokumen, maks 1,5 MB/berkas) dengan akses berjenjang |
 | 32 | `20261201003200_athlete_iof_id.sql` | Atlet: `iof_id` opsional (angka, unik, publik; tautan ke IOF World Ranking), ikut di `athlete_recap` dan persetujuan pengajuan atlet dari akun klub |
+| 33 | `20261201003300_peta_mappers.sql` | Peta: riwayat mapper `mappers` (pembuat pertama + pembaruan berulang dengan tanggal), `latest_year` otomatis (trigger) untuk status Peta terbaru / Peta lama; status lama Aktif/Perlu pembaruan tidak dipakai lagi |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

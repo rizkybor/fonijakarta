@@ -8,7 +8,7 @@ import InfiniteTable from "@/components/admin/InfiniteTable";
 import { ButtonLink, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
 import ListEmpty from "@/components/admin/ListEmpty";
 import { REGIONS } from "@/lib/regions";
-import { MAP_STATUSES } from "@/lib/validations/peta";
+import { MAP_FRESHNESS } from "@/lib/validations/peta";
 import { fetchPeta, renderPetaRows, type PetaFilters } from "./data";
 import { loadMorePeta } from "./actions";
 
@@ -27,7 +27,7 @@ export default async function AdminPetaPage({
   const fields: FilterField[] = [
     { name: "q", label: "Cari nama peta", type: "search", placeholder: "Cari nama peta…" },
     ...(scope ? [] : [{ name: "region", label: "Wilayah", type: "select", options: REGIONS.map((r) => ({ value: r, label: r })) } as FilterField]),
-    { name: "status", label: "Status", type: "select", options: MAP_STATUSES.map((s) => ({ value: s.value, label: s.label })) },
+    { name: "kebaruan", label: "Kebaruan", type: "select", options: MAP_FRESHNESS.map((s) => ({ value: s.value, label: s.label })) },
   ];
 
   return (
@@ -50,7 +50,7 @@ export default async function AdminPetaPage({
                 <Th className="hidden md:table-cell">Wilayah</Th>
                 <Th className="hidden md:table-cell">Skala</Th>
                 <Th className="hidden lg:table-cell">Tahun</Th>
-                <Th>Status</Th>
+                <Th>Kebaruan</Th>
                 <Th />
               </tr>
             </thead>
