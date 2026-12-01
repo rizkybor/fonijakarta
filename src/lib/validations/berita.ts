@@ -18,6 +18,7 @@ export const beritaSchema = z.object({
   category: z.string().trim().min(2, "Kategori wajib diisi.").max(50),
   image: z.string().trim().url("Gambar utama wajib diunggah."),
   image_credit: optionalText(140),
+  meta_description: optionalText(300),
   image_credit_url: optionalUrl(),
   featured: checkbox(),
   is_published: checkbox(),
@@ -39,6 +40,7 @@ export type Berita = {
   category: string;
   image: string;
   image_credit?: string | null;
+  meta_description?: string | null;
   image_credit_url?: string | null;
   featured: boolean;
   is_published: boolean;

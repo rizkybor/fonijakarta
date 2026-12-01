@@ -23,10 +23,11 @@ function toRow(data: BeritaInput) {
 }
 
 /** Bila migrasi 3800 belum dijalankan dan sumber gambar kosong, simpan tanpa kolom sumber agar berita tetap tersimpan. */
-const withoutCredit = <T extends { image_credit?: unknown; image_credit_url?: unknown }>(row: T) => {
-  const { image_credit: _c, image_credit_url: _u, ...rest } = row; void _c; void _u; return rest;
+const withoutCredit = <T extends { image_credit?: unknown; image_credit_url?: unknown; meta_description?: unknown }>(row: T) => {
+  const { image_credit: _c, image_credit_url: _u, meta_description: _m, ...rest } = row; void _c; void _u; void _m; return rest;
 };
-const creditColumnMissing = (msg: string, data: BeritaInput) => /image_credit/.test(msg) && !data.image_credit && !data.image_credit_url;
+/** Kolom opsional (migrasi 3800/3900) belum ada dan nilainya kosong: aman disimpan tanpa kolom tersebut. */
+const creditColumnMissing = (msg: string, data: BeritaInput) => /image_credit|meta_description/.test(msg) && !data.image_credit && !data.image_credit_url && !data.meta_description;
 
 export async function createBerita(
   _prev: BeritaFormState,
@@ -43,7 +44,7 @@ export async function createBerita(
     if (isUniqueViolation(error.code)) {
       return { error: "Slug sudah dipakai berita lain.", fieldErrors: { slug: "Slug sudah dipakai." } };
     }
-    return { error: /image_credit/.test(error.message) ? "Kolom sumber gambar belum ada di database. Jalankan migrasi 20261201003800_berita_image_credit.sql." : `Gagal menyimpan: ${error.message}` };
+    return { error: /image_credit|meta_description/.test(error.message) ? "Kolom baru berita belum ada di database. Jalankan migrasi 20261201003800_berita_image_credit.sql dan 20261202003900_berita_meta_description.sql." : `Gagal menyimpan: ${error.message}` };
   }
 
   revalidateBerita(data.slug);
@@ -69,7 +70,7 @@ export async function updateBerita(
     if (isUniqueViolation(error.code)) {
       return { error: "Slug sudah dipakai berita lain.", fieldErrors: { slug: "Slug sudah dipakai." } };
     }
-    return { error: /image_credit/.test(error.message) ? "Kolom sumber gambar belum ada di database. Jalankan migrasi 20261201003800_berita_image_credit.sql." : `Gagal menyimpan: ${error.message}` };
+    return { error: /image_credit|meta_description/.test(error.message) ? "Kolom baru berita belum ada di database. Jalankan migrasi 20261201003800_berita_image_credit.sql dan 20261202003900_berita_meta_description.sql." : `Gagal menyimpan: ${error.message}` };
   }
 
   revalidateBerita(before.slug, data.slug);

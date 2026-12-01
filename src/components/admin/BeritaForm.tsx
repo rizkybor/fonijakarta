@@ -5,6 +5,7 @@ import FormField, { inputClass } from "@/components/admin/FormField";
 import SubmitRow from "@/components/admin/SubmitRow";
 import { textareaClass } from "@/components/admin/ui";
 import ImageUpload from "@/components/admin/ImageUpload";
+import MetaDescriptionField from "@/components/admin/MetaDescriptionField";
 import dynamic from "next/dynamic";
 
 const RichEditor = dynamic(() => import("@/components/admin/RichEditor"), {
@@ -55,8 +56,11 @@ export default function BeritaForm({
           />
         </FormField>
 
-        <FormField required label="Ringkasan" htmlFor="excerpt" error={fe.excerpt} hint="Tampil di daftar berita dan preview media sosial.">
+        <FormField required label="Ringkasan" htmlFor="excerpt" error={fe.excerpt} hint="Tampil di daftar berita. Juga dipakai untuk pratinjau tautan bila Meta description kosong.">
           <textarea id="excerpt" name="excerpt" rows={3} className={textareaClass} defaultValue={initial?.excerpt} required />
+        </FormField>
+        <FormField label="Meta description" htmlFor="meta_description" error={fe.meta_description} hint="Opsional. Untuk Google dan pratinjau tautan (WhatsApp, media sosial). Bila kosong, ringkasan dipakai.">
+          <MetaDescriptionField defaultValue={initial?.meta_description} title={title} slug={slug} />
         </FormField>
 
         <FormField required label="Isi berita" error={fe.content}>
