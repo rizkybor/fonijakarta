@@ -37,7 +37,7 @@ export default function MapsBrowser({ maps, regions, currentYear }: { maps: AppM
   return (
     <>
       {/* Filter */}
-      <section className="sticky top-[80px] lg:top-[96px] z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200">
+      <section className="sticky top-[var(--nav-h,80px)] z-40 transition-[top] duration-500 ease-out bg-white/95 backdrop-blur-xl border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-5 md:px-6 py-3 md:py-4">
           <div className="flex flex-col md:flex-row gap-2.5 md:gap-3 md:items-center">
             <label className="relative w-full md:w-80 lg:w-96">
