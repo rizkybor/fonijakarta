@@ -52,7 +52,7 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
     supabase.from("change_requests").select("*").eq("target_id", id).order("created_at", { ascending: false }).limit(20),
   ]);
   const crEvents = await fetchStatusHistory("change_requests", ((crs.data ?? []) as { id: string }[]).map((c) => c.id));
-  if (error) return <><PageHeader title="Detail atlet" /><Notice tone="danger">Gagal memuat: {error.message}. Pastikan migrasi 1900 sudah dijalankan.</Notice></>;
+  if (error) return <><PageHeader title="Detail atlet" /><Notice tone="danger">Gagal memuat: {error.message}. Pastikan migrasi database (lihat supabase/README.md) sudah dijalankan.</Notice></>;
   if (!rec) notFound();
   const a = rec as RecapRow;
   // Cakupan berjenjang ditegakkan lagi di sini (selain RLS data pribadi)

@@ -4,6 +4,9 @@
 --    Profil: https://ranking.orienteering.org/PersonView?person=<iof_id>&ohow=FS
 --  - athlete_recap menyertakan iof_id
 --  - review_change_request: pengajuan atlet dari akun klub membawa iof_id
+--  - PEMULIHAN: menulis ulang objek yang juga didefinisikan migrasi 1900, dengan versi terbarunya
+--    (view athlete_recap versi 2000+, can_edit_athlete versi 2400, review_change_request versi 2900+),
+--    sehingga aman bila migrasi 1900 pernah dijalankan ulang. Migrasi lama JANGAN dijalankan ulang.
 -- =============================================================
 ALTER TABLE public.athletes ADD COLUMN IF NOT EXISTS iof_id TEXT;
 DO $$ BEGIN
@@ -37,7 +40,16 @@ EXCEPTION WHEN OTHERS THEN NULL; END $$;
 REVOKE ALL ON public.athlete_recap FROM public, anon;
 GRANT SELECT ON public.athlete_recap TO authenticated;
 
--- Persetujuan pengajuan + iof_id ------------------------------------------------
+-- Pemulihan can_edit_athlete versi 2400 (cabang hanya atlet yang dibuatnya) -------
+CREATE OR REPLACE FUNCTION public.can_edit_athlete(p_athlete_id UUID)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT public.has_permission('klub.manage') AND (
+        public.my_region() IS NULL
+        OR EXISTS (SELECT 1 FROM public.athletes a WHERE a.id = p_athlete_id AND public.cabang_manages_klub(a.klub_id) AND public.owns_row(a.created_by))
+    );
+$$;
+
+-- Persetujuan pengajuan + iof_id (versi 2900: profil & pengurus klub) ------------
 CREATE OR REPLACE FUNCTION public.review_change_request(p_id UUID, p_approve BOOLEAN, p_note TEXT DEFAULT NULL)
 RETURNS public.change_requests
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$

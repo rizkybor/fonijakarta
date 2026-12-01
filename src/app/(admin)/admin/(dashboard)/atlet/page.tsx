@@ -67,7 +67,7 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader title="Rekap atlet" description={desc} />
-      {error ? <div className="mb-4"><Notice tone="danger">Gagal memuat: {error}. Pastikan migrasi 1900 sudah dijalankan.</Notice></div> : null}
+      {error ? <div className="mb-4"><Notice tone="danger">Gagal memuat: {error}. Pastikan migrasi database (lihat supabase/README.md) sudah dijalankan.</Notice></div> : null}
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map(({ label, value, icon: Icon, hint }) => (

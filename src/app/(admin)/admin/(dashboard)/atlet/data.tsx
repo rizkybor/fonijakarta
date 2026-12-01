@@ -38,13 +38,23 @@ export function recapScope(session: AdminSession): { region?: string; klubId?: s
 }
 
 export async function fetchRecap(filters: AtletFilters, page: number, session: AdminSession) {
+  try {
+    return await queryRecap(filters, page, session, true);
+  } catch (e) {
+    // Migrasi 3200 (IOF ID) belum dijalankan: cari tanpa kolom iof_id agar rekap tetap berfungsi.
+    if (e instanceof Error && e.message.includes("iof_id")) return queryRecap(filters, page, session, false);
+    throw e;
+  }
+}
+
+async function queryRecap(filters: AtletFilters, page: number, session: AdminSession, withIof: boolean) {
   const supabase = await createServerSupabase();
   const [from, to] = pageRangePlusOne(page);
   const scope = recapScope(session);
   let q = supabase.from("athlete_recap").select("*").range(from, to);
   if (scope.region) q = q.eq("region", scope.region); else if (filters.region) q = q.eq("region", filters.region);
   if (scope.klubId) q = q.eq("klub_id", scope.klubId); else if (filters.klub) q = q.eq("klub_id", filters.klub);
-  if (filters.q) q = q.or(`name.ilike.${likePattern(filters.q)},klub_name.ilike.${likePattern(filters.q)},si_card.ilike.${likePattern(filters.q)},iof_id.ilike.${likePattern(filters.q)},member_no.ilike.${likePattern(filters.q)}`);
+  if (filters.q) q = q.or(`name.ilike.${likePattern(filters.q)},klub_name.ilike.${likePattern(filters.q)},si_card.ilike.${likePattern(filters.q)},${withIof ? `iof_id.ilike.${likePattern(filters.q)},` : ""}member_no.ilike.${likePattern(filters.q)}`);
   if (filters.gender === "L" || filters.gender === "P") q = q.eq("gender", filters.gender);
   if (filters.class) q = q.eq("class", filters.class.toUpperCase().slice(0, 10));
   if (filters.status === "active" || filters.status === "inactive") q = q.eq("status", filters.status);
