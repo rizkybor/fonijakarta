@@ -39,6 +39,14 @@ export const SECTIONS = {
     headline: "Berita Terbaru",
     tagline: "Kegiatan, prestasi atlet, pengumuman, dan liputan event",
   },
+  galeri: {
+    path: "/galeri",
+    title: "Galeri Kegiatan & Prestasi Orienteering",
+    description: "Dokumentasi foto kegiatan orienteering FONI DKI Jakarta: kejuaraan, latihan, workshop, mini event, dan prestasi atlet DKI Jakarta.",
+    label: "Galeri",
+    headline: "Galeri Kegiatan",
+    tagline: "Kejuaraan, latihan, workshop, mini event, dan prestasi",
+  },
   profil: {
     path: "/profil",
     title: "Profil & Susunan Pengurus",

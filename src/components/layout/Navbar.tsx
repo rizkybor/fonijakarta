@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Map, Users, Calendar, Info, Home, Newspaper } from 'lucide-react';
+import { Menu, X, Map, Users, Calendar, Info, Home, Newspaper, Images } from 'lucide-react';
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -53,6 +53,7 @@ export default function Navbar() {
     { name: 'Profil', href: '/profil', icon: Info },
     { name: 'Berita', href: '/berita', icon: Newspaper },
     { name: 'Event', href: '/events', icon: Calendar },
+    { name: 'Galeri', href: '/galeri', icon: Images },
     { name: 'Galeri Peta', href: '/maps', icon: Map },
     { name: 'Keanggotaan', href: '/keanggotaan', icon: Users },
   ];

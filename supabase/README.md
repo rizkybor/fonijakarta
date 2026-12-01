@@ -45,6 +45,8 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 32 | `20261201003200_athlete_iof_id.sql` | Atlet: `iof_id` opsional (angka, unik, publik; tautan ke IOF World Ranking), ikut di `athlete_recap` dan persetujuan pengajuan atlet dari akun klub |
 | 33 | `20261201003300_peta_mappers.sql` | Peta: riwayat mapper `mappers` (pembuat pertama + pembaruan berulang dengan tanggal), `latest_year` otomatis (trigger) untuk status Peta terbaru / Peta lama; status lama Aktif/Perlu pembaruan tidak dipakai lagi |
 | 34 | `20261201003400_activity_log_delete.sql` | Superadmin dapat menghapus riwayat aktivitas: satuan/terpilih (`delete_activity`) atau rentang tanggal WIB opsional per aksi/modul (`delete_activity_range`); setiap penghapusan tercatat dan catatannya tidak bisa ikut dihapus |
+| 35 | `20261201003500_galeri.sql` | Galeri kegiatan: tabel `galeri_kegiatan` (album per kegiatan: kejuaraan/latihan/workshop/mini event/lainnya, tanda prestasi + capaian, foto JSONB di bucket media/galeri), baca publik untuk yang diterbitkan, kelola lewat hak `galeri.manage` (bawaan admin) |
+| 36 | `20261201003600_galeri_storage.sql` | Izin unggah/hapus foto galeri di bucket `media` folder `galeri/` (hak `galeri.manage`) |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

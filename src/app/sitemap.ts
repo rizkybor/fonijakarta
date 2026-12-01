@@ -9,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/berita`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/events`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/maps`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE_URL}/galeri`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/keanggotaan`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/profil`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/contact`, changeFrequency: "yearly", priority: 0.5 },
@@ -33,7 +34,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-    return [...staticRoutes, ...beritaRoutes];
+    const { data: albums } = await supabase.from("galeri_kegiatan").select("slug, updated_at").eq("is_published", true).limit(500);
+    const galeriRoutes: MetadataRoute.Sitemap = (albums || []).map((a) => ({ url: `${SITE_URL}/galeri/${a.slug}`, lastModified: a.updated_at || undefined, changeFrequency: "monthly", priority: 0.6 }));
+
+    return [...staticRoutes, ...beritaRoutes, ...galeriRoutes];
   } catch {
     return staticRoutes;
   }
