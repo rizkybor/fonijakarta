@@ -232,7 +232,12 @@ export const GUIDE: GuideSection[] = [
   {
     id: "aktivitas", title: "Riwayat aktivitas", roles: ["superadmin"], perms: ["aktivitas.view"], href: "/admin/aktivitas",
     summary: "Catatan otomatis setiap tambah, ubah, hapus data, serta masuk dan keluar akun, lengkap dengan siapa, kapan, dan kolom yang berubah.",
-    tips: ["Saring per akun, aksi, modul, atau rentang waktu. Catatan tidak bisa diubah atau dihapus dari aplikasi."],
+    steps: [
+      "Saring per akun, aksi, modul, atau rentang waktu.",
+      "Hapus satuan: tombol hapus di ujung baris. Hapus beberapa: centang baris (atau kotak di judul kolom untuk semua di halaman ini), lalu Hapus terpilih (maks 500 sekaligus).",
+      "Hapus rentang tanggal: klik Hapus rentang tanggal, pilih Dari dan Sampai (WIB, termasuk kedua tanggal). Bila filter Aksi atau Modul sedang aktif, centang Hanya sesuai filter aktif untuk membatasi penghapusan.",
+    ],
+    tips: ["Hanya superadmin yang bisa menghapus; admin yang diberi hak lihat riwayat tidak bisa.", "Penghapusan permanen. Setiap penghapusan tercatat sebagai Hapus riwayat (jumlah dan rentangnya), dan catatan itu tidak bisa ikut dihapus.", "Catatan tidak bisa diubah dari aplikasi."],
   },
   {
     id: "penyimpanan", title: "Penyimpanan", roles: ["superadmin"], perms: ["penyimpanan.view"], href: "/admin/penyimpanan",
