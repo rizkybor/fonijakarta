@@ -71,7 +71,7 @@ export default function Navbar() {
   const isTextWhite = isDarkHeroPage && !isScrolled && !isMobileMenuOpen;
 
   const navLinks = [
-    { name: 'Home', href: '/', icon: Home },
+    { name: 'Beranda', href: '/', icon: Home },
     { name: 'Profil', href: '/profil', icon: Info },
     { name: 'Berita', href: '/berita', icon: Newspaper },
     { name: 'Event', href: '/events', icon: Calendar },

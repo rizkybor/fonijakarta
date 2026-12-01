@@ -88,8 +88,8 @@ Kecamatan Cengkareng, Kota Jakarta Barat, Daerah Khusus Ibukota Jakarta (11730)<
             </span>
           </p>
           <div className="flex items-center gap-6">
-            <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
-            <Link href="/terms-of-service" className="hover:text-white transition-colors">Terms of Service</Link>
+            <Link href="/privacy-policy" className="hover:text-white transition-colors">Kebijakan Privasi</Link>
+            <Link href="/terms-of-service" className="hover:text-white transition-colors">Ketentuan Layanan</Link>
           </div>
         </div>
       </div>
