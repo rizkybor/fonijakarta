@@ -199,7 +199,7 @@ export default function MapCard({ mapItem, freshness }: { mapItem: AppMap; fresh
             <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
               <div className="flex gap-4 text-sm text-slate-500">
                 <span>
-                  <span className="font-bold text-slate-900">Norm:</span>{" "}
+                  <span className="font-bold text-slate-900">Symbol:</span>{" "}
                   {mapItem.norm}
                 </span>
                 <span>

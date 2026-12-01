@@ -63,7 +63,7 @@ export default function PetaForm({
             <FormField required label="Luas area" htmlFor="area_size" error={fe.area_size}>
               <input id="area_size" name="area_size" className={inputClass} defaultValue={v("area_size")} placeholder="0.32 km²" required />
             </FormField>
-            <FormField required label="Standar (norm)" htmlFor="norm" error={fe.norm}>
+            <FormField required label="Symbol" htmlFor="norm" error={fe.norm}>
               <SelectOrCustom id="norm" name="norm" options={MAP_NORMS} defaultValue={v("norm") || "ISSprOM"} required customPlaceholder="Mis. ISSprOM 2019-2 atau standar lain" />
             </FormField>
             <FormField label="Perangkat lunak" htmlFor="software" error={fe.software}>
