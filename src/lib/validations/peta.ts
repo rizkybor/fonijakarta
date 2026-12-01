@@ -30,12 +30,12 @@ export const MAP_SOFTWARE = ["OCAD", "OOM", "OCCA"] as const;
 
 /** Jenis peta (keluarga standar IOF) dari teks norm, mis. "ISSprOM 2019-2" -> "ISSprOM". */
 export const MAP_KINDS = [
-  { value: "ISSprOM", label: "ISSprOM (sprint)" },
-  { value: "ISSOM", label: "ISSOM (sekolah)" },
-  { value: "ISOM", label: "ISOM (foot/forest)" },
-  { value: "ISInOM", label: "ISInOM (indoor)" },
-  { value: "ISSkiOM", label: "ISSkiOM (ski)" },
-  { value: "ISMTBOM", label: "ISMTBOM (MTB)" },
+  { value: "ISSprOM", label: "ISSprOM" },
+  { value: "ISSOM", label: "ISSOM" },
+  { value: "ISOM", label: "ISOM" },
+  { value: "ISInOM", label: "ISInOM (Indoor)" },
+  { value: "ISSkiOM", label: "ISSkiOM" },
+  { value: "ISMTBOM", label: "ISMTBOM" },
 ] as const;
 export const mapKindOf = (norm: string | null | undefined) => (norm ?? "").trim().split(/\s+/)[0] ?? "";
 
