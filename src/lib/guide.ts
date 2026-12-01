@@ -66,7 +66,7 @@ export const GUIDE: GuideSection[] = [
       "Hilangkan centang Terbitkan untuk menyimpan sebagai draf; centang Sorotan utama agar tampil di bagian atas.",
       "Klik Simpan. Situs publik diperbarui seketika.",
     ],
-    tips: ["Mengubah slug berita yang sudah terbit akan mengubah alamatnya; tautan lama tidak lagi berfungsi.", "Cantumkan sumber untuk gambar dari pihak lain agar tidak melanggar hak cipta; gunakan gambar milik sendiri atau yang diizinkan."],
+    tips: ["Mengubah slug berita yang sudah terbit akan mengubah alamatnya; tautan lama tidak lagi berfungsi.", "Cantumkan sumber untuk gambar dari pihak lain agar tidak melanggar hak cipta; gunakan gambar milik sendiri atau yang diizinkan.", "Gambar yang disisipkan berurutan otomatis disusun menjadi galeri di halaman berita: landscape dan portrait berdampingan dalam baris yang rapi (di ponsel maks 2 per baris). Klik salah satu gambar di editor untuk memilih tata letak deretannya (Otomatis, Penuh, 2 kolom, 3 kolom) dan menggeser urutannya; gambar juga bisa ditarik ke posisi lain."],
   },
   {
     id: "events", title: "Events", roles: PROV, perms: ["events.manage"], href: "/admin/events",

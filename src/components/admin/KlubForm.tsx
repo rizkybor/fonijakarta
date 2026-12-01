@@ -53,7 +53,7 @@ export default function KlubForm({
     <>
       {section(1, "Identitas klub", "Nama resmi dan wilayah pembinaan klub.", (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_220px]">
+          <div className="@container"><div className="grid grid-cols-1 gap-4 @lg:grid-cols-[1fr_220px]">
             <FormField required label="Nama klub" htmlFor="name" error={fe.name} hint="Gunakan nama resmi, misalnya “Monas Orienteering Club”.">
               <input id="name" name="name" className={inputClass} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoFocus={preview} />
             </FormField>
@@ -69,7 +69,7 @@ export default function KlubForm({
                 </select>
               )}
             </FormField>
-          </div>
+          </div></div>
           <label className={cn("flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3 transition-colors", registered ? "border-foni-navy/30 bg-foni-navy/[0.03]" : "border-slate-200 hover:bg-slate-50")}>
             <input type="checkbox" name="registered" checked={registered} onChange={(e) => setRegistered(e.target.checked)} className="mt-0.5 h-4 w-4 accent-foni-navy" />
             <span className="min-w-0">
@@ -80,14 +80,14 @@ export default function KlubForm({
         </>
       ))}
       {section(2, "Identitas visual", "Opsional, bisa dilengkapi nanti. Tampil di direktori dan halaman klub.", (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[180px_1fr]">
+        <div className="@container"><div className="grid grid-cols-1 gap-4 @md:grid-cols-[160px_1fr] @xl:grid-cols-[180px_1fr]">
           <FormField label="Logo" error={fe.logo} hint="Persegi, PNG/SVG transparan.">
             <ImageUpload name="logo" folder="klub" aspect="square" defaultValue={initial?.logo ?? ""} onChange={setLogo} />
           </FormField>
           <FormField label="Banner" error={fe.banner} hint="Lanskap, disarankan 1600×600 px. Tampil di kepala halaman klub.">
             <ImageUpload name="banner" folder="klub" defaultValue={initial?.banner ?? ""} onChange={setBanner} />
           </FormField>
-        </div>
+        </div></div>
       ))}
       {section(3, "Profil & kontak", "Opsional. Tanggal berdiri, sekretariat, kontak resmi, dan media sosial klub.", (
         <KlubContactFields initial={initial ?? {}} fe={fe as Record<string, string | undefined>} />

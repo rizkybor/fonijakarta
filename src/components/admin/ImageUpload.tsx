@@ -80,10 +80,10 @@ export default function ImageUpload({
           </button>
         </div>
       ) : (
-        <label className={`flex ${aspect === "square" ? "aspect-square" : "aspect-video"} w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-100`}>
+        <label className={`flex ${aspect === "square" ? "aspect-square" : "aspect-video"} w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 text-center text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-100`}>
           {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
           <span className="text-[13.5px] font-medium">{uploading ? "Mengunggah..." : "Pilih gambar"}</span>
-          <span className="text-[12px] text-slate-400">JPG, PNG, WebP, GIF, SVG. Maks 5 MB.</span>
+          <span className="text-[11.5px] leading-snug text-slate-400">JPG, PNG, WebP, GIF, SVG<br />Maks 5 MB</span>
           <input
             ref={fileRef}
             type="file"

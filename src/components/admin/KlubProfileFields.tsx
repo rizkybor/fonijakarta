@@ -8,8 +8,8 @@ type Profile = Partial<{ founded_at: string | null; address: string | null; phon
 export function KlubContactFields({ initial = {}, fe = {} }: { initial?: Profile; fe?: Record<string, string | undefined> }) {
   const v = (k: keyof Profile) => (initial[k] ?? "") as string | number;
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="@container space-y-4">
+      <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
         <FormField label="Tanggal berdiri" htmlFor="founded_at" error={fe.founded_at} hint="Tanggal, bulan, dan tahun klub didirikan.">
           <input id="founded_at" name="founded_at" type="date" className={inputClass} defaultValue={v("founded_at")} max="2100-12-31" />
         </FormField>
@@ -20,7 +20,7 @@ export function KlubContactFields({ initial = {}, fe = {} }: { initial?: Profile
       <FormField label="Alamat sekretariat / klub" htmlFor="address" error={fe.address}>
         <textarea id="address" name="address" rows={2} className={textareaClass} defaultValue={v("address")} placeholder="Jalan, kelurahan, kecamatan, kota" />
       </FormField>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
         <FormField label="Email resmi klub" htmlFor="email" error={fe.email}>
           <input id="email" name="email" type="email" className={inputClass} defaultValue={v("email")} placeholder="klub@contoh.com" />
         </FormField>
@@ -30,7 +30,7 @@ export function KlubContactFields({ initial = {}, fe = {} }: { initial?: Profile
       </div>
       <div>
         <div className="mb-1.5 text-[13px] font-medium text-slate-700">Media sosial klub</div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
           {([["instagram", "Instagram", "@namaklub"], ["tiktok", "TikTok", "@namaklub"], ["facebook", "Facebook", "nama halaman atau tautan"], ["youtube", "YouTube", "@kanal atau tautan"]] as const).map(([k, label, ph]) => (
             <FormField key={k} label={label} htmlFor={k} error={fe[k]}>
               <input id={k} name={k} className={inputClass} defaultValue={v(k)} placeholder={ph} />
@@ -47,8 +47,8 @@ export function KlubOfficerFields({ initial = {}, priv, fe = {} }: { initial?: P
   const v = (k: keyof Profile) => (initial[k] ?? "") as string | number;
   const p = (k: keyof KlubPrivate) => priv?.[k] ?? "";
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 sm:max-w-sm">
+    <div className="@container space-y-4">
+      <div className="grid grid-cols-2 gap-4 @md:max-w-sm">
         <FormField label="Periode mulai" htmlFor="officer_period_start" error={fe.officer_period_start}>
           <input id="officer_period_start" name="officer_period_start" type="number" inputMode="numeric" min={1950} max={2100} className={inputClass} defaultValue={v("officer_period_start")} placeholder="2025" />
         </FormField>
@@ -57,8 +57,8 @@ export function KlubOfficerFields({ initial = {}, priv, fe = {} }: { initial?: P
         </FormField>
       </div>
       {([["chair", "Ketua"], ["secretary", "Sekretaris"], ["treasurer", "Bendahara"]] as const).map(([k, label]) => (
-        <div key={k} className="grid grid-cols-1 gap-3 rounded-lg border border-slate-100 bg-slate-50/60 p-3 sm:grid-cols-[110px_1fr_1fr] sm:items-start">
-          <div className="pt-1 text-[12px] font-bold uppercase tracking-wider text-foni-navy">{label}</div>
+        <div key={k} className="grid grid-cols-1 gap-3 rounded-lg border border-slate-100 bg-slate-50/60 p-3 @md:grid-cols-2 @3xl:grid-cols-[110px_1fr_1fr] @3xl:items-start">
+          <div className="text-[12px] font-bold uppercase tracking-wider text-foni-navy @md:col-span-2 @3xl:col-span-1 @3xl:pt-8">{label}</div>
           <FormField label="Nama" htmlFor={`${k}_name`} error={fe[`${k}_name`]}>
             <input id={`${k}_name`} name={`${k}_name`} className={inputClass} defaultValue={v(`${k}_name` as keyof Profile)} />
           </FormField>
