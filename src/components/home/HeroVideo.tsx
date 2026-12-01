@@ -37,7 +37,7 @@ export default function HeroVideo({ youtubeId, videoUrl }: { youtubeId?: string 
       enablejsapi: "1",
     });
 
-    return `https://www.youtube.com/embed/${VIDEO_ID}?${params.toString()}`;
+    return `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?${params.toString()}`;
   }, [soundEnabled]);
 
   useEffect(() => {
