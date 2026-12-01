@@ -6,7 +6,8 @@ import { Loader2, Save } from "lucide-react";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import { selectClass, textareaClass } from "@/components/admin/ui";
 import ImageUpload from "@/components/admin/ImageUpload";
-import { MAP_NORMS, REGIONS, type PetaRow } from "@/lib/validations/peta";
+import { MAP_NORMS, MAP_SOFTWARE, REGIONS, type PetaRow } from "@/lib/validations/peta";
+import SelectOrCustom from "@/components/admin/SelectOrCustom";
 import MapperHistory from "@/components/admin/MapperHistory";
 import type { PetaFormState } from "@/app/(admin)/admin/(dashboard)/peta/actions";
 
@@ -63,11 +64,10 @@ export default function PetaForm({
               <input id="area_size" name="area_size" className={inputClass} defaultValue={v("area_size")} placeholder="0.32 km²" required />
             </FormField>
             <FormField required label="Standar (norm)" htmlFor="norm" error={fe.norm}>
-              <input id="norm" name="norm" list="map-norms" className={inputClass} defaultValue={v("norm") || "ISSprOM 2019-2"} required />
-              <datalist id="map-norms">{MAP_NORMS.map((n) => <option key={n} value={n} />)}</datalist>
+              <SelectOrCustom id="norm" name="norm" options={MAP_NORMS} defaultValue={v("norm") || "ISSprOM"} required customPlaceholder="Mis. ISSprOM 2019-2 atau standar lain" />
             </FormField>
             <FormField label="Perangkat lunak" htmlFor="software" error={fe.software}>
-              <input id="software" name="software" className={inputClass} defaultValue={v("software")} placeholder="OOM" />
+              <SelectOrCustom id="software" name="software" options={MAP_SOFTWARE} defaultValue={v("software")} emptyLabel="Pilih perangkat lunak (opsional)" customPlaceholder="Nama perangkat lunak" />
             </FormField>
           </div>
 
