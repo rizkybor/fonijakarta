@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Calendar, ArrowLeft, Tag, ChevronRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { layoutArticleImages } from "@/lib/articleLayout";
 import ShareMenu from "@/components/berita/ShareMenu";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -97,6 +98,8 @@ export default async function BeritaDetailPage({
     month: 'long',
     year: 'numeric'
   });
+
+  const contentHtml = await layoutArticleImages(article.content ?? "");
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -199,8 +202,8 @@ export default async function BeritaDetailPage({
 
           {/* Main Content Rendered as HTML */}
           <div 
-            className="text-slate-700 leading-loose space-y-6 [&_img]:my-2 [&_img]:w-full [&_img]:rounded-2xl [&_img+p]:-mt-4 [&_img+p]:text-[13px] [&_img+p]:leading-snug [&_img+p]:text-slate-500 [&_img+p_a]:font-medium [&_img+p_a]:text-foni-navy [&>p]:mb-6 [&>h2]:text-3xl [&>h2]:font-bold [&>h2]:text-slate-900 [&>h2]:mt-12 [&>h2]:mb-6 [&>ul]:list-disc [&>ul]:pl-6 [&>ul>li]:mb-2"
-            dangerouslySetInnerHTML={{ __html: article.content ?? "" }} 
+            className="text-slate-700 leading-loose space-y-6 [&>p]:mb-6 [&>h2]:text-3xl [&>h2]:font-bold [&>h2]:text-slate-900 [&>h2]:mt-12 [&>h2]:mb-6 [&>ul]:list-disc [&>ul]:pl-6 [&>ul>li]:mb-2"
+            dangerouslySetInnerHTML={{ __html: contentHtml }} 
           />
         </div>
 
