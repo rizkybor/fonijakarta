@@ -23,12 +23,20 @@ export default async function GaleriPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20 md:pb-32">
-      <section className="border-b border-slate-100 bg-white pb-8 pt-28 md:pb-14 md:pt-32">
-        <div className="mx-auto max-w-7xl px-5 md:px-6">
-          <p className="text-[13px] font-semibold text-foni-orange">Galeri FONI DKI Jakarta</p>
-          <h1 className="mt-3 max-w-3xl text-[30px] font-black leading-[1.1] tracking-tight text-slate-900 sm:text-5xl">Dari garis start sampai podium.</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-500 md:text-lg">
-            Dokumentasi kegiatan orienteering di DKI Jakarta: kejuaraan, latihan, workshop, mini event, dan prestasi atlet. Pilih kegiatan untuk melihat semua fotonya.
+      {/* Hero: sama dengan Galeri Peta (/maps) */}
+      <section className="relative border-b border-slate-100 bg-white pb-10 pt-28 md:pb-24 md:pt-32">
+        <div className="relative z-10 mx-auto max-w-7xl px-5 text-center md:px-6">
+          <div className="mb-3 inline-flex items-center justify-center gap-3 md:mb-6 md:gap-4">
+            <div className="h-0.5 w-6 bg-foni-navy md:w-8"></div>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 md:text-sm">Dokumentasi Kegiatan</span>
+            <div className="h-0.5 w-6 bg-foni-navy md:w-8"></div>
+          </div>
+          <h1 className="mx-auto mb-3 max-w-4xl text-[32px] font-black leading-[1.1] tracking-tight text-slate-900 sm:text-5xl md:mb-8 md:text-7xl md:tracking-tighter">
+            Galeri Kegiatan <br />
+            <span className="text-foni-navy">DKI Jakarta</span>
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm font-light leading-relaxed text-slate-500 md:text-xl">
+            Dokumentasi kejuaraan, latihan, workshop, mini event, dan prestasi orienteering FONI DKI Jakarta.
           </p>
         </div>
       </section>

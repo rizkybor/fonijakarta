@@ -5,6 +5,9 @@ import { sectionMetadata } from "@/lib/pageMeta";
 import { Calendar, MapPin, ArrowRight, CheckCircle2, Flag, Navigation, BookOpen, User2Icon } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
+import { fetchKalenderSettings } from "@/lib/siteSettings";
+import { timeLabel, type CalItem, type KalenderRow } from "@/lib/kalender";
+import KalenderKegiatan from "@/components/events/KalenderKegiatan";
 
 export const metadata: Metadata = sectionMetadata("events");
 
@@ -29,9 +32,11 @@ export const revalidate = 60; // Revalidate every 60 seconds
 
 export default async function EventsPage() {
   // Fetch events from Supabase
-  const [{ data: eventsData, error }, resultsRes] = await Promise.all([
+  const [{ data: eventsData, error }, resultsRes, kalender, kalenderRes] = await Promise.all([
     supabase.from('events').select('*').order('starts_at', { ascending: true, nullsFirst: false }),
     supabase.from('event_results').select('event_id'),
+    fetchKalenderSettings(supabase),
+    supabase.from('kalender_kegiatan').select('*').eq('is_published', true).order('starts_on').limit(1000),
   ]);
   // Hitung berkas hasil per event (abaikan bila tabel belum ada)
   const resultCount = new Map<string, number>();
@@ -54,6 +59,18 @@ export default async function EventsPage() {
     .sort((a, b) => byStartAsc(b, a)); // paling baru dulu
 
   const hasError = !!error;
+
+  // Kalender: agenda dari menu Kalender + event (bila diaktifkan), disaring jenis yang dipilih pengurus.
+  const calItems: CalItem[] = [
+    ...((kalenderRes.error ? [] : kalenderRes.data ?? []) as KalenderRow[]).map((k) => ({
+      id: `k-${k.id}`, title: k.title, kind: k.kind, start: k.starts_on, end: k.ends_on ?? k.starts_on,
+      time: timeLabel(k.start_time, k.end_time), location: k.location, href: k.link,
+    })),
+    ...(kalender.show_events ? allEvents.filter((e) => e.starts_at).map((e) => ({
+      id: `e-${e.id}`, title: e.title, kind: (e.category === 'Workshop' ? 'workshop' : 'kompetisi') as CalItem['kind'],
+      start: e.starts_at!, end: e.ends_at ?? e.starts_at!, time: null, location: e.location, href: `/events/${e.id}`,
+    })) : []),
+  ].filter((i) => kalender.kinds.includes(i.kind));
 
   return (
     <div className="pt-28 pb-16 md:pt-32 md:pb-24 min-h-screen bg-slate-50">
@@ -82,6 +99,8 @@ export default async function EventsPage() {
             </p>
           </div>
         )}
+
+        {kalender.enabled ? <KalenderKegiatan items={calItems} today={today} title={kalender.title} description={kalender.description} kinds={kalender.kinds} /> : null}
 
         {/* 2. Upcoming Events - Rounded Cards */}
         <div className="mb-12 md:mb-24">

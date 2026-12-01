@@ -80,6 +80,16 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
+    id: "kalender", title: "Kalender kegiatan", roles: PROV, perms: ["events.manage"], href: "/admin/kalender",
+    summary: "Kalender bulanan bergaya kalender ponsel di halaman Events (/events), di atas Kegiatan Mendatang.",
+    steps: [
+      "Tambah agenda: judul, jenis (kompetisi, latihan, workshop, rapat, pendaftaran, libur, lainnya), tanggal mulai dan selesai, jam (kosongkan untuk agenda seharian), lokasi, dan tautan opsional.",
+      "Di Pengaturan tampilan: tampilkan atau sembunyikan kalender, ubah judul dan deskripsi, pilih apakah event dari menu Events ikut tampil, dan pilih jenis agenda yang ditampilkan.",
+      "Pengunjung bisa berpindah bulan, kembali ke Hari ini, dan mengetuk tanggal untuk melihat daftar agendanya.",
+    ],
+    tips: ["Event dari menu Events otomatis tampil sebagai Kompetisi atau Workshop dan tertaut ke halaman detailnya; tidak perlu diinput ulang.", "Agenda berjam tampil dengan garis warna dan jam; agenda seharian atau beberapa hari tampil sebagai label berwarna dengan ikon."],
+  },
+  {
     id: "delegasi", title: "Delegasi", roles: ALL, perms: ["delegasi.view","delegasi.manage"], href: "/admin/delegasi",
     summary: "Kontingen FONI DKI Jakarta untuk agenda di luar, misalnya FORNAS: kategori lomba, atlet yang diberangkatkan, dan hasilnya.",
     steps: [
