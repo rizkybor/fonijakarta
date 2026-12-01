@@ -3,16 +3,13 @@
 import Image from "next/image";
 import { useState } from "react";
 import {
-  Map as MapIcon,
-  Maximize,
-  Clock,
-  FileText,
   Lock,
-  User2Icon,
   X,
   ZoomIn,
   RefreshCw,
   PenTool,
+  MapPin,
+  MessageCircle,
 } from "lucide-react";
 import { fmtMapperDate, lastUpdate, mapFreshness, mappersOf, type Freshness } from "@/lib/peta";
 
@@ -47,128 +44,96 @@ export default function MapCard({ mapItem, freshness }: { mapItem: AppMap; fresh
   const creators = mappers.filter((m) => m.kind === "pembuat");
   const updates = mappers.filter((m) => m.kind === "pembaruan");
   const last = lastUpdate(mappers);
-  const creatorNames = creators.length ? creators.map((m) => m.name).join(", ") : mapItem.contact_name ?? "-";
+  const creatorList = creators.flatMap((m) => m.names);
 
   return (
     <>
       {/* Card */}
-      <div className="cursor-pointer min-w-[280px] md:min-w-[400px] w-[82vw] md:w-[400px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200 flex flex-col hover:border-foni-navy transition-colors duration-300 group">
-        {/* Image Thumbnail */}
+      <article className="group flex w-[84vw] min-w-[280px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow duration-300 hover:shadow-[0_18px_40px_-18px_rgba(8,8,89,0.28)] md:w-[400px]">
+        {/* Gambar peta */}
         <div
-          className="relative h-40 md:h-48 bg-slate-100 overflow-hidden rounded-t-2xl cursor-zoom-in"
+          className="relative h-44 cursor-zoom-in overflow-hidden bg-slate-100 md:h-52"
           role="button"
           tabIndex={0}
-          aria-label="Perbesar peta"
+          aria-label={`Perbesar peta ${mapItem.name}`}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setShowModal(true); } }}
           onClick={() => setShowModal(true)}
         >
-          <Image
-            src={mapItem.image}
-            alt={mapItem.name}
-            fill
-            unoptimized
-            className="object-cover grayscale-[0.2] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
-          />
-
-          {/* Hover overlay */}
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 flex items-center justify-center">
-            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/90 rounded-full p-3">
-              <ZoomIn className="w-5 h-5 text-slate-800" />
-            </div>
-          </div>
-
-          <div className="absolute top-3 left-3">
-            <div
-              className={`px-3 py-1 text-[10px] font-bold tracking-widest uppercase rounded shadow-sm ${
-                f.fresh ? "bg-emerald-600 text-white" : "bg-white/95 text-slate-600"
-              }`}
-              title={f.latestYear ? `Tahun terakhir peta: ${f.latestYear}` : undefined}
-            >
-              {f.fresh ? "Peta terbaru" : "Peta lama"}
-            </div>
-          </div>
+          <Image src={mapItem.image} alt={mapItem.name} fill unoptimized className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 to-transparent" />
+          <span
+            className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-bold shadow-sm ${f.fresh ? "bg-emerald-600 text-white" : "bg-white text-slate-700"}`}
+            title={f.latestYear ? `Tahun terakhir peta: ${f.latestYear}` : undefined}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${f.fresh ? "bg-white" : "bg-slate-400"}`} />
+            {f.fresh ? "Peta terbaru" : "Peta lama"}{f.latestYear ? <span className={f.fresh ? "font-medium text-white/80" : "font-medium text-slate-400"}>· {f.latestYear}</span> : null}
+          </span>
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 text-[12px] font-semibold text-white"><MapPin className="h-3.5 w-3.5" />{mapItem.region}</span>
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-slate-700 opacity-90 group-hover:opacity-100"><ZoomIn className="h-3.5 w-3.5" /> Perbesar</span>
         </div>
 
-        {/* Content Body */}
-        <div className="p-4 md:p-6 flex-1 flex flex-col">
-          <div className="inline-block px-2 py-1 rounded bg-foni-orange/10 text-foni-orange font-bold text-[10px] uppercase tracking-widest mb-3 w-fit">
-            {mapItem.norm}
-          </div>
+        <div className="flex flex-1 flex-col p-4 md:p-5">
+          <p className="text-[11.5px] font-bold uppercase tracking-wider text-foni-orange">
+            {mapItem.norm}{mapItem.software ? <span className="font-semibold normal-case tracking-normal text-slate-400"> · {mapItem.software}</span> : null}
+          </p>
+          <h3 className="mt-1 text-lg font-bold leading-snug text-slate-900 md:text-xl">{mapItem.name}</h3>
 
-          <h3 className="text-lg md:text-xl font-bold text-slate-900 leading-tight mb-4 md:mb-6 line-clamp-2">
-            {mapItem.name}
-          </h3>
-
-          {/* Technical Specs */}
-          <div className="space-y-2.5 md:space-y-3 mb-5 md:mb-8 mt-auto">
-            <div className="flex justify-between items-center text-sm border-b border-slate-100 pb-2">
-              <span className="text-slate-500 flex items-center gap-2">
-                <MapIcon className="w-4 h-4" /> Skala
-              </span>
-              <span className="font-bold text-slate-900">{mapItem.scale}</span>
-            </div>
-            <div className="flex justify-between items-center text-sm border-b border-slate-100 pb-2">
-              <span className="text-slate-500 flex items-center gap-2">
-                <FileText className="w-4 h-4" /> Interval Kontur
-              </span>
-              <span className="font-bold text-slate-900">
-                {mapItem.contour_interval}
-              </span>
-            </div>
-            <div className="flex justify-between items-center text-sm border-b border-slate-100 pb-2">
-              <span className="text-slate-500 flex items-center gap-2">
-                <Maximize className="w-4 h-4" /> Area
-              </span>
-              <span className="font-bold text-slate-900">
-                {mapItem.area_size}
-              </span>
-            </div>
-            <div className="flex justify-between items-center text-sm border-b border-slate-100 pb-2">
-              <span className="text-slate-500 flex items-center gap-2">
-                <Clock className="w-4 h-4" /> Tahun Pembuatan
-              </span>
-              <span className="font-bold text-slate-900">{mapItem.year}</span>
-            </div>
-            {last ? (
-              <div className="flex justify-between items-center gap-3 text-sm border-b border-slate-100 pb-2">
-                <span className="text-slate-500 flex shrink-0 items-center gap-2">
-                  <RefreshCw className="w-4 h-4" /> Diperbarui
-                </span>
-                <span className="font-bold text-slate-900 text-right">
-                  {fmtMapperDate(last.date)}{updates.length > 1 ? <span className="font-medium text-slate-400"> · {updates.length}×</span> : null}
-                </span>
+          {/* Spesifikasi teknis */}
+          <dl className="mt-3 grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-slate-50/70 text-center">
+            {[["Skala", mapItem.scale], ["Kontur", mapItem.contour_interval], ["Luas", mapItem.area_size]].map(([l, v]) => (
+              <div key={l} className="px-2 py-2.5">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">{l}</dt>
+                <dd className="mt-0.5 truncate text-[14px] font-bold text-slate-900" title={v}>{v}</dd>
               </div>
-            ) : null}
-            <div className="flex justify-between items-center gap-3 text-sm">
-              <span className="text-slate-500 flex shrink-0 items-center gap-2">
-                <User2Icon className="w-4 h-4" /> {last ? "Mapper" : "Pembuat"}
-              </span>
-              <span className="font-bold text-slate-900 text-right line-clamp-2">
-                {creatorNames}{last ? <span className="block text-xs font-medium text-slate-500">update: {last.name}</span> : null}
-              </span>
+            ))}
+          </dl>
+
+          {/* Riwayat peta: titik kontrol */}
+          <ol className="relative mt-4 space-y-3">
+            <span aria-hidden="true" className={`absolute left-[7px] top-4 w-px bg-[#e0399b]/50 ${last ? "bottom-4" : "hidden"}`} />
+            <li className="relative flex gap-3">
+              <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-[#e0399b] bg-white" />
+              <div className="min-w-0">
+                <p className="text-[13px] text-slate-500"><span className="font-semibold text-slate-900">Dibuat {mapItem.year}</span>{creators.length > 1 || (creators[0]?.names.length ?? 0) > 1 ? " · tim pemetaan" : ""}</p>
+                <Names names={creatorList} fallback={mapItem.contact_name} />
+              </div>
+            </li>
+            {last ? (
+              <li className="relative flex gap-3">
+                <span className="relative mt-1 flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border-2 border-[#e0399b] bg-white"><span className="h-[5px] w-[5px] rounded-full bg-[#e0399b]" /></span>
+                <div className="min-w-0">
+                  <p className="text-[13px] text-slate-500"><span className="font-semibold text-slate-900">Diperbarui {fmtMapperDate(last.date)}</span>{updates.length > 1 ? ` · ${updates.length}× pembaruan` : ""}</p>
+                  <Names names={last.names} />
+                  {last.note ? <p className="mt-0.5 line-clamp-1 text-[12px] text-slate-400">{last.note}</p> : null}
+                </div>
+              </li>
+            ) : (
+              <li className="pl-[27px] text-[12px] text-slate-400">Belum pernah diperbarui</li>
+            )}
+          </ol>
+
+          {mapItem.notes ? <p className="mt-3 line-clamp-2 border-l-2 border-slate-200 pl-3 text-[12.5px] leading-relaxed text-slate-500">{mapItem.notes}</p> : null}
+
+          <div className="mt-auto pt-4">
+            {mapItem.contact_name ? <p className="mb-2 text-[12px] text-slate-400">Kontak pemetaan: <span className="font-semibold text-slate-600">{mapItem.contact_name}</span></p> : null}
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setShowModal(true)} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-2.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50">
+                <ZoomIn className="h-4 w-4" /> Lihat peta
+              </button>
+              {mapItem.contact_phone ? (
+                <a href={`https://wa.me/${mapItem.contact_phone.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-foni-navy py-2.5 text-[13px] font-bold text-white hover:bg-foni-navy/90">
+                  <MessageCircle className="h-4 w-4" /> Minta akses
+                </a>
+              ) : (
+                <span className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-lg bg-slate-100 py-2.5 text-[13px] font-bold text-slate-400" title="Kontak pemetaan belum tersedia">
+                  <Lock className="h-4 w-4" /> Akses tertutup
+                </span>
+              )}
             </div>
           </div>
-
-          {/* CTA Button */}
-          {mapItem.contact_phone ? (
-            <a
-              href={`https://wa.me/${mapItem.contact_phone.replace(/\D/g, "")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-3 rounded-lg font-bold text-sm bg-slate-100 text-slate-700 hover:bg-foni-navy hover:text-white transition-colors flex items-center justify-center gap-2"
-            >
-               Minta Akses Peta
-            </a>
-          ) : (
-            <button
-              disabled
-              className="w-full py-3 rounded-lg font-bold text-sm bg-slate-100 text-slate-400 cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              <Lock className="w-4 h-4" /> Akses Tidak Tersedia
-            </button>
-          )}
         </div>
-      </div>
+      </article>
 
       {/* Modal Preview */}
       {showModal && (
@@ -259,5 +224,18 @@ export default function MapCard({ mapItem, freshness }: { mapItem: AppMap; fresh
         </div>
       )}
     </>
+  );
+}
+
+/** Daftar nama tanpa terpotong di tengah; bila banyak, sisanya diringkas "+n lainnya". */
+function Names({ names, fallback, max = 4 }: { names: string[]; fallback?: string | null; max?: number }) {
+  const list = names.length ? names : fallback ? [fallback] : [];
+  if (!list.length) return <p className="text-[13px] text-slate-400">Mapper belum dicatat</p>;
+  const shown = list.slice(0, max);
+  const rest = list.length - shown.length;
+  return (
+    <p className="text-[13.5px] font-medium leading-snug text-slate-800" title={list.join(", ")}>
+      {shown.join(", ")}{rest > 0 ? <span className="text-slate-400"> +{rest} lainnya</span> : null}
+    </p>
   );
 }
