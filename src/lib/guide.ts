@@ -91,6 +91,17 @@ export const GUIDE: GuideSection[] = [
     tips: ["Pengurus Cabang dan akun klub hanya melihat atlet dari wilayah atau klubnya sendiri, tanpa bisa mengubah.", "Atlet berlomba atas nama FONI DKI Jakarta, bukan atas nama klub."],
   },
   {
+    id: "galeri", title: "Galeri kegiatan", roles: PROV, perms: ["galeri.manage"], href: "/admin/galeri",
+    summary: "Album foto per kegiatan di halaman Galeri situs (/galeri). Setiap kegiatan punya halamannya sendiri dan bisa ditandai sebagai prestasi.",
+    steps: [
+      "Klik Tambah kegiatan, isi judul (alamat halaman terbentuk otomatis), jenis kegiatan (kejuaraan, latihan, workshop, mini event, lainnya), tanggal, lokasi, dan cerita singkat.",
+      "Unggah foto: pilih atau seret banyak foto sekaligus. Foto otomatis diperkecil sebelum diunggah. Atur urutan dengan panah, beri keterangan, dan klik bintang untuk memilih foto sampul.",
+      "Centang Album prestasi lalu isi capaiannya (mis. Juara Umum) agar tampil di filter Prestasi dengan label capaian.",
+      "Hilangkan centang Tampilkan di situs untuk menyimpan sebagai draf.",
+    ],
+    tips: ["Foto yang dihapus dari album, atau seluruh foto saat kegiatan dihapus, ikut dihapus dari penyimpanan.", "Maksimal 120 foto per kegiatan; bagi kegiatan besar menjadi beberapa album bila perlu (mis. per hari)."],
+  },
+  {
     id: "peta", title: "Galeri peta", roles: REGION, perms: ["peta.manage"], href: "/admin/peta",
     summary: "Koleksi peta orienteering yang tampil di halaman Maps, dikelompokkan per wilayah, lengkap dengan riwayat mapper dan status Peta terbaru / Peta lama.",
     steps: [

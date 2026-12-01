@@ -53,6 +53,13 @@ async function stats(key: SectionKey): Promise<string[]> {
       const { count } = await supabase.from("events").select("id", { count: "exact", head: true });
       return count ? [`${fmt(count)} event`, "Hasil lomba"] : ["Jadwal resmi", "Hasil lomba"];
     }
+    if (key === "galeri") {
+      const { data } = await supabase.from("galeri_kegiatan").select("is_prestasi, photos").eq("is_published", true);
+      const rows = (data ?? []) as { is_prestasi: boolean; photos: unknown[] }[];
+      const fotos = rows.reduce((a, r) => a + (Array.isArray(r.photos) ? r.photos.length : 0), 0);
+      const pres = rows.filter((r) => r.is_prestasi).length;
+      return [[rows.length, "kegiatan"], [fotos, "foto"], [pres, "prestasi"]].filter(([n]) => Number(n) > 0).map(([n, l]) => `${fmt(Number(n))} ${l}`);
+    }
     if (key === "berita") {
       const { count } = await supabase.from("berita").select("id", { count: "exact", head: true }).eq("is_published", true);
       return count ? [`${fmt(count)} artikel`, "Diperbarui rutin"] : ["Diperbarui rutin"];

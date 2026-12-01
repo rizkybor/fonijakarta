@@ -23,7 +23,7 @@ type Row = { id: number; user_id: string | null; email: string | null; role: str
 const ENTITY_LABEL: Record<string, string> = {
   auth: "Autentikasi", berita: "Berita", events: "Event", galeripeta: "Peta", klub: "Klub", athletes: "Atlet", athlete_points: "Poin atlet", sdm_tersertifikasi: "Tenaga ahli", sdm_documents: "Dokumen tenaga ahli",
   pengurus: "Pengurus", partners: "Mitra", point_systems: "Sistem poin", admin_users: "Akun", change_requests: "Pengajuan atlet", submissions: "Pengajuan", submission_files: "Lampiran pengajuan",
-  reports: "Laporan", report_files: "Lampiran laporan", archives: "Arsip", archive_files: "Berkas arsip", delegations: "Delegasi", delegation_categories: "Kategori delegasi", delegation_athletes: "Atlet delegasi", event_documents: "Dokumen event", announcements: "Pengumuman", activity_log: "Riwayat aktivitas",
+  reports: "Laporan", report_files: "Lampiran laporan", archives: "Arsip", archive_files: "Berkas arsip", delegations: "Delegasi", delegation_categories: "Kategori delegasi", delegation_athletes: "Atlet delegasi", event_documents: "Dokumen event", announcements: "Pengumuman", activity_log: "Riwayat aktivitas", galeri_kegiatan: "Galeri kegiatan",
 };
 const ACTION_LABEL: Record<string, { label: string; tone: "info" | "success" | "warning" | "danger" | "neutral" }> = {
   insert: { label: "Tambah", tone: "success" }, update: { label: "Ubah", tone: "info" }, delete: { label: "Hapus", tone: "danger" }, login: { label: "Masuk", tone: "neutral" }, logout: { label: "Keluar", tone: "neutral" }, password_change: { label: "Ganti sandi", tone: "warning" }, password_reset: { label: "Reset sandi", tone: "warning" }, purge: { label: "Hapus riwayat", tone: "danger" },

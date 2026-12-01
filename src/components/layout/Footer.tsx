@@ -50,6 +50,9 @@ export default function Footer() {
                 <Link href="/maps" className="hover:text-foni-orange transition-colors">Galeri Peta</Link>
               </li>
               <li>
+                <Link href="/galeri" className="hover:text-foni-orange transition-colors">Galeri Kegiatan</Link>
+              </li>
+              <li>
                 <Link href="/keanggotaan" className="hover:text-foni-orange transition-colors"> Keanggotaan</Link>
               </li>
             </ul>
