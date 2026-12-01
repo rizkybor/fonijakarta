@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Calendar, ArrowLeft, Tag, ChevronRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { layoutArticleImages } from "@/lib/articleLayout";
+import { ogImageUrl } from "@/lib/ogImage";
 import ShareMenu from "@/components/berita/ShareMenu";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -41,7 +42,7 @@ export async function generateMetadata({
   const url = `${SITE_URL}/berita/${slug}`;
   const title = article.title as string;
   const description = ((article.meta_description as string | null)?.trim() || (article.excerpt as string)) || title;
-  const image = article.image as string;
+  const image = ogImageUrl(article.image as string) ?? `${SITE_URL}/logo/LOGO_FONI_DKI.jpg`;
 
   return {
     title,

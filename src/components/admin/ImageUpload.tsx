@@ -4,6 +4,10 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
+import { compressImage, extOf } from "@/lib/compressImage";
+
+/** Folder foto (bukan logo transparan) yang diperkecil otomatis sebelum diunggah. */
+const COMPRESS_FOLDERS = new Set(["berita", "events", "beranda"]);
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
@@ -44,12 +48,12 @@ export default function ImageUpload({
     setUploading(true);
     try {
       const supabase = createBrowserSupabase();
-      const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" };
-      const ext = EXT[file.type] ?? "jpg";
-      const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+      // Foto berita/event/beranda: perkecil (sisi terpanjang 2400 px, JPEG) bila lebih dari 700 KB
+      const body: Blob = COMPRESS_FOLDERS.has(folder) && file.size > 700 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type) ? await compressImage(file, 2400, 0.85) : file;
+      const path = `${folder}/${crypto.randomUUID()}.${extOf(body.type || file.type)}`;
       const { error: upErr } = await supabase.storage
         .from("media")
-        .upload(path, file, { cacheControl: "31536000", upsert: false });
+        .upload(path, body, { cacheControl: "31536000", upsert: false, contentType: body.type || file.type });
       if (upErr) throw upErr;
       const { data } = supabase.storage.from("media").getPublicUrl(path);
       setUrl(data.publicUrl);

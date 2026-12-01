@@ -9,6 +9,7 @@ import { coverOf, kindLabel, photosOf, type GaleriAlbum } from "@/lib/galeri";
 import { fmtDate } from "@/lib/datetime";
 import PhotoGrid from "@/components/galeri/PhotoGrid";
 import ShareLink from "@/components/keanggotaan/ShareLink";
+import { ogImageUrl } from "@/lib/ogImage";
 
 export const revalidate = 60;
 
@@ -26,11 +27,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const title = `${a.title} · Galeri ${kindLabel(a.kind)}`;
   const description = (a.description?.slice(0, 150) ?? `${n} foto ${kindLabel(a.kind).toLowerCase()}${a.location ? ` di ${a.location}` : ""}${a.event_date ? `, ${fmtDate(a.event_date, "long")}` : ""}.`) + (a.is_prestasi && a.achievement ? ` Prestasi: ${a.achievement}.` : "") + " Galeri FONI DKI Jakarta.";
   const url = `${SITE_URL}/galeri/${a.slug}`;
-  const cover = coverOf(a);
+  const cover = ogImageUrl(coverOf(a));
   return {
     title, description,
     alternates: { canonical: url },
-    openGraph: { type: "article", url, locale: "id_ID", siteName: "FONI Pengprov DKI Jakarta", title: `${title} | FONI DKI Jakarta`, description, ...(cover ? { images: [{ url: cover, alt: a.title }] } : {}) },
+    openGraph: { type: "article", url, locale: "id_ID", siteName: "FONI Pengprov DKI Jakarta", title: `${title} | FONI DKI Jakarta`, description, ...(cover ? { images: [{ url: cover, width: 1200, height: 630, alt: a.title }] } : {}) },
     twitter: { card: "summary_large_image", title: `${title} | FONI DKI Jakarta`, description, ...(cover ? { images: [cover] } : {}) },
   };
 }
