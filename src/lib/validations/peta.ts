@@ -12,7 +12,7 @@ export const MAP_FRESHNESS = [
 
 const mapperEntry = z.object({
   kind: z.enum(["pembuat", "pembaruan"]),
-  name: z.string().trim().min(2, "Nama mapper minimal 2 karakter.").max(80),
+  names: z.array(z.string().trim().min(2, "Nama mapper minimal 2 karakter.").max(80)).min(1, "Isi minimal satu nama mapper.").max(12, "Maksimal 12 nama per entri."),
   date: z.string().trim().regex(/^\d{4}(-\d{2}(-\d{2})?)?$/, "Tanggal tidak valid.").or(z.literal("")),
   note: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().max(120).nullable().optional()),
 }).refine((m) => m.kind === "pembuat" || m.date.length >= 7, { message: "Pembaruan wajib mencantumkan bulan dan tahun.", path: ["date"] });
@@ -61,7 +61,7 @@ export const petaSchema = z.object({
 }).superRefine((d, ctx) => {
   for (const [i, m] of d.mappers.entries()) {
     if (m.date && Number(m.date.slice(0, 4)) < Number(d.year) && m.kind === "pembaruan") {
-      ctx.addIssue({ code: "custom", path: ["mappers"], message: `Pembaruan #${i + 1} (${m.name}) lebih awal dari tahun pembuatan peta.` });
+      ctx.addIssue({ code: "custom", path: ["mappers"], message: `Pembaruan #${i + 1} (${m.names.join(", ")}) lebih awal dari tahun pembuatan peta.` });
     }
   }
 });

@@ -4,7 +4,10 @@
  * atau tahun pembuatan bila peta belum pernah diperbarui.
  */
 export type MapperKind = "pembuat" | "pembaruan";
-export type MapperEntry = { kind: MapperKind; name: string; date: string; note?: string | null };
+/** names: satu atau lebih mapper; name: gabungan nama untuk tampilan ("A, B & C"). */
+export type MapperEntry = { kind: MapperKind; names: string[]; name: string; date: string; note?: string | null };
+
+export const joinNames = (names: string[]) => (names.length <= 1 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`);
 
 /** Peta dianggap "terbaru" bila usianya (tahun berjalan − tahun terakhir) paling lama sekian tahun. */
 export const FRESH_MAX_AGE = 2;
@@ -27,10 +30,16 @@ export const currentYearJakarta = () => Number(new Date().toLocaleString("en-US"
 /** Normalisasi isi kolom mappers (JSONB) menjadi daftar terurut: pembuat dulu, lalu pembaruan menurut tanggal. */
 export function mappersOf(raw: unknown): MapperEntry[] {
   if (!Array.isArray(raw)) return [];
-  const list = raw
-    .filter((e): e is MapperEntry => Boolean(e) && typeof e === "object" && typeof (e as MapperEntry).name === "string" && ((e as MapperEntry).kind === "pembuat" || (e as MapperEntry).kind === "pembaruan"))
-    .map((e) => ({ kind: e.kind, name: e.name.trim(), date: typeof e.date === "string" ? e.date : "", note: e.note ?? null }))
-    .filter((e) => e.name);
+  type Raw = { kind?: unknown; name?: unknown; names?: unknown; date?: unknown; note?: unknown };
+  const list: MapperEntry[] = (raw as Raw[])
+    .filter((e) => Boolean(e) && typeof e === "object" && (e.kind === "pembuat" || e.kind === "pembaruan"))
+    .map((e) => {
+      // Data baru: names[]; data lama: name (satu nama)
+      const names = (Array.isArray(e.names) ? e.names : typeof e.name === "string" ? [e.name] : [])
+        .filter((n): n is string => typeof n === "string").map((n) => n.trim()).filter(Boolean);
+      return { kind: e.kind as MapperKind, names, name: joinNames(names), date: typeof e.date === "string" ? e.date : "", note: typeof e.note === "string" ? e.note : null };
+    })
+    .filter((e) => e.names.length > 0);
   return list.sort((a, b) => (a.kind === b.kind ? a.date.localeCompare(b.date) : a.kind === "pembuat" ? -1 : 1));
 }
 
