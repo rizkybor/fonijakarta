@@ -69,6 +69,12 @@ export default function BeritaForm({
           <FormField required label="Gambar utama" error={fe.image}>
             <ImageUpload name="image" folder="berita" defaultValue={initial?.image} />
           </FormField>
+          <FormField label="Sumber gambar" htmlFor="image_credit" error={fe.image_credit} hint="Opsional. Nama fotografer, media, atau pemilik gambar.">
+            <input id="image_credit" name="image_credit" className={inputClass} defaultValue={initial?.image_credit ?? ""} maxLength={140} placeholder="Mis. Dok. FONI DKI Jakarta / Antara Foto" />
+          </FormField>
+          <FormField label="Link sumber gambar" htmlFor="image_credit_url" error={fe.image_credit_url} hint="Opsional. Tautan ke halaman asal gambar.">
+            <input id="image_credit_url" name="image_credit_url" type="url" className={inputClass} defaultValue={initial?.image_credit_url ?? ""} placeholder="https://"/>
+          </FormField>
 
           <FormField required label="Kategori" htmlFor="category" error={fe.category}>
             <input id="category" name="category" list="berita-categories" className={inputClass} defaultValue={initial?.category ?? ""} required />

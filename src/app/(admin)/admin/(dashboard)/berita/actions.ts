@@ -22,6 +22,12 @@ function toRow(data: BeritaInput) {
   return { ...data, content: sanitizeArticleHtml(data.content), published_at: new Date(data.published_at).toISOString() };
 }
 
+/** Bila migrasi 3800 belum dijalankan dan sumber gambar kosong, simpan tanpa kolom sumber agar berita tetap tersimpan. */
+const withoutCredit = <T extends { image_credit?: unknown; image_credit_url?: unknown }>(row: T) => {
+  const { image_credit: _c, image_credit_url: _u, ...rest } = row; void _c; void _u; return rest;
+};
+const creditColumnMissing = (msg: string, data: BeritaInput) => /image_credit/.test(msg) && !data.image_credit && !data.image_credit_url;
+
 export async function createBerita(
   _prev: BeritaFormState,
   formData: FormData,
@@ -31,12 +37,13 @@ export async function createBerita(
   if (!data) return state;
 
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("berita").insert(toRow(data));
+  let { error } = await supabase.from("berita").insert(toRow(data));
+  if (error && creditColumnMissing(error.message, data)) ({ error } = await supabase.from("berita").insert(withoutCredit(toRow(data))));
   if (error) {
     if (isUniqueViolation(error.code)) {
       return { error: "Slug sudah dipakai berita lain.", fieldErrors: { slug: "Slug sudah dipakai." } };
     }
-    return { error: `Gagal menyimpan: ${error.message}` };
+    return { error: /image_credit/.test(error.message) ? "Kolom sumber gambar belum ada di database. Jalankan migrasi 20261201003800_berita_image_credit.sql." : `Gagal menyimpan: ${error.message}` };
   }
 
   revalidateBerita(data.slug);
@@ -56,12 +63,13 @@ export async function updateBerita(
   const { data: before } = await supabase.from("berita").select("slug").eq("id", id).maybeSingle();
   if (!before) return { error: "Berita tidak ditemukan." };
 
-  const { error } = await supabase.from("berita").update(toRow(data)).eq("id", id);
+  let { error } = await supabase.from("berita").update(toRow(data)).eq("id", id);
+  if (error && creditColumnMissing(error.message, data)) ({ error } = await supabase.from("berita").update(withoutCredit(toRow(data))).eq("id", id));
   if (error) {
     if (isUniqueViolation(error.code)) {
       return { error: "Slug sudah dipakai berita lain.", fieldErrors: { slug: "Slug sudah dipakai." } };
     }
-    return { error: `Gagal menyimpan: ${error.message}` };
+    return { error: /image_credit/.test(error.message) ? "Kolom sumber gambar belum ada di database. Jalankan migrasi 20261201003800_berita_image_credit.sql." : `Gagal menyimpan: ${error.message}` };
   }
 
   revalidateBerita(before.slug, data.slug);

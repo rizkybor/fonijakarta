@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Calendar, ArrowLeft, Tag, ChevronRight, User } from "lucide-react";
+import { Calendar, ArrowLeft, Tag, ChevronRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import ShareMenu from "@/components/berita/ShareMenu";
 import type { Metadata } from "next";
@@ -156,8 +156,8 @@ export default async function BeritaDetailPage({
 
           <div className="flex items-center justify-between py-6 border-y border-slate-200">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-slate-200 flex items-center justify-center text-slate-500">
-                <User className="w-6 h-6" />
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-slate-200 shadow-sm">
+                <Image src="/logo/logofonidki.png" alt="FONI DKI Jakarta" fill sizes="48px" className="scale-[1.08] object-contain p-0.5" />
               </div>
               <div>
                 <div className="font-bold text-slate-900">Redaksi FONI DKI</div>
@@ -170,15 +170,25 @@ export default async function BeritaDetailPage({
         </header>
 
         {/* Featured Image */}
-        <div className="relative w-full aspect-video rounded-4xl overflow-hidden bg-slate-100 mb-12 shadow-lg border border-slate-200">
-          <Image 
-            src={article.image} 
-            alt={article.title}
-            fill
-            className="object-cover"
-            priority
-          />
-        </div>
+        <figure className="mb-12">
+          <div className="relative w-full aspect-video rounded-4xl overflow-hidden bg-slate-100 shadow-lg border border-slate-200">
+            <Image 
+              src={article.image} 
+              alt={article.title}
+              fill
+              className="object-cover"
+              priority
+            />
+          </div>
+          {article.image_credit || article.image_credit_url ? (
+            <figcaption className="mt-3 px-1 text-[13px] text-slate-500">
+              Sumber gambar:{" "}
+              {article.image_credit_url ? (
+                <a href={article.image_credit_url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-foni-navy hover:underline">{article.image_credit || new URL(article.image_credit_url).hostname.replace(/^www\./, "")}</a>
+              ) : <span className="font-medium text-slate-600">{article.image_credit}</span>}
+            </figcaption>
+          ) : null}
+        </figure>
 
         {/* Article Content */}
         <div className="prose prose-lg prose-slate max-w-none mb-16">
@@ -189,7 +199,7 @@ export default async function BeritaDetailPage({
 
           {/* Main Content Rendered as HTML */}
           <div 
-            className="text-slate-700 leading-loose space-y-6 [&>p]:mb-6 [&>h2]:text-3xl [&>h2]:font-bold [&>h2]:text-slate-900 [&>h2]:mt-12 [&>h2]:mb-6 [&>ul]:list-disc [&>ul]:pl-6 [&>ul>li]:mb-2"
+            className="text-slate-700 leading-loose space-y-6 [&_img]:my-2 [&_img]:w-full [&_img]:rounded-2xl [&_img+p]:-mt-4 [&_img+p]:text-[13px] [&_img+p]:leading-snug [&_img+p]:text-slate-500 [&_img+p_a]:font-medium [&_img+p_a]:text-foni-navy [&>p]:mb-6 [&>h2]:text-3xl [&>h2]:font-bold [&>h2]:text-slate-900 [&>h2]:mt-12 [&>h2]:mb-6 [&>ul]:list-disc [&>ul]:pl-6 [&>ul>li]:mb-2"
             dangerouslySetInnerHTML={{ __html: article.content ?? "" }} 
           />
         </div>
