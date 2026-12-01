@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search, ChevronDown, X } from "lucide-react";
 import MapCard, { type AppMap } from "@/components/maps/mapCard";
+import HScroll from "@/components/maps/HScroll";
 import { mapFreshness, mappersOf, FRESH_MAX_AGE } from "@/lib/peta";
 import { MAP_KINDS, mapKindOf } from "@/lib/validations/peta";
 
@@ -99,14 +100,13 @@ export default function MapsBrowser({ maps, regions, currentYear }: { maps: AppM
           ) : null}
           {groups.map(({ region: r, items }) => (
             <div key={r} className="mb-12 md:mb-20 last:mb-0">
-              <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-8">
+              <HScroll label={r} header={<>
                 <h2 className="text-xl md:text-3xl font-black text-slate-900 tracking-tight">{r}</h2>
                 <div className="h-0.5 flex-1 bg-slate-200"></div>
                 <span className="text-xs md:text-sm font-bold text-slate-400">{items.length} Peta</span>
-              </div>
-              <div className="flex gap-4 md:gap-6 overflow-x-auto pb-6 md:pb-8 snap-x snap-mandatory hide-scrollbar -mx-5 px-5 md:mx-0 md:px-0">
+              </>}>
                 {items.map(({ m, f }) => <MapCard key={m.id} mapItem={m} freshness={f} />)}
-              </div>
+              </HScroll>
             </div>
           ))}
         </div>
