@@ -4,7 +4,19 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Map, Users, Calendar, Info, Home, Newspaper, Images } from 'lucide-react';
+import { X, Map, Users, Calendar, Info, Home, Newspaper, Images, ArrowRight } from 'lucide-react';
+import TopoPattern from '@/components/TopoPattern';
+
+/** Bendera kontrol orienteering: kotak dibagi diagonal, putih (kiri atas) dan oranye (kanan bawah). */
+function ControlFlagIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <rect x="2.5" y="2.5" width="19" height="19" rx="2.5" fill="#ffffff" />
+      <path d="M21.5 2.5 V19 a2.5 2.5 0 0 1 -2.5 2.5 H2.5 Z" fill="#faae47" />
+      <rect x="2.5" y="2.5" width="19" height="19" rx="2.5" fill="none" stroke="#080859" strokeOpacity="0.25" strokeWidth="1.2" />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -132,58 +144,74 @@ export default function Navbar() {
               Hubungi Kami
             </Link>
 
-            {/* Mobile Menu Button */}
+            {/* Tombol menu ponsel: bendera kontrol orienteering */}
             <button
-              className={`lg:hidden p-2.5 rounded-full transition-colors ${
-                isMobileMenuOpen 
-                  ? 'bg-slate-100 text-slate-900' 
-                  : (isTextWhite ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-slate-50 text-slate-600 hover:bg-slate-100')
+              type="button"
+              className={`lg:hidden flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
+                isMobileMenuOpen
+                  ? 'border-foni-navy bg-foni-navy text-white'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label="Toggle menu"
+              aria-label={isMobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="menu-ponsel"
             >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <ControlFlagIcon className="h-6 w-6" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Menu Dropdown */}
-        <div 
-          className={`lg:hidden absolute top-full left-0 right-0 bg-white border-b border-slate-100 shadow-2xl transition-all duration-500 ease-in-out overflow-hidden ${
-            isMobileMenuOpen ? 'max-h-[calc(100vh-72px)] opacity-100' : 'max-h-0 opacity-0'
+        {/* Menu ponsel: lintasan orienteering di atas peta kontur */}
+        <div
+          id="menu-ponsel"
+          className={`lg:hidden absolute top-full left-0 right-0 overflow-hidden bg-foni-navy text-white transition-[max-height,opacity] duration-500 ease-in-out ${
+            isMobileMenuOpen ? 'max-h-[calc(100dvh-76px)] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
           }`}
         >
-          <div className="flex flex-col p-6 gap-2 bg-white h-[calc(100vh-72px)] overflow-y-auto">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 px-4">Menu Navigasi</p>
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`flex items-center gap-4 p-4 rounded-2xl font-bold transition-all duration-300 ${
-                    isActive 
-                      ? "bg-foni-navy/5 text-foni-navy" 
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                    isActive ? "bg-foni-navy/10 text-foni-navy" : "bg-slate-100 text-slate-400"
-                  }`}>
-                    <link.icon className="w-5 h-5" />
-                  </div>
-                  {link.name}
-                </Link>
-              );
-            })}
+          <div className="relative flex h-[calc(100dvh-76px)] flex-col overflow-y-auto">
+            <TopoPattern className="pointer-events-none absolute inset-0 h-full w-full" width={400} height={760}
+              peaks={[{ x: 360, y: 120, r: 210, rings: 11, seed: 2.4 }, { x: 40, y: 640, r: 230, rings: 12, seed: 4.8 }]} opacity={0.08} />
 
-            <div className="mt-8 pt-8 border-t border-slate-100">
+            <nav aria-label="Menu utama" className="relative px-6 pt-6">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">Menu</p>
+              <ol className="relative">
+                <span aria-hidden="true" className="absolute left-[13px] top-5 bottom-5 w-px bg-[#e0399b]/60" />
+                {navLinks.map((link, i) => {
+                  const isActive = link.href === '/' ? pathname === '/' : pathname?.startsWith(link.href);
+                  return (
+                    <li
+                      key={link.href}
+                      className={`transition-all duration-500 ${isMobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}
+                      style={{ transitionDelay: isMobileMenuOpen ? `${80 + i * 35}ms` : '0ms' }}
+                    >
+                      <Link href={link.href} aria-current={isActive ? 'page' : undefined} className="group relative flex items-center gap-4 py-3">
+                        {isActive ? (
+                          <span className="relative flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full border-2 border-[#e0399b] bg-foni-navy">
+                            <span className="h-[13px] w-[13px] rounded-full bg-[#e0399b]" />
+                          </span>
+                        ) : (
+                          <span className="relative flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full border-2 border-[#e0399b]/80 bg-foni-navy text-[11px] font-bold tabular-nums text-white/80 group-hover:border-[#e0399b]">
+                            {i + 1}
+                          </span>
+                        )}
+                        <span className={`text-[19px] font-bold tracking-tight ${isActive ? 'text-white' : 'text-white/75 group-hover:text-white'}`}>{link.name}</span>
+                        <ArrowRight className={`ml-auto h-4 w-4 transition-transform ${isActive ? 'text-foni-orange' : 'text-white/25 group-hover:translate-x-0.5 group-hover:text-white/60'}`} />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+
+            <div className="relative mt-auto px-6 pb-8 pt-8">
               <Link
                 href="/contact"
-                className="w-full flex items-center justify-center gap-2 p-4 rounded-2xl font-bold bg-foni-navy text-white hover:bg-slate-800 transition-colors shadow-lg shadow-foni-navy/20"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-foni-orange px-4 py-3.5 text-[15px] font-bold text-foni-navy transition-colors hover:bg-[#ffbd60]"
               >
-                Hubungi Kami
+                Hubungi Kami <ArrowRight className="h-4 w-4" />
               </Link>
+              <p className="mt-4 text-center text-[12px] text-white/45">FONI Pengprov DKI Jakarta · Satu Peta, Seribu Sinergi</p>
             </div>
           </div>
         </div>
