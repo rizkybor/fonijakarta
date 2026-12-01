@@ -133,7 +133,7 @@ export default async function BeritaDetailPage({
       {/* Breadcrumbs */}
       <div className="max-w-4xl mx-auto px-6 mb-8">
         <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
-          <Link href="/" className="hover:text-foni-navy transition-colors">Home</Link>
+          <Link href="/" className="hover:text-foni-navy transition-colors">Beranda</Link>
           <ChevronRight className="w-4 h-4" />
           <Link href="/berita" className="hover:text-foni-navy transition-colors">Berita</Link>
           <ChevronRight className="w-4 h-4" />
