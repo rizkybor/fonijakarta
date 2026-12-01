@@ -6,6 +6,7 @@ import { regionScope, assertRegion, requirePermission, assertOwner } from "@/lib
 import { createServerSupabase } from "@/lib/supabase/server";
 import { petaSchema, type PetaInput } from "@/lib/validations/peta";
 import { parseForm, type FormState } from "@/lib/validations/parse";
+import { optimizeMapImage } from "@/lib/optimizeMapImage";
 
 export type PetaFormState = FormState<PetaInput>;
 
@@ -26,6 +27,7 @@ export async function createPeta(_prev: PetaFormState, formData: FormData): Prom
   if (scope) data.region = scope as typeof data.region;
 
   const supabase = await createServerSupabase();
+  data.image = await optimizeMapImage(supabase, data.image);
   const { error } = await supabase.from("galeripeta").insert(data);
   if (error) return { error: saveError(error.message) };
 
@@ -43,6 +45,7 @@ export async function updatePeta(id: string, _prev: PetaFormState, formData: For
   const supabase = await createServerSupabase();
   const { data: existing } = await supabase.from("galeripeta").select("region, created_by").eq("id", id).maybeSingle();
   if (existing) { assertRegion(session, existing.region); assertOwner(session, existing.created_by); }
+  data.image = await optimizeMapImage(supabase, data.image);
   const { data: row, error } = await supabase.from("galeripeta").update(data).eq("id", id).select("id").maybeSingle();
   if (error) return { error: saveError(error.message) };
   if (!row) return { error: "Peta tidak ditemukan." };

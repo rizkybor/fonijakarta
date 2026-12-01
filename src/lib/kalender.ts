@@ -16,7 +16,7 @@ export type KalenderSettings = { enabled: boolean; title: string; description: s
 export const DEFAULT_KALENDER: KalenderSettings = {
   enabled: true,
   title: "Kalender Kegiatan",
-  description: "Agenda kompetisi, latihan, workshop, dan kegiatan FONI DKI Jakarta.",
+  description: "Agenda kompetisi, latihan, workshop, dan kegiatan resmi yang diselenggarakan di Jakarta.",
   show_events: true,
   kinds: [...KALENDER_KIND_VALUES],
 };
