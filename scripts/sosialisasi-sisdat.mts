@@ -15,7 +15,9 @@ import { GUIDE, FAQ, ROLE_INTRO, type GuideSection } from "../src/lib/guide";
 const OUT = "assets/sosialisasi";
 const SHOTS = `${OUT}/_shots`;
 mkdirSync(OUT, { recursive: true });
-const FILE = "Sosialisasi-Website-dan-SISDAT-FONI-DKI-Jakarta";
+const CABANG = process.env.VARIANT === "cabang";
+const KLUB = process.env.VARIANT === "klub";
+const FILE = CABANG ? "Sosialisasi-SISDAT-Pengurus-Cabang-FONI-DKI-Jakarta" : KLUB ? "Sosialisasi-SISDAT-Pengurus-Klub-FONI-DKI-Jakarta" : "Sosialisasi-Website-dan-SISDAT-FONI-DKI-Jakarta";
 const TAGLINE = "Satu Peta, Seribu Sinergi";
 const SITE = "fonijakarta.web.id";
 const SIGN = { chair: "Fauzi Umar, S.Ikom", secretary: "Rizky Ajie Kurniawan" };
@@ -64,15 +66,48 @@ const MODULE_SHOT: Record<string, [string, string]> = {
   notifikasi: ["adm-notifikasi", "Menu Notifikasi: pemberitahuan pengajuan dan keputusan."],
 };
 
+const CAB_SHOT: Record<string, [string, string]> = {
+  klub: ["cab-klub", "Klub & atlet wilayah, lengkap dengan status akun Pengurus Klub dan tombol Ajukan akun."],
+  atlet: ["cab-atlet", "Rekap atlet wilayah dengan angka ringkas dan filter."],
+  sdm: ["cab-sdm", "Tenaga ahli wilayah, dengan tombol FIDI semua."],
+  peta: ["cab-peta", "Galeri peta wilayah. Peta buatan Pengurus Provinsi bertanda Lihat (baca-saja)."],
+  persetujuan: ["cab-persetujuan", "Persetujuan atlet: pengajuan dari klub di wilayah Anda."],
+  pengajuan: ["cab-pengajuan", "Daftar pengajuan wilayah dan pengajuan Anda ke Pengurus Provinsi."],
+  laporan: ["cab-laporan", "Daftar laporan Pengurus Cabang ke Pengurus Provinsi."],
+  delegasi: ["cab-delegasi", "Delegasi: atlet dari wilayah Anda yang diberangkatkan (baca-saja)."],
+};
+const CAB_EXTRA: Record<string, [string, string][]> = {
+  klub: [["cab-klub-new", "Form Tambah klub: wilayah terkunci otomatis ke wilayah Anda."], ["cab-klub-detail", "Halaman klub yang dibuat Pengurus Provinsi: tampil baca-saja dengan pemberitahuan di bagian atas."]],
+  pengajuan: [["cab-pengajuan-new", "Form Buat pengajuan ke Pengurus Provinsi, dengan templat uraian dan lampiran."]],
+  laporan: [["cab-laporan-new", "Form Buat laporan: ringkasan, angka ringkas, isi laporan, dan lampiran."]],
+};
+
+/** Screenshot akun Pengurus Klub (opsional: dipakai bila berkas _shots/klb-*.png tersedia). */
+const KLB_SHOT: Record<string, [string, string]> = {
+  "klub-saya": ["klb-klubsaya", "Menu Klub saya: data klub, daftar atlet, dan riwayat pengajuan."],
+  atlet: ["klb-atlet", "Rekap atlet klub."],
+  pengajuan: ["klb-pengajuan", "Daftar pengajuan klub ke Pengurus Cabang."],
+  delegasi: ["klb-delegasi", "Delegasi: atlet klub yang diberangkatkan (baca-saja)."],
+  notifikasi: ["klb-notifikasi", "Notifikasi akun klub."],
+  sandi: ["klb-sandi", "Form Ubah kata sandi."],
+};
+const KLB_EXTRA: Record<string, [string, string][]> = {
+  "klub-saya": [["klb-atlet-new", "Form Ajukan atlet baru."], ["klb-ubah", "Form Ubah profil klub: nama, logo, banner, profil & kontak, susunan pengurus."]],
+  pengajuan: [["klb-pengajuan-new", "Form Buat pengajuan ke Pengurus Cabang."]],
+};
+
 async function moduleBlock(id: string, n: string) {
   const s = G[id];
   if (!s) return "";
   const steps = s.steps?.length ? `<div class="lbl">Langkah</div><ol class="steps">${s.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : "";
   const tips = s.tips?.length ? `<div class="tips"><div class="lbl">Perlu diperhatikan</div><ul>${s.tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
-  const sh = MODULE_SHOT[id] ? await fig(MODULE_SHOT[id][0], MODULE_SHOT[id][1]) : "";
+  const map = CABANG ? CAB_SHOT : KLUB ? KLB_SHOT : MODULE_SHOT;
+  const sh = map[id] ? await fig(map[id][0], map[id][1]) : "";
+  const ex = CABANG ? CAB_EXTRA[id] : KLUB ? KLB_EXTRA[id] : undefined;
+  const extra = ex ? (await Promise.all(ex.map(([n, c]) => fig(n, c)))).join("") : "";
   return `<div class="mod"><h4><span class="mn">${n}</span>${esc(s.title)}${s.href ? `<code>${s.href}</code>` : ""}</h4>
     <div class="who">Untuk: ${roleChips(s)}${s.perms ? `<span class="note">· mengikuti hak di Peran &amp; hak</span>` : ""}</div>
-    <p>${esc(s.summary)}</p>${steps}${tips}${sh}</div>`;
+    <p>${esc(s.summary)}</p>${steps}${tips}${sh}${extra}</div>`;
 }
 
 const MODULE_GROUPS: [string, string, string[]][] = [
@@ -269,6 +304,245 @@ async function sections(): Promise<Sec[]> {
   return S;
 }
 
+
+/* ---------------- Versi Pengurus Cabang ---------------- */
+async function sectionsCabang(): Promise<Sec[]> {
+  const U = await sections(); figNo = 0;
+  const pick = (t: string) => U.find((x) => x.title === t)!;
+  const has = (g: GuideSection) => g.roles.includes("cabang");
+  const S: Sec[] = [];
+
+  S.push({ title: TAGLINE, html: `
+    <div class="hero-quote">“${TAGLINE}”</div>
+    <p>Dalam orienteering, setiap peserta berlari ke arah yang berbeda tetapi berpegang pada <b>peta yang sama</b>. Di FONI DKI Jakarta, peta itu adalah <b>SISDAT</b>: satu sumber data yang tampil otomatis di <b>${SITE}</b>.</p>
+    <div class="two">
+      <div class="card"><div class="k">Satu Peta</div><p>Data klub, atlet, tenaga ahli, dan peta wilayah Anda tersimpan di satu tempat dan langsung menjadi data resmi organisasi. Tidak perlu lagi mengirim rekap lewat grup atau lembar kerja.</p></div>
+      <div class="card"><div class="k">Seribu Sinergi</div><p>Pengurus Cabang menjadi simpul antara klub dan Pengurus Provinsi: menerima pengajuan klub, meninjau, menyetujui, lalu melapor ke provinsi. Semua tercatat dan dapat dilacak.</p></div>
+    </div>
+    <h3>Posisi Pengurus Cabang</h3>
+    <div class="flow"><div class="node"><b>Klub di wilayah</b><span>mengajukan data atlet &amp; profil klub</span></div><div class="arr">→</div><div class="node hi"><b>Pengurus Cabang</b><span>meninjau, mengelola, melapor</span></div><div class="arr">→</div><div class="node"><b>Pengurus Provinsi</b><span>menyetujui &amp; menetapkan</span></div><div class="arr">→</div><div class="node hi2"><b>Website publik</b><span>tampil otomatis</span></div></div>
+    <h3>Tujuan dokumen ini</h3>
+    <ul><li>Memahami tugas, wewenang, dan batas akses akun Pengurus Cabang.</li><li>Mampu mengelola klub, atlet, tenaga ahli, dan peta wilayah secara mandiri.</li><li>Menjalankan alur persetujuan klub, pengajuan, dan laporan ke Pengurus Provinsi.</li><li>Menjaga kelengkapan dan kerahasiaan data anggota di wilayah.</li></ul>` });
+
+  S.push(pick("Gambaran Umum Sistem"));
+
+  S.push({ title: "Peran Pengurus Cabang", html: `
+    <p>${esc(ROLE_INTRO.cabang.body)}</p>
+    <h3>Tugas utama</h3>
+    <table class="grid"><tr><th style="width:30%">Tugas</th><th>Uraian</th></tr>
+      <tr><td><b>Pengelola data wilayah</b></td><td>Menambah dan memperbarui klub, atlet (termasuk IOF ID), tenaga ahli, dan peta di wilayah Anda.</td></tr>
+      <tr><td><b>Peninjau pengajuan klub</b></td><td>Menyetujui atau menolak perubahan data atlet dan profil klub yang diajukan akun Pengurus Klub.</td></tr>
+      <tr><td><b>Penghubung ke provinsi</b></td><td>Mengajukan kegiatan, peta, sertifikasi SDM, dan permohonan akun klub; mengirim laporan berkala ke Pengurus Provinsi.</td></tr>
+      <tr><td><b>Penerbit kartu FIDI</b></td><td>Mengunduh dan mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda.</td></tr>
+      <tr><td><b>Pemantau delegasi</b></td><td>Menerima notifikasi dan melihat hasil atlet wilayah Anda yang diberangkatkan dalam delegasi FONI DKI Jakarta.</td></tr></table>
+    <h3>Menu yang tersedia untuk akun Cabang</h3>
+    <table class="grid"><tr><th style="width:28%">Menu</th><th style="width:22%">Cakupan</th><th>Yang bisa dilakukan</th></tr>
+      <tr><td>Dashboard</td><td>Wilayah</td><td>Ringkasan angka wilayah, pengajuan menunggu, aksi cepat</td></tr>
+      <tr><td>Klub &amp; atlet</td><td>Wilayah</td><td>Tambah klub dan atlet; ubah/hapus data buatan sendiri; ajukan akun klub</td></tr>
+      <tr><td>Rekap atlet</td><td>Wilayah</td><td>Cari, saring, lihat detail, unduh kartu FIDI</td></tr>
+      <tr><td>Tenaga ahli</td><td>Wilayah</td><td>Tambah dan kelola mapper, course planner, event adviser</td></tr>
+      <tr><td>Galeri peta</td><td>Wilayah</td><td>Tambah peta dan riwayat pembaruan mapper</td></tr>
+      <tr><td>Persetujuan atlet</td><td>Klub di wilayah</td><td>Setujui atau tolak pengajuan dari akun klub</td></tr>
+      <tr><td>Pengajuan</td><td>Ke provinsi</td><td>Buat pengajuan dan tinjau pengajuan dari klub</td></tr>
+      <tr><td>Laporan</td><td>Ke provinsi</td><td>Buat, simpan draf, dan kirim laporan</td></tr>
+      <tr><td>Delegasi</td><td>Lihat saja</td><td>Melihat atlet wilayah dan hasilnya</td></tr>
+      <tr><td>Notifikasi, Panduan, Ubah kata sandi</td><td>Akun sendiri</td><td>Pemberitahuan, panduan sesuai peran, keamanan akun</td></tr></table>
+    <h3>Batas kewenangan</h3>
+    <div class="tips"><ul>
+      <li><b>Hanya wilayah sendiri.</b> Kolom wilayah terkunci otomatis; data wilayah lain tidak terlihat.</li>
+      <li><b>Ubah dan hapus hanya untuk data yang Anda buat.</b> Data yang dibuat Pengurus Provinsi atau akun lain tampil dengan tombol <b>Lihat</b> dan form baca-saja. Bila perlu perubahan, hubungi Pengurus Provinsi atau ajukan lewat menu Pengajuan. Menambah data baru di wilayah sendiri tetap boleh.</li>
+      <li><b>Tidak mengelola konten situs:</b> berita, events, kalender, galeri kegiatan, pengurus, mitra, arsip, dan pengumuman dikelola Pengurus Provinsi.</li>
+      <li><b>Tidak membuat akun.</b> Akun Pengurus Klub diajukan oleh cabang lalu dibuat saat disetujui Pengurus Provinsi.</li>
+      <li>Satu wilayah hanya memiliki <b>satu akun Pengurus Cabang</b>. Jangan meminjamkan akun; minta superadmin bila pemegang akun berganti.</li>
+    </ul></div>` });
+
+  S.push({ title: "Website Publik & Data Wilayah", html: `
+    <p>Data yang Anda kelola di SISDAT langsung tampil di situs resmi. Halaman yang paling dipengaruhi data cabang:</p>
+    <table class="grid"><tr><th style="width:26%">Halaman</th><th>Data dari cabang yang tampil</th></tr>
+      <tr><td><b>Keanggotaan</b><br/><code>/keanggotaan</code></td><td>Daftar klub dan tenaga ahli per wilayah, beserta jumlah atlet.</td></tr>
+      <tr><td><b>Halaman klub</b><br/><code>/keanggotaan/&lt;klub&gt;</code></td><td>Banner, logo, profil &amp; kontak, nama pengurus dan periode, daftar atlet beserta IOF ID, dan tenaga ahli klub.</td></tr>
+      <tr><td><b>Galeri Peta</b><br/><code>/maps</code></td><td>Peta wilayah, status Peta terbaru/lama, dan riwayat mapper.</td></tr>
+      <tr><td><b>Verifikasi FIDI</b><br/><code>/verifikasi/&lt;nomor&gt;</code></td><td>Keaslian kartu anggota atlet dan tenaga ahli wilayah Anda.</td></tr></table>
+    <div class="tips"><div class="lbl">Ingat</div><ul><li>Nomor WhatsApp pengurus klub, data diri atlet, dan dokumen sertifikat <b>tidak pernah</b> tampil di situs.</li><li>Nomor telepon tenaga ahli <b>tampil</b> di situs; pastikan sudah disetujui pemiliknya.</li><li>Klub tanpa logo/banner memakai gambar bawaan FONI DKI Jakarta. Lengkapi logo agar pratinjau tautan di WhatsApp tampil menarik.</li></ul></div>
+    ${await figPair(["pub-keanggotaan", "Direktori Keanggotaan per wilayah."], ["pub-klub", "Halaman profil klub di situs."])}
+    ${await fig("pub-maps", "Galeri Peta: peta wilayah dengan status dan riwayat mapper.")}` });
+
+  S.push({ title: "Mengenal SISDAT", html: `
+    <h3>Cara masuk</h3>
+    <ol class="steps"><li>Buka <code>https://${SITE}/admin</code>.</li><li>Masukkan email dan kata sandi akun Pengurus Cabang dari superadmin.</li><li>Setelah masuk pertama kali, segera <b>ganti kata sandi</b>: avatar di kanan atas → Ubah kata sandi.</li><li>Keluar (logout) setelah selesai, terutama di perangkat bersama.</li></ol>
+    ${await fig("adm-login", "Halaman masuk SISDAT.")}
+    <h3>Tampilan akun Pengurus Cabang</h3>
+    <p>Menu samping hanya memuat menu yang menjadi hak cabang, dan semua daftar otomatis tersaring ke wilayah Anda. Nama wilayah tampil di bawah judul setiap halaman.</p>
+    ${await fig("cab-dashboard", "Dashboard akun Pengurus Cabang.")}
+    <table class="grid"><tr><th style="width:28%">Area</th><th>Fungsi</th></tr>
+      <tr><td>Menu samping</td><td>Umum (Dashboard, Notifikasi, Panduan), Konten (Galeri peta), Keanggotaan (Klub &amp; atlet, Rekap atlet, Tenaga ahli, Persetujuan atlet), Administrasi (Pengajuan, Laporan, Delegasi).</td></tr>
+      <tr><td>Bilah atas</td><td>Pencarian cepat atlet, klub, dan nomor FIDI; lonceng notifikasi; menu akun.</td></tr>
+      <tr><td>Panduan</td><td>Panduan lengkap khusus Pengurus Cabang beserta tanya jawab, selalu versi terbaru.</td></tr></table>
+    ${await fig("cab-panduan", "Menu Panduan pada akun Pengurus Cabang.")}` });
+
+  S.push(pick("Alur Kerja Berjenjang"));
+
+  let mods = `<p>Panduan setiap menu yang tersedia untuk akun Pengurus Cabang, dengan tampilan layar dari akun cabang. Isinya sama dengan menu <b>Panduan</b> di SISDAT.</p>`;
+  const groups: [string, string, string[]][] = [
+    ["A", "Dasar penggunaan", ["navigasi", "dashboard", "notifikasi", "sandi"]],
+    ["B", "Keanggotaan wilayah", ["klub", "atlet", "sdm", "persetujuan", "delegasi"]],
+    ["C", "Peta wilayah", ["peta"]],
+    ["D", "Administrasi ke Pengurus Provinsi", ["pengajuan", "laporan"]],
+    ["E", "Situs & jejak data", ["situs-publik", "pelacakan"]],
+  ];
+  for (const [k, title, ids] of groups) {
+    mods += `<h3 class="grp">${k}. ${title}</h3>`;
+    let i = 0;
+    for (const id of ids.filter((x) => G[x] && has(G[x]))) mods += await moduleBlock(id, `${k}${++i}`);
+  }
+  S.push({ title: "Panduan Menu untuk Cabang", html: mods });
+
+  S.push(pick("Kartu Anggota FIDI"));
+  S.push(pick("Keamanan & Privasi Data"));
+
+  S.push({ title: "Agenda Rutin Pengurus Cabang", html: `
+    <table class="grid"><tr><th style="width:20%">Waktu</th><th>Kegiatan di SISDAT</th></tr>
+      <tr><td><b>Setiap hari</b><br/><span class="muted">(cukup 5 menit)</span></td><td>Cek lonceng notifikasi dan peringatan kuning di Dashboard. Tinjau <b>Persetujuan atlet</b> dan <b>Pengajuan</b> dari klub agar tidak menumpuk (sasaran: diputus maksimal 3 hari kerja).</td></tr>
+      <tr><td><b>Setiap minggu</b></td><td>Periksa klub yang belum memiliki akun dan ajukan akunnya. Lengkapi data atlet baru, foto, dan IOF ID.</td></tr>
+      <tr><td><b>Setiap bulan</b></td><td>Kirim <b>laporan bulanan</b> ke Pengurus Provinsi (kegiatan, prestasi, keanggotaan, kendala, rencana). Perbarui tenaga ahli dan status sertifikasinya.</td></tr>
+      <tr><td><b>Setelah kegiatan</b></td><td>Kirim laporan kegiatan dengan foto dan bukti. Bila peta diperbarui, tambahkan riwayat pembaruan di Galeri peta.</td></tr>
+      <tr><td><b>Setiap tahun</b></td><td>Kirim laporan tahunan. Cetak ulang kartu FIDI yang masa berlakunya habis (31 Desember). Tinjau status Aktif/Nonaktif atlet dan status Terdaftar resmi klub.</td></tr></table>
+    <h3>Daftar periksa minggu pertama</h3>
+    <div class="check"><ol>${["Masuk ke SISDAT dan ganti kata sandi.", "Baca menu Panduan untuk Pengurus Cabang.", "Periksa seluruh klub wilayah: nama, logo, banner, profil, dan status Terdaftar resmi.", "Ajukan akun Pengurus Klub untuk klub yang belum memiliki akun.", "Lengkapi data atlet (kelas, foto, IOF ID) dan tenaga ahli wilayah.", "Periksa peta wilayah di Galeri peta; tambahkan peta yang belum tercatat.", "Uji unduh satu kartu FIDI dan cocokkan ukurannya saat dicetak (skala 100%).", "Sosialisasikan alur pengajuan kepada pengurus klub di wilayah Anda."].map((x) => `<li><span class="box"></span>${x}</li>`).join("")}</ol></div>
+    <h3>Indikator wilayah yang tertib</h3>
+    <ul><li>Semua klub aktif memiliki akun Pengurus Klub, logo, dan profil lengkap.</li><li>Tidak ada pengajuan yang menunggu lebih dari 3 hari kerja.</li><li>Laporan bulanan terkirim sebelum tanggal 10 bulan berikutnya.</li><li>Seluruh atlet aktif memiliki foto dan kartu FIDI.</li></ul>` });
+
+  S.push({ title: "Tanya Jawab", html: `<div class="faq">${FAQ.filter((f) => f.roles.includes("cabang")).map((f) => `<div class="qa"><div class="q">${esc(f.q)}</div><div class="a">${esc(f.a)}</div></div>`).join("")}
+    <div class="qa"><div class="q">Kenapa saya tidak bisa mengubah klub atau atlet tertentu?</div><div class="a">Data tersebut dibuat oleh Pengurus Provinsi atau akun lain, sehingga tampil baca-saja. Hubungi Pengurus Provinsi atau ajukan perubahan lewat menu Pengajuan.</div></div>
+    <div class="qa"><div class="q">Klub di wilayah saya ingin punya akun sendiri. Apa yang harus dilakukan?</div><div class="a">Buka Klub &amp; atlet, klik Ajukan akun pada baris klub, lalu isi email dan kontak pengurus klub. Akun dibuat otomatis saat Pengurus Provinsi menyetujui, dan sandi awal diteruskan kepada klub.</div></div>
+    <div class="qa"><div class="q">Apakah klub membuat laporan sendiri?</div><div class="a">Tidak. Laporan tingkat klub dirangkum oleh Pengurus Cabang dalam laporan cabang ke Pengurus Provinsi.</div></div></div>` });
+
+  S.push(pick("Penutup"));
+  return S;
+}
+
+
+/* ---------------- Versi Pengurus Klub ---------------- */
+async function sectionsKlub(): Promise<Sec[]> {
+  const U = await sections(); figNo = 0;
+  const pick = (t: string) => U.find((x) => x.title === t)!;
+  const has = (g: GuideSection) => g.roles.includes("klub");
+  const flow = (steps: [string, string][]) => `<div class="flow v">${steps.map(([a, b], i) => `${i ? '<div class="arr">↓</div>' : ""}<div class="node${i === 0 ? " hi" : ""}"><b>${a}</b><span>${b}</span></div>`).join("")}</div>`;
+  const S: Sec[] = [];
+
+  S.push({ title: TAGLINE, html: `
+    <div class="hero-quote">“${TAGLINE}”</div>
+    <p>Dalam orienteering, setiap atlet berlari dengan rute pilihannya sendiri, tetapi semua memakai <b>peta yang sama</b>. Di FONI DKI Jakarta, peta itu adalah <b>SISDAT</b>: satu sumber data yang tampil otomatis di <b>${SITE}</b>.</p>
+    <div class="two">
+      <div class="card"><div class="k">Satu Peta</div><p>Profil klub dan data atlet Anda tersimpan di satu tempat dan menjadi data resmi FONI DKI Jakarta: tampil di halaman klub, tercetak di kartu FIDI, dan dipakai saat pemilihan delegasi.</p></div>
+      <div class="card"><div class="k">Seribu Sinergi</div><p>Klub mengajukan, Pengurus Cabang meninjau, Pengurus Provinsi menetapkan. Setiap pengajuan tercatat dan statusnya bisa Anda pantau kapan saja.</p></div>
+    </div>
+    <h3>Posisi Pengurus Klub</h3>
+    <div class="flow"><div class="node hi"><b>Pengurus Klub</b><span>mengajukan data atlet &amp; profil klub</span></div><div class="arr">→</div><div class="node"><b>Pengurus Cabang</b><span>meninjau &amp; menyetujui</span></div><div class="arr">→</div><div class="node"><b>Pengurus Provinsi</b><span>menetapkan &amp; membina</span></div><div class="arr">→</div><div class="node hi2"><b>Halaman klub</b><span>tampil di situs</span></div></div>
+    <h3>Manfaat bagi klub</h3>
+    <ul><li>Klub punya <b>halaman profil resmi</b> di situs FONI DKI Jakarta yang bisa dibagikan ke calon anggota dan mitra.</li><li>Atlet terdaftar resmi, lengkap dengan <b>IOF ID</b> dan <b>kartu anggota FIDI</b> ber-QR verifikasi.</li><li>Data atlet menjadi dasar pemilihan <b>delegasi</b> FONI DKI Jakarta, misalnya ke FORNAS.</li><li>Pengajuan ke Pengurus Cabang lebih cepat, tertulis, dan terlacak.</li></ul>` });
+
+  S.push(pick("Gambaran Umum Sistem"));
+
+  S.push({ title: "Peran Pengurus Klub", html: `
+    <p>${esc(ROLE_INTRO.klub.body)}</p>
+    <h3>Menu yang tersedia untuk akun Klub</h3>
+    <table class="grid"><tr><th style="width:28%">Menu</th><th>Yang bisa dilakukan</th></tr>
+      <tr><td>Klub saya</td><td>Melihat data klub dan atlet; mengajukan atlet baru, perubahan, atau penghapusan atlet; mengajukan perubahan profil klub; memantau Riwayat pengajuan; mengunduh kartu FIDI.</td></tr>
+      <tr><td>Rekap atlet</td><td>Melihat seluruh atlet klub beserta detail, poin, IOF ID, dan riwayat delegasi.</td></tr>
+      <tr><td>Pengajuan</td><td>Mengirim pengajuan (kegiatan, peta, sertifikasi SDM, umum) beserta lampiran ke Pengurus Cabang.</td></tr>
+      <tr><td>Delegasi</td><td>Melihat atlet klub yang diberangkatkan dan hasilnya (baca-saja).</td></tr>
+      <tr><td>Notifikasi, Panduan, Ubah kata sandi</td><td>Pemberitahuan keputusan, panduan khusus Pengurus Klub, dan keamanan akun.</td></tr></table>
+    <h3>Batas kewenangan</h3>
+    <div class="tips"><ul>
+      <li><b>Semua perubahan diajukan dulu.</b> Data atlet dan profil klub baru berlaku setelah <b>disetujui Pengurus Cabang</b> wilayah Anda.</li>
+      <li><b>Hanya klub sendiri.</b> Akun klub tidak dapat melihat data klub lain.</li>
+      <li><b>Wilayah dan status Terdaftar resmi</b> klub hanya bisa diubah oleh Pengurus Cabang.</li>
+      <li><b>Klub tidak membuat laporan.</b> Laporan tingkat klub dirangkum oleh Pengurus Cabang.</li>
+      <li>Satu klub hanya memiliki <b>satu akun Pengurus Klub</b>. Jangan meminjamkan akun; bila pengurus berganti, hubungi Pengurus Cabang agar akun dipindahkan.</li>
+    </ul></div>
+    <h3>Cara mendapatkan akun klub</h3>
+    ${flow([["Pengurus Klub", "Menghubungi Pengurus Cabang wilayah: nama klub, email, dan kontak pengurus"], ["Pengurus Cabang", "Mengajukan akun klub melalui SISDAT"], ["Pengurus Provinsi", "Menyetujui & membuat akun; email dan sandi awal diteruskan ke klub"], ["Pengurus Klub", "Masuk dan segera mengganti kata sandi"]])}` });
+
+  S.push({ title: "Halaman Klub di Website", html: `
+    <p>Setiap klub memiliki halaman resmi di <code>${SITE}/keanggotaan/&lt;nama-klub&gt;</code>. Isinya berasal dari data klub di SISDAT yang sudah disetujui.</p>
+    <table class="grid"><tr><th style="width:30%">Bagian halaman</th><th>Sumber data</th></tr>
+      <tr><td>Banner &amp; logo</td><td>Ubah profil klub. Tanpa banner, klub memakai banner bawaan FONI DKI Jakarta; logo tampil juga di pratinjau tautan WhatsApp.</td></tr>
+      <tr><td>Profil &amp; kontak</td><td>Tanggal berdiri, sekretariat, kontak, email, media sosial (opsional).</td></tr>
+      <tr><td>Susunan pengurus</td><td>Periode, ketua, sekretaris, bendahara. <b>Nomor WhatsApp pengurus tidak tampil di situs.</b></td></tr>
+      <tr><td>Daftar atlet</td><td>Nama, kelas, poin, dan IOF ID (tertaut ke IOF World Ranking). Atlet Nonaktif tidak tampil.</td></tr>
+      <tr><td>Tenaga ahli</td><td>Mapper, course planner, event adviser yang terhubung dengan klub.</td></tr>
+      <tr><td>Tombol berbagi</td><td>Bagikan, WhatsApp, dan Salin tautan.</td></tr></table>
+    ${await fig("pub-klub", "Contoh halaman profil klub di situs.")}
+    ${await fig("pub-keanggotaan", "Direktori Keanggotaan: klub dikelompokkan per wilayah.")}` });
+
+  S.push({ title: "Mengenal SISDAT", html: `
+    <h3>Cara masuk</h3>
+    <ol class="steps"><li>Buka <code>https://${SITE}/admin</code>.</li><li>Masukkan email dan kata sandi akun Pengurus Klub.</li><li>Setelah masuk pertama kali, segera <b>ganti kata sandi</b>: avatar di kanan atas → Ubah kata sandi (minimal 8 karakter, huruf dan angka).</li><li>Keluar (logout) setelah selesai, terutama di perangkat bersama.</li></ol>
+    ${await fig("adm-login", "Halaman masuk SISDAT.")}
+    <h3>Tampilan akun Pengurus Klub</h3>
+    <p>Setelah masuk, Anda langsung melihat menu yang menjadi hak klub. Seluruh data otomatis tersaring ke klub Anda.</p>
+    ${await fig("klb-dashboard", "Tampilan awal akun Pengurus Klub.")}
+    <table class="grid"><tr><th style="width:28%">Area</th><th>Fungsi</th></tr>
+      <tr><td>Menu samping</td><td>Klub saya, Rekap atlet, Pengajuan, Delegasi, Notifikasi, dan Panduan.</td></tr>
+      <tr><td>Bilah atas</td><td>Pencarian cepat, lonceng notifikasi (angka oranye = belum dibaca), dan menu akun.</td></tr>
+      <tr><td>Panduan</td><td>Panduan khusus Pengurus Klub beserta tanya jawab, selalu versi terbaru.</td></tr></table>
+    ${await fig("klb-panduan", "Menu Panduan pada akun Pengurus Klub.")}` });
+
+  S.push({ title: "Alur Pengajuan Klub", html: `
+    <p>Prinsipnya: <b>klub mengajukan, cabang meninjau</b>. Anda menerima notifikasi untuk setiap keputusan.</p>
+    <div class="flows">
+      <div><h4>1. Atlet baru, ubah, atau hapus atlet</h4>${flow([["Pengurus Klub", "Klub saya → Ajukan atlet baru / Ajukan ubah / Ajukan hapus"], ["Pengurus Cabang", "Menu Persetujuan atlet: Setujui atau Tolak dengan alasan"], ["Hasil", "Bila disetujui, data langsung berlaku dan tampil di situs"]])}</div>
+      <div><h4>2. Perubahan profil klub</h4>${flow([["Pengurus Klub", "Klub saya → Ubah profil klub (nama, logo, banner, kontak, pengurus)"], ["Pengurus Cabang", "Meninjau perubahan profil"], ["Hasil", "Halaman klub di situs diperbarui"]])}</div>
+      <div><h4>3. Pengajuan umum</h4>${flow([["Pengurus Klub", "Pengajuan → Buat pengajuan + lampiran"], ["Pengurus Cabang", "Setujui, Minta perbaikan, atau Tolak"], ["Perbaikan", "Perbaiki & ajukan ulang bila diminta"]])}</div>
+      <div><h4>4. Delegasi</h4>${flow([["Pengurus Provinsi", "Memasukkan atlet klub ke kategori lomba delegasi"], ["Pengurus Klub", "Menerima notifikasi, melihat di menu Delegasi"], ["Hasil lomba", "Notifikasi hasil: Finish, DNF, DSQ, atau DNS"]])}</div>
+    </div>
+    <h3>Status pengajuan</h3>
+    <table class="grid"><tr><th style="width:28%">Status</th><th>Arti dan tindakan</th></tr>
+      <tr><td>Menunggu</td><td>Belum ditinjau cabang. Masih bisa <b>dibatalkan</b> dari Riwayat pengajuan.</td></tr>
+      <tr><td>Minta perbaikan</td><td>Baca catatan peninjau, perbaiki, lalu ajukan ulang.</td></tr>
+      <tr><td>Disetujui</td><td>Perubahan berlaku. Pengajuan terkunci.</td></tr>
+      <tr><td>Ditolak</td><td>Tidak diterapkan; alasan tercantum. Ajukan baru bila perlu.</td></tr></table>
+    <p class="muted">Buka bagian <b>Pelacakan</b> pada pengajuan untuk melihat siapa yang meninjau dan kapan (WIB).</p>` });
+
+  let mods = `<p>Panduan setiap menu yang tersedia untuk akun Pengurus Klub. Isinya sama dengan menu <b>Panduan</b> di SISDAT.</p>`;
+  const groups: [string, string, string[]][] = [
+    ["A", "Dasar penggunaan", ["navigasi", "notifikasi", "sandi"]],
+    ["B", "Klub & atlet", ["klub-saya", "atlet", "delegasi"]],
+    ["C", "Pengajuan", ["pengajuan"]],
+    ["D", "Situs & jejak data", ["situs-publik", "pelacakan"]],
+  ];
+  for (const [k, title, ids] of groups) {
+    mods += `<h3 class="grp">${k}. ${title}</h3>`;
+    let i = 0;
+    for (const id of ids.filter((x) => G[x] && has(G[x]))) mods += await moduleBlock(id, `${k}${++i}`);
+  }
+  S.push({ title: "Panduan Menu untuk Klub", html: mods });
+
+  S.push(pick("Kartu Anggota FIDI"));
+  S.push(pick("Keamanan & Privasi Data"));
+
+  S.push({ title: "Agenda Rutin Pengurus Klub", html: `
+    <table class="grid"><tr><th style="width:20%">Waktu</th><th>Kegiatan di SISDAT</th></tr>
+      <tr><td><b>Setiap ada perubahan</b></td><td>Ajukan atlet baru, atlet yang keluar (hapus) atau berubah kelas, segera setelah terjadi.</td></tr>
+      <tr><td><b>Setiap minggu</b></td><td>Cek notifikasi dan Riwayat pengajuan; tindak lanjuti yang berstatus Minta perbaikan.</td></tr>
+      <tr><td><b>Setiap bulan</b></td><td>Pastikan foto, kelas, dan IOF ID atlet lengkap. Sampaikan kegiatan klub kepada Pengurus Cabang untuk dirangkum dalam laporan cabang.</td></tr>
+      <tr><td><b>Pergantian pengurus</b></td><td>Ajukan Ubah profil klub: periode dan susunan pengurus baru. Bila pemegang akun berganti, hubungi Pengurus Cabang.</td></tr>
+      <tr><td><b>Setiap tahun</b></td><td>Cetak ulang kartu FIDI atlet (berlaku sampai 31 Desember tahun berikutnya). Ajukan status Nonaktif untuk atlet yang sudah tidak aktif.</td></tr></table>
+    <h3>Daftar periksa minggu pertama</h3>
+    <div class="check"><ol>${["Masuk ke SISDAT dan ganti kata sandi.", "Baca menu Panduan untuk Pengurus Klub.", "Periksa profil klub; ajukan logo, banner, kontak, dan susunan pengurus bila belum lengkap.", "Ajukan seluruh atlet aktif klub (nama, jenis kelamin, kelas, foto, IOF ID bila ada).", "Pantau Riwayat pengajuan sampai disetujui Pengurus Cabang.", "Buka halaman klub di situs dan periksa tampilannya.", "Unduh dan cetak kartu FIDI atlet (skala 100%, ukuran CR80).", "Bagikan tautan halaman klub ke anggota dan calon anggota."].map((x) => `<li><span class="box"></span>${x}</li>`).join("")}</ol></div>
+    <h3>Tips data atlet yang baik</h3>
+    <ul><li>Foto persegi dengan wajah di tengah dan latar polos agar kartu FIDI tampil rapi.</li><li>Tulis nama lengkap sesuai identitas; nama panjang otomatis disingkat di sisi depan kartu.</li><li>Isi IOF ID hanya bila atlet sudah terdaftar di IOF; satu IOF ID untuk satu atlet.</li><li>Data diri (tanggal lahir, kontak, alamat, SI card) aman: tidak tampil di situs publik.</li></ul>` });
+
+  S.push({ title: "Tanya Jawab", html: `<div class="faq">${FAQ.filter((f) => f.roles.includes("klub")).map((f) => `<div class="qa"><div class="q">${esc(f.q)}</div><div class="a">${esc(f.a)}</div></div>`).join("")}
+    <div class="qa"><div class="q">Atlet yang saya ajukan belum tampil di situs?</div><div class="a">Atlet tampil setelah pengajuan disetujui Pengurus Cabang. Periksa statusnya di Riwayat pengajuan; bila lama tertunda, hubungi Pengurus Cabang wilayah Anda.</div></div>
+    <div class="qa"><div class="q">Bisakah saya mengubah wilayah klub?</div><div class="a">Tidak. Wilayah dan status Terdaftar resmi hanya diubah oleh Pengurus Cabang.</div></div>
+    <div class="qa"><div class="q">Apakah klub perlu membuat laporan?</div><div class="a">Tidak. Sampaikan kegiatan dan prestasi klub kepada Pengurus Cabang; laporan dirangkum dalam laporan cabang ke Pengurus Provinsi.</div></div></div>` });
+
+  S.push(pick("Penutup"));
+  return S;
+}
+
 /* ---------------- Tata letak ---------------- */
 const MARGIN = { top: "22mm", bottom: "22mm", left: "22mm", right: "20mm" };
 const FONT = `"Helvetica Neue",Helvetica,Arial,sans-serif`;
@@ -368,17 +642,19 @@ function coverArt() {
 }
 
 const cover = `<div class="cover">${coverArt()}<div class="bar"></div><div class="logo"><img src="${logo}"/></div>
-  <div class="badge">Bahan Sosialisasi Internal</div>
-  <h1>Website &amp; SISDAT<small>FONI DKI Jakarta</small></h1>
-  <div class="sub">Panduan pengenalan situs resmi dan Sistem Data (SISDAT) untuk Pengurus Provinsi, Pengurus Cabang, dan Pengurus Klub.</div>
-  <div class="pills"><span>Website Publik</span><span>SISDAT</span><span>Kartu FIDI</span></div>
+  <div class="badge">${CABANG ? "Panduan Pengurus Cabang" : KLUB ? "Panduan Pengurus Klub" : "Bahan Sosialisasi Internal"}</div>
+  <h1>${CABANG ? "SISDAT untuk Pengurus Cabang" : KLUB ? "SISDAT untuk Pengurus Klub" : "Website &amp; SISDAT"}<small>FONI DKI Jakarta</small></h1>
+  <div class="sub">${CABANG ? "Bahan sosialisasi Website dan Sistem Data (SISDAT) khusus Pengurus Cabang: Jakarta Pusat, Utara, Barat, Selatan, Timur, dan Kepulauan Seribu." : KLUB ? "Bahan sosialisasi Website dan Sistem Data (SISDAT) khusus Pengurus Klub anggota FONI DKI Jakarta." : "Panduan pengenalan situs resmi dan Sistem Data (SISDAT) untuk Pengurus Provinsi, Pengurus Cabang, dan Pengurus Klub."}</div>
+  <div class="pills">${(CABANG ? ["Klub & Atlet", "Persetujuan", "Laporan", "Kartu FIDI"] : KLUB ? ["Klub Saya", "Ajukan Atlet", "Kartu FIDI"] : ["Website Publik", "SISDAT", "Kartu FIDI"]).map((x) => `<span>${x}</span>`).join("")}</div>
   <div class="tag">Satu Peta,<br/><span>Seribu Sinergi</span></div>
   <div class="foot"><div>Federasi Orienteering Nasional Indonesia<br/>Pengurus Provinsi DKI Jakarta · Desember 2026</div><div class="conf">DOKUMEN INTERNAL<br/>Tidak untuk disebarluaskan</div></div></div>`;
 
 const foreword = `<h2 class="title">Kata Pengantar</h2>
   <p>Puji syukur kami panjatkan ke hadirat Tuhan Yang Maha Esa. Seiring bertambahnya klub, atlet, tenaga ahli, dan kegiatan orienteering di DKI Jakarta, kebutuhan akan data yang rapi, mutakhir, dan mudah diakses menjadi semakin penting.</p>
   <p>FONI Pengurus Provinsi DKI Jakarta kini memiliki <b>situs resmi ${SITE}</b> dan <b>SISDAT (Sistem Data)</b>, panel kerja bersama bagi Pengurus Provinsi, Pengurus Cabang, dan Pengurus Klub. Dengan usungan <b>“${TAGLINE}”</b>, seluruh data organisasi kita kelola dalam satu wadah yang sama, dengan alur kerja yang berjenjang, transparan, dan tercatat.</p>
-  <p>Dokumen ini disusun sebagai bahan sosialisasi internal: memperkenalkan halaman-halaman situs, menjelaskan peran dan hak akses, alur kerja, panduan setiap menu, kartu anggota FIDI, serta ketentuan keamanan dan privasi data. Kami berharap seluruh pengurus dapat menggunakannya sebagai pegangan dalam memulai dan menjalankan sistem ini.</p>
+  ${KLUB ? `<p>Klub adalah ujung tombak pembinaan orienteering: di klublah atlet berlatih, tumbuh, dan berprestasi. Karena itu data klub dan atlet yang lengkap dan benar menjadi fondasi seluruh data organisasi.</p>
+  <p>Dokumen ini disusun khusus bagi Pengurus Klub: menu yang tersedia, cara mengajukan atlet dan perubahan profil klub, alur persetujuan oleh Pengurus Cabang, kartu anggota FIDI, agenda rutin, serta ketentuan keamanan dan privasi data.</p>` : CABANG ? `<p>Pengurus Cabang adalah simpul utama sistem ini: penghubung antara klub-klub di wilayah dan Pengurus Provinsi. Kelengkapan data klub, atlet, tenaga ahli, dan peta di setiap wilayah sangat menentukan mutu data organisasi secara keseluruhan.</p>
+  <p>Dokumen ini disusun khusus bagi Pengurus Cabang: tugas dan batas kewenangan, menu yang tersedia, alur kerja dengan klub dan provinsi, panduan setiap menu beserta tampilan layar akun cabang, kartu anggota FIDI, agenda rutin, serta ketentuan keamanan dan privasi data.</p>` : `<p>Dokumen ini disusun sebagai bahan sosialisasi internal: memperkenalkan halaman-halaman situs, menjelaskan peran dan hak akses, alur kerja, panduan setiap menu, kartu anggota FIDI, serta ketentuan keamanan dan privasi data. Kami berharap seluruh pengurus dapat menggunakannya sebagai pegangan dalam memulai dan menjalankan sistem ini.</p>`}
   <p>Kami mengucapkan terima kasih kepada seluruh pengurus, klub, atlet, dan tenaga ahli atas dukungan dan partisipasinya. Mari bersama mengisi peta ini dengan data yang lengkap dan sinergi yang kuat.</p>
   <p style="margin-top:6mm">Jakarta, Desember 2026<br/>FONI Pengurus Provinsi DKI Jakarta</p>
   <div class="sign"><div>Ketua Umum<div class="space"></div><div class="nm">${SIGN.chair}</div></div><div>Sekretaris Umum<div class="space"></div><div class="nm">${SIGN.secretary}</div></div></div>`;
@@ -407,7 +683,7 @@ const render = async (html: string, path: string, margin: boolean) => {
   await page.close();
 };
 
-const secs = await sections();
+const secs = CABANG ? await sectionsCabang() : KLUB ? await sectionsKlub() : await sections();
 const tmpCover = `${OUT}/.cover.pdf`, tmpBody = `${OUT}/.body.pdf`;
 await render(`<!doctype html><html><head><meta charset="utf-8"/><style>${COVER_CSS}</style></head><body>${cover}</body></html>`, tmpCover, false);
 await render(body(secs, secs.map(() => null)), tmpBody, true);
@@ -425,11 +701,11 @@ out.getPages().forEach((pg, i) => {
   if (i === 0) return;
   const { width } = pg.getSize(), y = 11 * mm, left = 22 * mm, right = width - 20 * mm;
   pg.drawLine({ start: { x: left, y: y + 9 }, end: { x: right, y: y + 9 }, thickness: 0.5, color: rgb(0.85, 0.87, 0.9) });
-  pg.drawText("Sosialisasi Website & SISDAT - FONI Pengprov DKI Jakarta - Satu Peta, Seribu Sinergi - INTERNAL", { x: left, y, size: 7.2, font, color: grey });
+  pg.drawText(`${CABANG ? "Panduan Pengurus Cabang - SISDAT" : KLUB ? "Panduan Pengurus Klub - SISDAT" : "Sosialisasi Website & SISDAT"} - FONI Pengprov DKI Jakarta - Satu Peta, Seribu Sinergi - INTERNAL`, { x: left, y, size: 7.2, font, color: grey });
   const label = `Halaman ${i + 1} dari ${total}`, w = font.widthOfTextAtSize(label, 7.2);
   pg.drawText(label, { x: right - w, y, size: 7.2, font, color: grey });
 });
-out.setTitle("Sosialisasi Website & SISDAT FONI DKI Jakarta"); out.setAuthor("FONI Pengurus Provinsi DKI Jakarta"); out.setSubject(TAGLINE);
+out.setTitle(CABANG ? "Panduan SISDAT untuk Pengurus Cabang FONI DKI Jakarta" : KLUB ? "Panduan SISDAT untuk Pengurus Klub FONI DKI Jakarta" : "Sosialisasi Website & SISDAT FONI DKI Jakarta"); out.setAuthor("FONI Pengurus Provinsi DKI Jakarta"); out.setSubject(TAGLINE);
 writeFileSync(`${OUT}/${FILE}.pdf`, await out.save());
 unlinkSync(tmpCover); unlinkSync(tmpBody);
 await browser.close();
