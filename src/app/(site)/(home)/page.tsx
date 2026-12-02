@@ -47,6 +47,7 @@ export default async function Home() {
     { data: allEventsData },
     { data: partnersData },
     hero,
+    { data: latestNewsData },
   ] = await Promise.all([
     supabase.from("athletes").select("id", { count: "exact", head: true }),
     supabase
@@ -65,7 +66,18 @@ export default async function Home() {
       .eq("is_active", true)
       .order("sort_order"),
     fetchHero(supabase),
+    supabase
+      .from("berita")
+      .select("id,slug,title,excerpt,category,image,published_at")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false })
+      .limit(4),
   ]);
+
+  type LatestNews = { id: string; slug: string; title: string; excerpt: string | null; category: string | null; image: string | null; published_at: string };
+  const [headline, ...moreNews] = (latestNewsData ?? []) as LatestNews[];
+  const newsDate = (d: string) =>
+    new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
   const partners = (partnersData ?? []) as { id: string; name: string; logo: string | null; link: string | null }[];
 
@@ -425,6 +437,72 @@ export default async function Home() {
           </div>
         )}
       </section>
+
+      {/* 5b. Berita Terbaru: 1 sorotan besar + 3 ringkas */}
+      {headline ? (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-16 sm:mb-20 md:mb-32">
+          <div className="flex items-end justify-between gap-4 mb-6 sm:mb-10 px-2 sm:px-0">
+            <div>
+              <div className="flex items-center gap-3 mb-3 sm:mb-4">
+                <div className="w-8 h-0.5 bg-foni-orange"></div>
+                <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Kabar Terkini</span>
+              </div>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight">Berita Terbaru</h2>
+            </div>
+            <Link
+              href="/berita"
+              className="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-bold text-foni-navy transition-colors hover:border-foni-navy hover:bg-foni-navy hover:text-white"
+            >
+              Berita lainnya
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+
+          <div className={`grid gap-5 sm:gap-6 ${moreNews.length ? "lg:grid-cols-12" : ""}`}>
+            <Link
+              href={`/berita/${headline.slug}`}
+              className={`group relative flex min-h-[340px] sm:min-h-[420px] overflow-hidden rounded-3xl md:rounded-[2.5rem] bg-foni-navy ${moreNews.length ? "lg:col-span-7" : ""}`}
+            >
+              {headline.image ? (
+                <Image src={headline.image} alt={headline.title} fill priority={false} sizes="(min-width:1024px) 58vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+              ) : null}
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent" />
+              <div className="relative mt-auto w-full p-6 sm:p-8 md:p-10 text-white">
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+                  {headline.category ? <span className="rounded-full bg-foni-orange px-3 py-1 text-white">{headline.category}</span> : null}
+                  <span className="inline-flex items-center gap-1.5 text-white/80"><Calendar className="h-3.5 w-3.5" />{newsDate(headline.published_at)}</span>
+                </div>
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-black leading-tight line-clamp-3">{headline.title}</h3>
+                {headline.excerpt ? <p className="mt-3 hidden sm:block text-sm md:text-base text-white/75 leading-relaxed line-clamp-2">{headline.excerpt}</p> : null}
+                <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white">
+                  Baca selengkapnya <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </span>
+              </div>
+            </Link>
+
+            {moreNews.length ? (
+              <ul className="flex flex-col divide-y divide-slate-100 rounded-3xl md:rounded-[2.5rem] border border-slate-200 bg-white px-4 sm:px-6 lg:col-span-5">
+                {moreNews.map((n) => (
+                  <li key={n.id}>
+                    <Link href={`/berita/${n.slug}`} className="group flex items-center gap-4 py-4 sm:py-5">
+                      <div className="relative h-20 w-24 sm:h-24 sm:w-32 shrink-0 overflow-hidden rounded-2xl bg-slate-100">
+                        {n.image ? <Image src={n.image} alt={n.title} fill sizes="128px" className="object-cover transition-transform duration-500 group-hover:scale-105" /> : null}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="mb-1.5 flex items-center gap-2 text-[11px] sm:text-xs font-bold text-slate-400">
+                          {n.category ? <span className="text-foni-orange uppercase tracking-wide">{n.category}</span> : null}
+                          <span>{newsDate(n.published_at)}</span>
+                        </div>
+                        <h3 className="text-[15px] sm:text-base font-bold leading-snug text-slate-900 line-clamp-2 group-hover:text-foni-navy">{n.title}</h3>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       {/* 6. Prestasi FORNAS: gaya lembar hasil lomba */}
       <section className="relative overflow-hidden bg-foni-navy py-14 text-white sm:py-24">
