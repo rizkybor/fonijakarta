@@ -4,7 +4,7 @@
  * Keluaran: assets/promo/teaser/ (gitignored lewat /assets/promo/)
  * Jalankan: npx tsx scripts/promo-teaser.mts
  */
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 import { mkdirSync } from "node:fs";
 
 const OUT = "assets/promo/teaser";
@@ -75,9 +75,9 @@ const pill = (x: number, y: number, t: string, center = true) => { const w = t.l
   return `<rect x="${center ? x - w / 2 : x}" y="${y}" width="${w}" height="56" rx="28" fill="none" stroke="${ORANGE}" stroke-opacity=".7" stroke-width="2"/><text x="${center ? x : x + w / 2}" y="${y + 37}" ${F} font-size="24" font-weight="700" letter-spacing="5" fill="${ORANGE}" text-anchor="middle">${esc(t)}</text>`; };
 const lines = (x: number, y: number, arr: string[], size: number, lh: number, attrs = "") => arr.map((t, i) => `<text x="${x}" y="${y + i * lh}" ${F} font-size="${size}" ${attrs}>${t}</text>`).join("");
 
-async function frame(name: string, svg: string, layers: sharp.OverlayOptions[] = [], withLogo = true) {
+async function frame(name: string, svg: string, layers: OverlayOptions[] = [], withLogo = true) {
   const base = sharp(Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`));
-  const comps: sharp.OverlayOptions[] = [...layers];
+  const comps: OverlayOptions[] = [...layers];
   if (withLogo) comps.push({ input: logoWhite.buf, left: Math.round(W / 2 - logoWhite.w / 2), top: 150 });
   await base.composite(comps).png().toFile(`${OUT}/${name}.png`);
   console.log(`${OUT}/${name}.png`);
