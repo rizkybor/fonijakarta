@@ -51,6 +51,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 38 | `20261201003800_berita_image_credit.sql` | Berita: `image_credit` dan `image_credit_url` (sumber gambar utama, opsional); kredit gambar di isi berita disimpan di HTML konten |
 | 39 | `20261202003900_berita_meta_description.sql` | Berita: `meta_description` opsional (maks 300) untuk mesin pencari & pratinjau tautan; bawaan memakai ringkasan |
 | 40 | `20261205004000_role_humas.sql` | Peran baru **humas** (Humas Pengurus Provinsi): constraint peran, hak bawaan di `role_permissions` (tampilan situs, berita, events & kalender, galeri, mitra & sponsor, pengumuman, lihat delegasi), `set_permission()` menerima humas, policy storage hapus/ubah mengikuti hak modul, penerima pengumuman mencakup humas |
+| 41 | `20261205004100_menu_situs.sql` | Menu situs publik: `site_settings` kunci `menu` (aktif/nonaktif per menu), hak baru `menu.manage` (bawaan Admin Provinsi; Humas/Cabang/Klub tidak), policy `beranda.manage` tidak lagi boleh menulis kunci `menu` |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
