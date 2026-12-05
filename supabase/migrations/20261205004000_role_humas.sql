@@ -13,6 +13,15 @@ ALTER TABLE public.admin_users
     ADD CONSTRAINT admin_users_role_check
     CHECK (role IN ('superadmin', 'admin', 'humas', 'cabang', 'klub'));
 
+-- 1b) Cakupan akun: Humas seperti Pengurus Provinsi, tanpa wilayah dan tanpa klub (constraint dari migrasi 0800)
+ALTER TABLE public.admin_users DROP CONSTRAINT IF EXISTS admin_users_scope_check;
+ALTER TABLE public.admin_users
+    ADD CONSTRAINT admin_users_scope_check CHECK (
+        (role IN ('superadmin', 'admin', 'humas') AND region IS NULL AND klub_id IS NULL) OR
+        (role = 'cabang' AND region IS NOT NULL AND klub_id IS NULL) OR
+        (role = 'klub'   AND klub_id IS NOT NULL)
+    );
+
 -- 2) Izinkan 'humas' pada role_permissions.role (constraint bawaan dari CREATE TABLE migrasi 1800)
 ALTER TABLE public.role_permissions DROP CONSTRAINT IF EXISTS role_permissions_role_check;
 ALTER TABLE public.role_permissions
