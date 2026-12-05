@@ -56,6 +56,12 @@ export const GUIDE: GuideSection[] = [
     tips: ["Wilayah yang disembunyikan tidak menghapus data; peta, klub, atlet, dan SDM-nya tetap ada di SISDAT dan bisa ditampilkan lagi.", "Halaman detail klub dari wilayah yang disembunyikan juga tidak bisa dibuka publik."],
   },
   {
+    id: "maintenance", title: "Mode maintenance", roles: PROV, perms: ["menu.manage"], href: "/admin/menu",
+    summary: "Menutup sementara situs publik saat perbaikan. Pengunjung hanya melihat layar \"Situs sedang dalam perbaikan\"; SISDAT tetap berjalan seperti biasa.",
+    steps: ["Buka Menu & maintenance, nyalakan sakelar Mode maintenance.", "Ubah judul dan pesan bila perlu, isi perkiraan selesai (opsional, WIB), lalu klik Simpan mode maintenance.", "Klik Pratinjau situs untuk melihat situs asli di peramban Anda (muncul pita kuning \"Mode pratinjau\"). Klik Lihat seperti publik atau Keluar pratinjau untuk kembali melihat layar perbaikan.", "Setelah selesai, matikan sakelar dan simpan; situs langsung terbuka kembali."],
+    tips: ["Selama aktif, dashboard menampilkan peringatan agar mode ini tidak lupa dimatikan.", "Pratinjau hanya untuk akun Pengurus Provinsi (Superadmin, Admin, Humas) dan hanya berlaku di peramban yang dipakai.", "Mesin pencari diminta tidak mengindeks halaman selama maintenance.", "Halaman verifikasi kartu anggota juga ikut tertutup selama maintenance."],
+  },
+  {
     id: "menu-situs", title: "Menu situs", roles: PROV, perms: ["menu.manage"], href: "/admin/menu",
     summary: "Mengaktifkan atau menonaktifkan menu situs publik: Profil, Berita, Event, Galeri, Galeri Peta, Keanggotaan, dan Hubungi Kami. Beranda selalu aktif.",
     steps: ["Geser sakelar menu yang ingin ditampilkan atau disembunyikan.", "Klik Simpan menu situs; navigasi, footer, dan sitemap situs langsung diperbarui."],

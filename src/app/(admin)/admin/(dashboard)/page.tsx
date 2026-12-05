@@ -12,6 +12,7 @@ import AnnouncementBanner from "@/components/admin/AnnouncementBanner";
 import { Badge, ButtonLink, EmptyState, Notice, Panel, PanelHeader } from "@/components/admin/ui";
 import { todayJakarta } from "@/lib/events";
 import { CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
+import { fetchMaintenance } from "@/lib/maintenance";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -91,6 +92,15 @@ export default async function AdminDashboardPage({
       />
       {forbidden ? <div className="mb-4"><Notice tone="warning">{forbidden === "2" ? "Data itu dibuat akun lain (Pengurus Provinsi). Pengurus Cabang hanya bisa mengubah atau menghapus data yang dibuatnya sendiri." : "Halaman itu tidak tersedia untuk peran akun Anda."}</Notice></div> : null}
       <AnnouncementBanner />
+      {(await fetchMaintenance()).enabled ? (
+        <div className="mb-3">
+          <Notice tone="warning">
+            <span className="font-semibold">Mode maintenance aktif.</span> Situs publik sedang ditutup dan pengunjung hanya melihat layar perbaikan.{" "}
+            <Link href="/admin/menu" className="font-semibold underline underline-offset-2">Kelola</Link>{" · "}
+            <a href="/admin/pratinjau" target="_blank" rel="noopener" className="font-semibold underline underline-offset-2">Pratinjau situs</a>
+          </Notice>
+        </div>
+      ) : null}
 
       {/* Perlu tindakan */}
       {session.reportCount > 0 ? (
@@ -217,6 +227,15 @@ async function HumasDashboard({ session, forbidden }: { session: AdminSession; f
       <PageHeader title="Dashboard" description="Ringkasan konten dan komunikasi publik FONI Pengprov DKI Jakarta." actions={<ButtonLink href="/admin/panduan" variant="secondary" size="sm">Panduan</ButtonLink>} />
       {forbidden ? <div className="mb-4"><Notice tone="warning">Halaman itu tidak tersedia untuk peran Humas.</Notice></div> : null}
       <AnnouncementBanner />
+      {(await fetchMaintenance()).enabled ? (
+        <div className="mb-3">
+          <Notice tone="warning">
+            <span className="font-semibold">Mode maintenance aktif.</span> Situs publik sedang ditutup dan pengunjung hanya melihat layar perbaikan.{" "}
+            <Link href="/admin/menu" className="font-semibold underline underline-offset-2">Kelola</Link>{" · "}
+            <a href="/admin/pratinjau" target="_blank" rel="noopener" className="font-semibold underline underline-offset-2">Pratinjau situs</a>
+          </Notice>
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {stats.map((s) => (
           <Link key={s.label} href={s.href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-all hover:-translate-y-px hover:border-foni-navy/30 hover:shadow-md hover:shadow-foni-navy/5">

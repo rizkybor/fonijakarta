@@ -14,7 +14,7 @@ export type Permission = { key: PermissionKey; label: string; group: string; des
 
 export const PERMISSIONS: Permission[] = [
   { group: "Konten", key: "beranda.manage", label: "Tampilan situs", href: "/admin/beranda", description: "Mengatur bagian utama beranda (video atau slide gambar) dan wilayah yang tampil di Galeri peta serta Keanggotaan." },
-  { group: "Konten", key: "menu.manage", label: "Menu situs", href: "/admin/menu", description: "Mengaktifkan dan menonaktifkan menu di situs publik (Profil, Berita, Event, Galeri, Galeri Peta, Keanggotaan, Hubungi Kami). Menu nonaktif hilang dari navigasi dan halamannya tidak bisa dibuka." },
+  { group: "Konten", key: "menu.manage", label: "Menu situs & maintenance", href: "/admin/menu", description: "Mengaktifkan mode maintenance (situs publik ditutup sementara) serta mengaktifkan dan menonaktifkan menu di situs publik (Profil, Berita, Event, Galeri, Galeri Peta, Keanggotaan, Hubungi Kami). Menu nonaktif hilang dari navigasi dan halamannya tidak bisa dibuka." },
   { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
   { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event, dokumen internal, dan hasil lomba yang tampil di situs." },
   { group: "Konten", key: "galeri.manage", label: "Galeri kegiatan", href: "/admin/galeri", description: "Mengelola album foto kegiatan (kejuaraan, latihan, workshop, mini event, lainnya) dan menandai album prestasi." },

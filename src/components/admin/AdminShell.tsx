@@ -29,7 +29,7 @@ const NAV: Item[] = [
   { group: "Umum", href: "/admin/panduan", label: "Panduan", icon: BookOpen, roles: ["superadmin", "admin", "humas", "cabang", "klub"] },
   { group: "Konten", href: "/admin/beranda", label: "Beranda", icon: MonitorPlay, perms: ["beranda.manage"] },
   { group: "Konten", href: "/admin/wilayah", label: "Wilayah di situs", icon: MapPinned, perms: ["beranda.manage"] },
-  { group: "Konten", href: "/admin/menu", label: "Menu situs", icon: PanelTop, perms: ["menu.manage"] },
+  { group: "Konten", href: "/admin/menu", label: "Menu & maintenance", icon: PanelTop, perms: ["menu.manage"] },
   { group: "Konten", href: "/admin/berita", label: "Berita", icon: Newspaper, perms: ["berita.manage"] },
   { group: "Konten", href: "/admin/events", label: "Events", icon: CalendarDays, perms: ["events.manage"] },
   { group: "Konten", href: "/admin/kalender", label: "Kalender", icon: CalendarRange, perms: ["events.manage"] },
