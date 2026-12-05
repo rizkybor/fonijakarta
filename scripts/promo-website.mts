@@ -200,73 +200,97 @@ async function clubScreen() {
 }
 const klubHead = await clubScreen();
 
-// ---------- Feed pembuka ----------
-const feed0 = svg(1080, 1350, `<rect width="1080" height="1350" fill="${NAVY}"/>
-  ${contours(1080, 1350, [{ x: 860, y: 260, r: 420, rings: 14, seed: 2.9 }, { x: 160, y: 1180, r: 380, rings: 12, seed: 5.6 }], "#ffffff", 0.08)}
-  <image href="${logoW}" x="72" y="80" width="230" height="100"/>
-  ${pill(72, 300, "ADA YANG BARU", ORANGE, NAVY, 22)}
-  ${lines(72, 470, 92, "#fff", ["Website baru", "FONI DKI Jakarta"], 104, 800, 'letter-spacing="-2.5"')}${t(72, 678, 92, ORANGE, "telah hadir.", 800, 'letter-spacing="-2.5"')}
-  ${lines(72, 760, 30, "rgba(255,255,255,0.75)", ["Ikuti lintasannya, kenali fitur-fiturnya."], 44)}
-  ${courseSlice(1)}
-  ${t(72, 1290, 30, "#fff", URL_TXT, 800)}${t(1008, 1290, 26, ORANGE, "Geser  →", 800, 'text-anchor="end"')}`);
-
-const feed1 = F(2, `${contours(1080, 1350, [{ x: 980, y: 180, r: 320, rings: 12, seed: 2.1 }, { x: 60, y: 1180, r: 300, rings: 10, seed: 4.4 }])}
-  ${header()}
-  ${pill(72, 214, "WEBSITE BARU", ORANGE, NAVY)}
-  ${lines(72, 352, 70, INK, ["Satu alamat untuk", "orienteering Jakarta"], 80, 800, 'letter-spacing="-1.5"')}
-  ${lines(72, 486, 26, MUTED, ["Berita, event, galeri, peta, dan direktori klub", "FONI DKI Jakarta kini hadir di satu website."], 38)}
-  ${browser(72, 590, 936, 540, beritaPage, "b1")}
-`);
-
-const feed2 = F(3, `${contours(1080, 1350, [{ x: 1000, y: 1150, r: 320, rings: 12, seed: 1.6 }])}
-  ${header()}
-  ${pill(72, 214, "KEANGGOTAAN", NAVY, "#fff")}
-  ${lines(72, 344, 60, INK, ["Kenali klub orienteering", "di setiap wilayah"], 70, 800, 'letter-spacing="-1.2"')}
-  ${check(72, 520, "Profil klub", "logo, banner, kontak, dan pengurus")}
-  ${check(72, 620, "Daftar atlet", "kelas, poin peringkat, dan IOF ID")}
-  ${check(72, 720, "Tenaga ahli", "mapper, course planner, event adviser")}
-  ${check(72, 820, "Bagikan halaman klub", "dengan pratinjau logo di WhatsApp")}
-  ${phone(640, 440, 380, 720, klubHead, "p2")}
-  ${box3.svg}`);
-
-const feed3 = F(4, `${contours(1080, 1350, [{ x: 160, y: 1100, r: 300, rings: 11, seed: 3.3 }, { x: 980, y: 260, r: 240, rings: 9, seed: 5.2 }])}
-  ${header()}
-  ${pill(72, 214, "GALERI PETA", MAGENTA, "#fff")}
-  ${lines(72, 344, 60, INK, ["Peta orienteering", "Jakarta, per wilayah"], 70, 800, 'letter-spacing="-1.2"')}
-  <g filter="url(#sh)"><rect x="530" y="430" width="478" height="${478 * 1075 / 798}" rx="22" fill="#fff"/></g>
-  <defs>${clip("c3", 530, 430, 478, 478 * 1075 / 798, 22)}</defs><image href="${petaCard}" x="530" y="430" width="478" height="${478 * 1075 / 798}" clip-path="url(#c3)"/>
-  ${check(72, 520, "Peta terbaru & lama", "dihitung dari tahun pembaruan")}
-  ${check(72, 620, "Mapper & riwayat", "pembuat dan setiap pembaruan")}
-  ${check(72, 720, "Cari & saring", "wilayah, jenis peta, status")}
-  ${check(72, 820, "Minta akses peta", "langsung ke kontak pemetaan")}
-  ${box4.svg}`);
-
-const feed4 = F(5, `${contours(1080, 1350, [{ x: 940, y: 1180, r: 320, rings: 12, seed: 2.7 }])}
-  ${header()}
-  ${pill(72, 214, "EVENT & KALENDER", ORANGE, NAVY)}
-  ${lines(72, 344, 60, INK, ["Jadwal, kalender,", "dan hasil lomba"], 70, 800, 'letter-spacing="-1.2"')}
-  ${lines(72, 462, 23, MUTED, ["Pantau kompetisi, latihan, dan workshop dalam kalender bulanan,", "lalu lihat dokumentasi kegiatan di Galeri."], 32)}
-  ${calendar(72, 520, 936, 60, true)}
-  ${box5.svg}
-`);
-
 const qrSvg = async (size: number, color = NAVY) => {
   const s = await QRCode.toString(SITE, { type: "svg", margin: 0, color: { dark: color, light: "#00000000" }, errorCorrectionLevel: "M" });
   return dataUri(Buffer.from(s), "image/svg+xml") + `#${size}`;
 };
+
+// ---------- Feed (1080×1350) bergaya Apple, selaras dengan story-instagram ----------
+const FSF = `font-family="Helvetica Neue, Helvetica, Arial, sans-serif"`;
+const FW = 1080, FH = 1350, F_BG = "#f5f5f7", F_TXT = "#1d1d1f", F_SUB = "#6e6e73", F_LINK = "#0b57d0", F_EYE = "#bf4800";
+const fc = (y: number, size: number, fill: string, s: string, weight = 600, extra = "") =>
+  `<text x="540" y="${y}" font-size="${size}" fill="${fill}" ${FSF} font-weight="${weight}" text-anchor="middle" ${extra}>${esc(s)}</text>`;
+const softF = `<filter id="soft" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="36" stdDeviation="40" flood-color="#000" flood-opacity="0.13"/></filter>`;
+/** Kerangka feed: logo, label, judul 2 baris, subjudul, baris tautan biru, visual di bawah (boleh melewati tepi bawah). */
+function apple(o: { eyebrow: string; title: [string, string]; sub: string[]; link: string[]; visual: string; page: number }) {
+  const subY = 478, linkY = subY + o.sub.length * 44 + 30;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${FW}" height="${FH}" viewBox="0 0 ${FW} ${FH}"><defs>${shadow}${softF}</defs>
+    <rect width="${FW}" height="${FH}" fill="${F_BG}"/>
+    <image href="${logo}" x="${FW / 2 - 80}" y="62" width="160" height="70"/>
+    ${t(1008, 100, 20, "#a1a1a6", `${o.page} / ${TOTAL}`, 500, 'text-anchor="end"')}
+    ${fc(232, 30, F_EYE, o.eyebrow, 600)}
+    ${fc(320, 80, F_TXT, o.title[0], 700, 'letter-spacing="-2"')}
+    ${fc(408, 80, F_TXT, o.title[1], 700, 'letter-spacing="-2"')}
+    ${o.sub.map((l, i) => fc(subY + i * 44, 30, F_SUB, l, 500)).join("")}
+    ${o.link.map((l, i) => fc(linkY + i * 38, 28, F_LINK, l, 500)).join("")}
+    ${o.visual}
+  </svg>`;
+}
+/** Ponsel bergaya story (bezel gelap, layar klub). */
+function applePhone(x: number, y: number, w: number, img: string, id: string) {
+  const h = Math.round(w * 0.07 + (w * 0.93) * 1458 / 780), r = w * 0.13, pad = w * 0.03;
+  return `<g filter="url(#soft)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#1d1d1f"/></g>
+    <defs>${clip(id, x + pad, y + pad, w - 2 * pad, h - 2 * pad, r - pad)}</defs>
+    <image href="${img}" x="${x + pad}" y="${y + pad}" width="${w - 2 * pad}" height="${h - 2 * pad}" preserveAspectRatio="xMidYMin slice" clip-path="url(#${id})"/>
+    <rect x="${x + w / 2 - w * 0.15}" y="${y + pad + 14}" width="${w * 0.3}" height="${w * 0.07}" rx="${w * 0.035}" fill="#1d1d1f"/>`;
+}
+/** Jendela peramban dengan bayangan lembut. */
+const appleBrowser = (x: number, y: number, w: number, h: number, img: string, id: string) =>
+  browser(x, y, w, h, img, id).replace('filter="url(#sh)"', 'filter="url(#soft)"');
+
+const feed0 = apple({
+  page: 1, eyebrow: "Baru",
+  title: ["Website FONI", "DKI Jakarta."],
+  sub: ["Satu peta, seribu sinergi untuk", "orienteering Jakarta."],
+  link: ["Geser untuk mengenal fiturnya ›"],
+  visual: `${appleBrowser(70, 720, 760, 720, beritaPage, "f0b")}${applePhone(690, 790, 320, klubHead, "f0p")}`,
+});
+
+const feed1 = apple({
+  page: 2, eyebrow: "Satu alamat",
+  title: ["Semua tentang", "orienteering Jakarta."],
+  sub: ["Berita, event, galeri, peta, dan direktori klub", "kini hadir di satu website."],
+  link: ["Baca kabar terbaru di Berita ›"],
+  visual: appleBrowser(90, 690, 900, 760, beritaPage, "f1b"),
+});
+
+const feed2 = apple({
+  page: 3, eyebrow: "Keanggotaan",
+  title: ["Kenali klub di", "setiap wilayah."],
+  sub: ["Profil klub, daftar atlet dengan IOF ID,", "dan tenaga ahli. Mudah dibagikan."],
+  link: ["Daftarkan klub melalui Pengurus Cabang domisili ›"],
+  visual: applePhone(320, 690, 440, klubHead, "f2p"),
+});
+
+const PC_W = 560, PC_H = Math.round(PC_W * 1075 / 798);
+const feed3 = apple({
+  page: 4, eyebrow: "Galeri Peta",
+  title: ["Peta orienteering,", "per wilayah."],
+  sub: ["Status peta terbaru, riwayat mapper,", "dan permintaan akses dalam satu kartu."],
+  link: ["Butuh peta? Hubungi Bidang Pemetaan", "& Desain Lintasan Pengprov ›"],
+  visual: `<g filter="url(#soft)"><rect x="${540 - PC_W / 2}" y="726" width="${PC_W}" height="${PC_H}" rx="28" fill="#fff"/></g>
+    <defs>${clip("f3c", 540 - PC_W / 2, 726, PC_W, PC_H, 28)}</defs><image href="${petaCard}" x="${540 - PC_W / 2}" y="726" width="${PC_W}" height="${PC_H}" clip-path="url(#f3c)"/>`,
+});
+
+const feed4 = apple({
+  page: 5, eyebrow: "Event & Kalender",
+  title: ["Jadwal, kalender,", "dan hasil lomba."],
+  sub: ["Kompetisi, latihan, dan workshop", "dalam satu kalender bulanan."],
+  link: ["Ikut atau adakan kegiatan? Hubungi Pengurus", "Cabang atau Humas Pengprov ›"],
+  visual: calendar(90, 726, 900, 116).replace('filter="url(#sh)"', 'filter="url(#soft)"'),
+});
+
 const qrFeed = await qrSvg(220);
-const feed5 = F(6, `${contours(1080, 1350, [{ x: 540, y: 1250, r: 420, rings: 13, seed: 3.9 }], NAVY, 0.05)}
-  ${header()}
-  ${lines(72, 300, 66, INK, ["Satu peta,"], 74, 800, 'letter-spacing="-1.5"')}${lines(72, 374, 66, ORANGE, ["seribu sinergi."], 74, 800, 'letter-spacing="-1.5"')}
-  ${lines(72, 450, 25, MUTED, ["Semua informasi orienteering DKI Jakarta, bisa diakses", "siapa saja dari ponsel maupun komputer."], 36)}
-  ${[["Berita", "kabar & prestasi"], ["Event", "jadwal & hasil"], ["Kalender", "agenda bulanan"], ["Galeri", "dokumentasi kegiatan"], ["Galeri Peta", "peta per wilayah"], ["Keanggotaan", "klub, atlet, tenaga ahli"]].map(([a, b], i) => {
-    const x = 72 + (i % 3) * 318, y = 560 + Math.floor(i / 3) * 170;
-    return `<rect x="${x}" y="${y}" width="300" height="150" rx="20" fill="#fff" stroke="${LINE}"/>${flag(x + 24, y + 24, 30)}${t(x + 24, y + 98, 26, INK, a, 700)}${t(x + 24, y + 128, 17, MUTED, b)}`;
-  }).join("")}
-  <rect x="72" y="920" width="936" height="270" rx="26" fill="${NAVY}"/>
-  ${contours(1080, 1350, [{ x: 900, y: 1060, r: 200, rings: 8, seed: 1.1 }], "#ffffff", 0.08).replace("<g ", `<g clip-path="url(#c5)" `)}<defs>${clip("c5", 72, 920, 936, 270, 26)}</defs>
-  ${t(112, 1000, 22, "rgba(255,255,255,0.7)", "Kunjungi sekarang", 600)}${t(112, 1060, 48, "#fff", URL_TXT, 800)}${t(112, 1110, 20, ORANGE, "Pindai kode QR untuk langsung membuka", 600)}
-  <rect x="806" y="950" width="170" height="210" rx="16" fill="#fff"/><image href="${qrFeed.split("#")[0]}" x="821" y="965" width="140" height="140"/>${t(891, 1140, 14, MUTED, "Pindai", 600, 'text-anchor="middle"')}`);
+const feed5 = apple({
+  page: 6, eyebrow: "Kunjungi sekarang",
+  title: ["Satu peta,", "seribu sinergi."],
+  sub: ["Semua informasi orienteering DKI Jakarta,", "dari ponsel maupun komputer."],
+  link: ["fonijakarta.web.id ›"],
+  visual: `<g filter="url(#soft)"><rect x="${540 - 200}" y="700" width="400" height="460" rx="40" fill="#fff"/></g>
+    <image href="${qrFeed.split("#")[0]}" x="${540 - 150}" y="750" width="300" height="300"/>
+    ${fc(1110, 26, F_SUB, "Pindai untuk membuka", 500)}
+    ${fc(1250, 24, "#a1a1a6", "Berita · Event · Kalender · Galeri · Galeri Peta · Keanggotaan", 500)}`,
+});
 
 // ---------- Story (1080×1920); area aman atas/bawah ±250 px ----------
 /** Story bergaya presentasi produk Apple: latar terang polos, teks rata tengah, perangkat besar. */
