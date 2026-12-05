@@ -17,11 +17,12 @@ export type GuideSection = {
 export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
   superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun dan mengatur hak setiap peran di menu Peran & hak; bawaan: struktur pengurus dan mitra hanya superadmin." },
   admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun; hak lain (misalnya pengurus dan mitra) mengikuti pengaturan superadmin di Peran & hak." },
+  humas: { title: "Humas, Pengurus Provinsi", body: "Mengelola komunikasi publik FONI DKI Jakarta: berita, events dan kalender kegiatan, galeri kegiatan, tampilan beranda, mitra & sponsor, serta pengumuman. Dapat melihat delegasi sebagai bahan berita hasil lomba. Tidak mengakses data keanggotaan (klub, atlet, tenaga ahli), persetujuan, laporan, arsip, maupun akun." },
   cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet (termasuk IOF ID), tenaga ahli, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
   klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan profil klub (nama, logo, banner, kontak, susunan pengurus) dan data atlet termasuk IOF ID, mengirim pengajuan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui. Laporan tingkat klub dirangkum oleh Pengurus Cabang." },
 };
 
-const ALL: Role[] = ["superadmin", "admin", "cabang", "klub"];
+const ALL: Role[] = ["superadmin", "admin", "humas", "cabang", "klub"];
 const PROV: Role[] = ["superadmin", "admin"];
 const REGION: Role[] = ["superadmin", "admin", "cabang"];
 
@@ -163,7 +164,7 @@ export const GUIDE: GuideSection[] = [
     tips: ["Cabang hanya melihat pengajuan dari klub di wilayahnya."],
   },
   {
-    id: "pengajuan", title: "Pengajuan", roles: ALL, href: "/admin/pengajuan",
+    id: "pengajuan", title: "Pengajuan", roles: ["superadmin", "admin", "cabang", "klub"], href: "/admin/pengajuan",
     summary: "Pengajuan berjenjang dengan lampiran: klub ke cabang, cabang ke provinsi. Jenisnya event atau kegiatan, peta, sertifikasi SDM, dan umum.",
     steps: [
       "Pengaju: klik Buat pengajuan, pilih jenis, isi judul dan uraian, lengkapi detail sesuai jenis, lalu lampirkan dokumen (PDF, gambar, Word, Excel; maks 1,5 MB per file, 8 file).",
@@ -266,7 +267,7 @@ export const GUIDE: GuideSection[] = [
     summary: "Pemakaian Storage per akun dan per bucket, plus daftar file terbesar. Batas: gambar 5 MB, dokumen 1,5 MB per file, ditegakkan di bucket dan aplikasi.",
   },
   {
-    id: "fidi", title: "FIDI, kartu anggota", roles: ALL,
+    id: "fidi", title: "FIDI, kartu anggota", roles: ["superadmin", "admin", "cabang", "klub"],
     summary: "FIDI (FONI DKI Identity) adalah kartu anggota resmi untuk atlet dan tenaga ahli: ukuran kartu nama CR80 (54 × 85,6 mm), dua halaman (depan & belakang), berisi foto, nomor anggota, klub, wilayah, masa berlaku, dan kode QR verifikasi.",
     steps: [
       "Satu kartu: buka Detail atlet (menu Rekap atlet) atau halaman Ubah SDM, klik FIDI (PDF). Tombol FIDI juga ada di baris tabel atlet dan SDM.",

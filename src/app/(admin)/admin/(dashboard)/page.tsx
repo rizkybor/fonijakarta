@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
   Newspaper, CalendarDays, Map, Users, BadgeCheck, ClipboardCheck, ArrowRight, Plus, Trophy, KeyRound, Network, UserRound, ShieldCheck,
+  Images, Megaphone, LayoutTemplate, Handshake, CalendarRange,
 } from "lucide-react";
-import { requireAdmin, regionScope } from "@/lib/auth/admin";
+import { requireAdmin, regionScope, hasPermission, type AdminSession } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AnnouncementBanner from "@/components/admin/AnnouncementBanner";
@@ -24,6 +25,7 @@ export default async function AdminDashboardPage({
   const session = await requireAdmin();
   if (session.role === "klub") redirect("/admin/klub-saya");
   const { forbidden } = await searchParams;
+  if (session.role === "humas") return <HumasDashboard session={session} forbidden={Boolean(forbidden)} />;
   const scope = regionScope(session);
   const isProv = session.role === "superadmin" || session.role === "admin";
   const supabase = await createServerSupabase();
@@ -153,6 +155,100 @@ export default async function AdminDashboardPage({
           )}
         </Panel>
 
+        <Panel>
+          <PanelHeader title="Aksi cepat" />
+          <ul className="p-2">
+            {quick.map((q) => (
+              <li key={q.href}>
+                <Link href={q.href} className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] text-slate-700 transition-colors hover:bg-foni-navy/[0.05] hover:text-foni-navy">
+                  <q.icon className="h-4 w-4 text-slate-400" />
+                  <span className="flex-1">{q.label}</span>
+                  <Plus className="h-3.5 w-3.5 text-slate-300" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+/** Dashboard Humas: konten publik & komunikasi saja (tanpa data keanggotaan). */
+async function HumasDashboard({ session, forbidden }: { session: AdminSession; forbidden: boolean }) {
+  const supabase = await createServerSupabase();
+  const today = todayJakarta();
+  const can = (k: Parameters<typeof hasPermission>[1]) => hasPermission(session, k);
+  const head = (table: string) => supabase.from(table).select("id", { count: "exact", head: true });
+  const n = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
+
+  const [published, drafts, upcoming, albums, agenda, { data: latest }] = await Promise.all([
+    can("berita.manage") ? n(head("berita").eq("is_published", true)) : Promise.resolve(-1),
+    can("berita.manage") ? n(head("berita").eq("is_published", false)) : Promise.resolve(-1),
+    can("events.manage") ? n(head("events").gte("starts_at", today)) : Promise.resolve(-1),
+    can("galeri.manage") ? n(head("galeri_kegiatan")) : Promise.resolve(-1),
+    can("events.manage") ? n(head("kalender_kegiatan").gte("starts_on", today)) : Promise.resolve(-1),
+    can("berita.manage")
+      ? supabase.from("berita").select("id, title, is_published, published_at").order("published_at", { ascending: false }).limit(6)
+      : Promise.resolve({ data: [] as { id: string; title: string; is_published: boolean; published_at: string }[] }),
+  ]);
+
+  const stats: Stat[] = ([
+    { label: "Berita terbit", href: "/admin/berita?status=published", icon: Newspaper, value: published },
+    { label: "Draf berita", href: "/admin/berita?status=draft", icon: Newspaper, value: drafts },
+    { label: "Event akan datang", href: "/admin/events?time=upcoming", icon: CalendarDays, value: upcoming },
+    { label: "Agenda kalender", href: "/admin/kalender", icon: CalendarRange, value: agenda },
+    { label: "Album galeri", href: "/admin/galeri", icon: Images, value: albums },
+  ] as Stat[]).filter((x) => x.value >= 0);
+
+  const quick = [
+    can("berita.manage") && { href: "/admin/berita/new", label: "Tulis berita", icon: Newspaper },
+    can("events.manage") && { href: "/admin/events/new", label: "Tambah event", icon: CalendarDays },
+    can("events.manage") && { href: "/admin/kalender/new", label: "Tambah agenda kalender", icon: CalendarRange },
+    can("galeri.manage") && { href: "/admin/galeri/new", label: "Tambah album galeri", icon: Images },
+    can("pengumuman.manage") && { href: "/admin/pengumuman/new", label: "Buat pengumuman", icon: Megaphone },
+    can("beranda.manage") && { href: "/admin/beranda", label: "Tampilan beranda", icon: LayoutTemplate },
+    can("partner.manage") && { href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake },
+  ].filter(Boolean) as { href: string; label: string; icon: typeof Newspaper }[];
+
+  const items = (latest ?? []) as { id: string; title: string; is_published: boolean; published_at: string }[];
+  return (
+    <>
+      <PageHeader title="Dashboard" description="Ringkasan konten dan komunikasi publik FONI Pengprov DKI Jakarta." actions={<ButtonLink href="/admin/panduan" variant="secondary" size="sm">Panduan</ButtonLink>} />
+      {forbidden ? <div className="mb-4"><Notice tone="warning">Halaman itu tidak tersedia untuk peran Humas.</Notice></div> : null}
+      <AnnouncementBanner />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        {stats.map((s) => (
+          <Link key={s.label} href={s.href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-all hover:-translate-y-px hover:border-foni-navy/30 hover:shadow-md hover:shadow-foni-navy/5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-foni-navy text-foni-orange"><s.icon className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[12.5px] text-slate-500">{s.label}</span>
+              <span className="font-display block text-[20px] tabular-nums leading-tight text-foni-navy">{s.value}</span>
+            </span>
+          </Link>
+        ))}
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <Panel className="xl:col-span-2">
+          <PanelHeader title="Berita terbaru" description="Terbit maupun draf." actions={items.length ? <ButtonLink href="/admin/berita" variant="secondary" size="sm">Lihat semua</ButtonLink> : undefined} />
+          {items.length === 0 ? (
+            <EmptyState icon={<Newspaper />} title="Belum ada berita" description="Tulis berita pertama untuk ditampilkan di situs." />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {items.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/admin/berita/${b.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50">
+                    <div className="min-w-0">
+                      <div className="truncate text-[13.5px] font-medium text-slate-900">{b.title}</div>
+                      <div className="text-[12px] text-slate-400">{new Date(b.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}</div>
+                    </div>
+                    <Badge tone={b.is_published ? "success" : "neutral"}>{b.is_published ? "Terbit" : "Draf"}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
         <Panel>
           <PanelHeader title="Aksi cepat" />
           <ul className="p-2">

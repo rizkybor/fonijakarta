@@ -1,4 +1,5 @@
 import "server-only";
+import type { Role } from "@/lib/auth/roles";
 
 import Link from "next/link";
 import { Pencil, ExternalLink, KeyRound, Lock } from "lucide-react";
@@ -43,7 +44,7 @@ export async function fetchKlub(filters: KlubFilters, page: number, scope: strin
   return splitPage((data ?? []) as Row[]);
 }
 
-export function renderKlubRows(rows: Row[], page: number, accounts: Map<string, KlubAccount>, role: "superadmin" | "admin" | "cabang" | "klub", userId?: string) {
+export function renderKlubRows(rows: Row[], page: number, accounts: Map<string, KlubAccount>, role: Role, userId?: string) {
   const offset = (page - 1) * PAGE_SIZE;
   return rows.map((row, i) => {
     const acc = accounts.get(row.id);

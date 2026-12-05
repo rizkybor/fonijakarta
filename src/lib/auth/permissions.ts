@@ -40,7 +40,7 @@ export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);
 export const PERMISSION_GROUPS = Array.from(new Set(PERMISSIONS.map((p) => p.group)));
 
 /** Peran yang haknya bisa diatur dari menu Peran & hak. */
-export const CONFIGURABLE_ROLES = ["admin", "cabang", "klub"] as const satisfies readonly Role[];
+export const CONFIGURABLE_ROLES = ["admin", "humas", "cabang", "klub"] as const satisfies readonly Role[];
 export type ConfigurableRole = (typeof CONFIGURABLE_ROLES)[number];
 
 export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KEYS as string[]).includes(v);
@@ -48,6 +48,7 @@ export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KE
 /** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
 export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
   admin: ["beranda.manage", "berita.manage", "events.manage", "galeri.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
+  humas: ["beranda.manage", "berita.manage", "events.manage", "galeri.manage", "partner.manage", "pengumuman.manage", "delegasi.view"],
   cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
   klub: ["atlet.view", "delegasi.view"],
 };
@@ -56,6 +57,7 @@ export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
 export const FIXED_RIGHTS: Record<Role, string[]> = {
   superadmin: ["Semua hak di bawah ini", "Kelola akun & peran (Akun, Peran & hak)"],
   admin: ["Dashboard provinsi", "Mengirim laporan ke Pusat"],
+  humas: ["Dashboard konten", "Hanya konten publik dan komunikasi; tanpa akses data keanggotaan"],
   cabang: ["Dashboard wilayah", "Mengajukan pengajuan & laporan ke Provinsi", "Semua hak kelola dibatasi ke wilayahnya"],
   klub: ["Klub saya (data klub & atlet sendiri)", "Mengajukan perubahan atlet dan pengajuan ke Cabang"],
 };
