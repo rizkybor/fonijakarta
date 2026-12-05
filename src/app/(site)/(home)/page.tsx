@@ -20,6 +20,7 @@ import HeroSlides from "@/components/home/HeroSlides";
 import TopoPattern from "@/components/TopoPattern";
 import { fetchHero } from "@/lib/siteSettings";
 import { SITE_URL } from "@/lib/site";
+import { fetchMenuSettings } from "@/lib/siteMenu";
 
 export const revalidate = 60;
 
@@ -79,6 +80,7 @@ export default async function Home() {
   const newsDate = (d: string) =>
     new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
+  const menu = await fetchMenuSettings();
   const partners = (partnersData ?? []) as { id: string; name: string; logo: string | null; link: string | null }[];
 
   const today = todayJakarta();
@@ -137,6 +139,7 @@ export default async function Home() {
         </p>
        
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 px-4 sm:px-0">
+          {menu.keanggotaan ? (
           <Link
             href="/keanggotaan"
             className="w-full sm:w-auto bg-foni-navy text-white px-8 py-4 rounded-full font-bold hover:bg-slate-800 transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 flex items-center justify-center gap-2 group"
@@ -144,12 +147,15 @@ export default async function Home() {
             Jelajahi Klub{" "}
             <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
           </Link>
+          ) : null}
+          {menu.profil ? (
           <Link
             href="/profil"
             className="w-full sm:w-auto bg-white text-slate-700 border border-slate-200 px-8 py-4 rounded-full font-bold hover:bg-slate-50 hover:border-slate-300 transition-all flex items-center justify-center gap-2"
           >
             Tentang Kami
           </Link>
+          ) : null}
         </div>
       </section>
 
@@ -308,6 +314,7 @@ export default async function Home() {
                 ))}
               </ul>
 
+              {menu.profil ? (
               <Link
                 href="/profil"
                 className="w-fit bg-slate-900 text-white px-8 py-4 rounded-full font-bold text-sm uppercase tracking-widest hover:bg-foni-navy transition-all flex items-center gap-3 group shadow-lg hover:shadow-xl hover:-translate-y-1"
@@ -315,6 +322,7 @@ export default async function Home() {
                 Profil Organisasi{" "}
                 <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
               </Link>
+              ) : null}
             </div>
           </div>
         </div>
@@ -349,6 +357,7 @@ export default async function Home() {
         </div>
       </section>
 
+      {menu.events ? (<>
       {/* 5. Upcoming Events (Rounded Cards) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-16 sm:mb-20 md:mb-32">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-12 px-2 sm:px-0">
@@ -437,9 +446,10 @@ export default async function Home() {
           </div>
         )}
       </section>
+      </>) : null}
 
       {/* 5b. Berita Terbaru: 1 sorotan besar + 3 ringkas */}
-      {headline ? (
+      {headline && menu.berita ? (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-16 sm:mb-20 md:mb-32">
           <div className="flex items-end justify-between gap-4 mb-6 sm:mb-10 px-2 sm:px-0">
             <div>

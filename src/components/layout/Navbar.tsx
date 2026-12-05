@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X, Map, Users, Calendar, Info, Home, Newspaper, Images, ArrowRight } from 'lucide-react';
 import TopoPattern from '@/components/TopoPattern';
+import { DEFAULT_MENU, menuKeyOf, type MenuSettings } from '@/lib/siteMenu';
 
 /** Bendera kontrol orienteering: kotak dibagi diagonal, putih (kiri atas) dan oranye (kanan bawah). */
 function ControlFlagIcon({ className = '' }: { className?: string }) {
@@ -18,7 +19,7 @@ function ControlFlagIcon({ className = '' }: { className?: string }) {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ menu = DEFAULT_MENU }: { menu?: MenuSettings }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -79,6 +80,7 @@ export default function Navbar() {
     { name: 'Galeri Peta', href: '/maps', icon: Map },
     { name: 'Keanggotaan', href: '/keanggotaan', icon: Users },
   ];
+  const visibleLinks = navLinks.filter((l) => { const k = menuKeyOf(l.href); return !k || menu[k]; });
 
   return (
     <>
@@ -113,7 +115,7 @@ export default function Navbar() {
 
           {/* Desktop Nav */}
           <div className="hidden lg:flex items-center gap-1">
-            {navLinks.map((link) => {
+            {visibleLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
                 <Link
@@ -145,6 +147,7 @@ export default function Navbar() {
 
           {/* Right Action & Mobile Toggle */}
           <div className="flex items-center gap-4 z-50 relative">
+            {menu.contact ? (
             <Link
               href="/contact"
               className={`hidden md:flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-sm transition-all duration-300 transform hover:-translate-y-0.5 hover:shadow-lg ${
@@ -155,6 +158,7 @@ export default function Navbar() {
             >
               Hubungi Kami
             </Link>
+            ) : null}
 
             {/* Tombol menu ponsel: bendera kontrol orienteering */}
             <button
@@ -189,7 +193,7 @@ export default function Navbar() {
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">Menu</p>
               <ol className="relative">
                 <span aria-hidden="true" className="absolute left-[13px] top-5 bottom-5 w-px bg-[#e0399b]/60" />
-                {navLinks.map((link, i) => {
+                {visibleLinks.map((link, i) => {
                   const isActive = link.href === '/' ? pathname === '/' : pathname?.startsWith(link.href);
                   return (
                     <li
@@ -217,12 +221,14 @@ export default function Navbar() {
             </nav>
 
             <div className="relative mt-auto px-6 pb-8 pt-8">
+              {menu.contact ? (
               <Link
                 href="/contact"
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-foni-orange px-4 py-3.5 text-[15px] font-bold text-foni-navy transition-colors hover:bg-[#ffbd60]"
               >
                 Hubungi Kami <ArrowRight className="h-4 w-4" />
               </Link>
+              ) : null}
               <p className="mt-4 text-center text-[12px] text-white/45">FONI Pengprov DKI Jakarta · Satu Peta, Seribu Sinergi</p>
             </div>
           </div>

@@ -5,7 +5,7 @@ import type { Role } from "./roles";
  * Superadmin selalu memiliki semua hak; hak "akun" tidak bisa didelegasikan.
  */
 export type PermissionKey =
-  | "berita.manage" | "events.manage" | "peta.manage" | "beranda.manage" | "galeri.manage"
+  | "berita.manage" | "events.manage" | "peta.manage" | "beranda.manage" | "menu.manage" | "galeri.manage"
   | "atlet.view" | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "akun_klub.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
   | "pengurus.manage" | "partner.manage" | "pengumuman.manage" | "arsip.manage"
   | "aktivitas.view" | "penyimpanan.view";
@@ -14,6 +14,7 @@ export type Permission = { key: PermissionKey; label: string; group: string; des
 
 export const PERMISSIONS: Permission[] = [
   { group: "Konten", key: "beranda.manage", label: "Tampilan situs", href: "/admin/beranda", description: "Mengatur bagian utama beranda (video atau slide gambar) dan wilayah yang tampil di Galeri peta serta Keanggotaan." },
+  { group: "Konten", key: "menu.manage", label: "Menu situs", href: "/admin/menu", description: "Mengaktifkan dan menonaktifkan menu di situs publik (Profil, Berita, Event, Galeri, Galeri Peta, Keanggotaan, Hubungi Kami). Menu nonaktif hilang dari navigasi dan halamannya tidak bisa dibuka." },
   { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
   { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event, dokumen internal, dan hasil lomba yang tampil di situs." },
   { group: "Konten", key: "galeri.manage", label: "Galeri kegiatan", href: "/admin/galeri", description: "Mengelola album foto kegiatan (kejuaraan, latihan, workshop, mini event, lainnya) dan menandai album prestasi." },
@@ -47,7 +48,7 @@ export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KE
 
 /** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
 export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
-  admin: ["beranda.manage", "berita.manage", "events.manage", "galeri.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
+  admin: ["beranda.manage", "menu.manage", "berita.manage", "events.manage", "galeri.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
   humas: ["beranda.manage", "berita.manage", "events.manage", "galeri.manage", "partner.manage", "pengumuman.manage", "delegasi.view"],
   cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
   klub: ["atlet.view", "delegasi.view"],

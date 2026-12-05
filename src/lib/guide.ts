@@ -56,6 +56,12 @@ export const GUIDE: GuideSection[] = [
     tips: ["Wilayah yang disembunyikan tidak menghapus data; peta, klub, atlet, dan SDM-nya tetap ada di SISDAT dan bisa ditampilkan lagi.", "Halaman detail klub dari wilayah yang disembunyikan juga tidak bisa dibuka publik."],
   },
   {
+    id: "menu-situs", title: "Menu situs", roles: PROV, perms: ["menu.manage"], href: "/admin/menu",
+    summary: "Mengaktifkan atau menonaktifkan menu situs publik: Profil, Berita, Event, Galeri, Galeri Peta, Keanggotaan, dan Hubungi Kami. Beranda selalu aktif.",
+    steps: ["Geser sakelar menu yang ingin ditampilkan atau disembunyikan.", "Klik Simpan menu situs; navigasi, footer, dan sitemap situs langsung diperbarui."],
+    tips: ["Menu nonaktif hilang dari navigasi dan footer, dan halamannya (termasuk subhalaman seperti detail berita atau halaman klub) menampilkan \"tidak ditemukan\". Bagian terkait di beranda, misalnya Berita Terbaru atau Kegiatan Mendatang, ikut disembunyikan.", "Data tidak terhapus; aktifkan lagi kapan saja.", "Bawaan hanya Superadmin dan Admin Provinsi; hak ini bisa diatur di Peran & hak."],
+  },
+  {
     id: "berita", title: "Berita", roles: PROV, perms: ["berita.manage"], href: "/admin/berita",
     summary: "Artikel di halaman Berita situs. Mendukung draf, sorotan utama, dan editor teks kaya.",
     steps: [

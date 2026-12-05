@@ -1,8 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { MapPin, Phone, Mail } from 'lucide-react';
+import { DEFAULT_MENU, type MenuSettings } from '@/lib/siteMenu';
 
-export default function Footer() {
+export default function Footer({ menu = DEFAULT_MENU }: { menu?: MenuSettings }) {
   return (
     <footer className="bg-slate-900 text-slate-300 pt-16 pb-8 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
@@ -37,24 +38,18 @@ export default function Footer() {
           <div>
             <h3 className="text-white font-semibold text-lg mb-6">Tautan Cepat</h3>
             <ul className="space-y-4">
-              <li>
-                <Link href="/profil" className="hover:text-foni-orange transition-colors">Profil Organisasi</Link>
-              </li>
-              <li>
-                <Link href="/berita" className="hover:text-foni-orange transition-colors">Berita</Link>
-              </li>
-              <li>
-                <Link href="/events" className="hover:text-foni-orange transition-colors">Event & Kompetisi</Link>
-              </li>
-              <li>
-                <Link href="/maps" className="hover:text-foni-orange transition-colors">Galeri Peta</Link>
-              </li>
-              <li>
-                <Link href="/galeri" className="hover:text-foni-orange transition-colors">Galeri Kegiatan</Link>
-              </li>
-              <li>
-                <Link href="/keanggotaan" className="hover:text-foni-orange transition-colors"> Keanggotaan</Link>
-              </li>
+              {([
+                ["profil", "/profil", "Profil Organisasi"],
+                ["berita", "/berita", "Berita"],
+                ["events", "/events", "Event & Kompetisi"],
+                ["maps", "/maps", "Galeri Peta"],
+                ["galeri", "/galeri", "Galeri Kegiatan"],
+                ["keanggotaan", "/keanggotaan", "Keanggotaan"],
+              ] as const).filter(([k]) => menu[k]).map(([k, href, label]) => (
+                <li key={k}>
+                  <Link href={href} className="hover:text-foni-orange transition-colors">{label}</Link>
+                </li>
+              ))}
             </ul>
           </div>
 
