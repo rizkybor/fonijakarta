@@ -7,7 +7,7 @@ import type { Role } from "./roles";
 export type PermissionKey =
   | "berita.manage" | "events.manage" | "peta.manage" | "beranda.manage" | "menu.manage" | "galeri.manage"
   | "atlet.view" | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "akun_klub.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
-  | "pengurus.manage" | "partner.manage" | "pengumuman.manage" | "arsip.manage"
+  | "pengurus.manage" | "partner.manage" | "pengumuman.manage" | "arsip.manage" | "kas.manage"
   | "aktivitas.view" | "penyimpanan.view";
 
 export type Permission = { key: PermissionKey; label: string; group: string; description: string; href: string };
@@ -32,6 +32,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Organisasi", key: "pengurus.manage", label: "Pengurus", href: "/admin/pengurus", description: "Mengubah struktur kepengurusan di halaman Profil." },
   { group: "Organisasi", key: "partner.manage", label: "Mitra & sponsor", href: "/admin/partner", description: "Mengelola logo pendukung dan sponsor." },
   { group: "Organisasi", key: "pengumuman.manage", label: "Pengumuman", href: "/admin/pengumuman", description: "Mengirim banner pengumuman ke dashboard pengguna." },
+  { group: "Organisasi", key: "kas.manage", label: "Bendahara (buku kas)", href: "/admin/bendahara", description: "Mencatat pemasukan dan pengeluaran kas beserta bukti; tersinkron otomatis ke spreadsheet Buku Kas FONI DKI." },
   { group: "Organisasi", key: "arsip.manage", label: "Arsip", href: "/admin/arsip", description: "Menyimpan dan mengelola dokumen arsip FONI DKI Jakarta." },
   { group: "Sistem", key: "aktivitas.view", label: "Riwayat aktivitas", href: "/admin/aktivitas", description: "Melihat catatan seluruh aktivitas akun." },
   { group: "Sistem", key: "penyimpanan.view", label: "Penyimpanan", href: "/admin/penyimpanan", description: "Melihat pemakaian storage per akun dan file terbesar." },
@@ -48,7 +49,7 @@ export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KE
 
 /** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
 export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
-  admin: ["beranda.manage", "menu.manage", "berita.manage", "events.manage", "galeri.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
+  admin: ["beranda.manage", "menu.manage", "berita.manage", "events.manage", "galeri.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage", "kas.manage"],
   humas: ["beranda.manage", "berita.manage", "events.manage", "galeri.manage", "partner.manage", "pengumuman.manage", "delegasi.view"],
   cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
   klub: ["atlet.view", "delegasi.view"],
