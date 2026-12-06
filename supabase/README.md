@@ -116,7 +116,7 @@ SELECT public.assign_admin_role('cabang.jaksel@contoh.id', 'cabang', 'Jakarta Se
 SELECT public.assign_admin_role('klub@contoh.id', 'klub', NULL, '<klub_id>');
 ```
 
-Dua akun Pengurus Provinsi (`superadmin@fonijakarta.com` → superadmin, `fonijakarta@gmail.com` → admin)
+Dua akun Pengurus Provinsi (`superadmin@fonijakarta.com` → superadmin, `fonijakarta@gmail.com` → admin; email superadmin diganti menjadi `superadmin@fonijakarta.web.id` pada 7 Des 2026, user & perannya sama)
 otomatis didaftarkan oleh migrasi 8 **jika** user-nya sudah ada di Auth saat migrasi dijalankan. Jika belum,
 buat user-nya lalu jalankan `assign_admin_role` atau skrip `create-admin.mjs` dengan `ADMIN_ROLE`.
 
