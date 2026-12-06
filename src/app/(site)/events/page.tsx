@@ -1,8 +1,7 @@
-import Link from "next/link";
-import Image from "next/image";
 import type { Metadata } from "next";
 import { sectionMetadata } from "@/lib/pageMeta";
-import { Calendar, MapPin, ArrowRight, CheckCircle2, Flag, Navigation, BookOpen, User2Icon } from "lucide-react";
+import { Calendar, CheckCircle2 } from "lucide-react";
+import { FeaturedEventCard, UpcomingEventCard, PastEventList } from "@/components/events/EventCards";
 import { supabase } from "@/lib/supabase";
 import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 import { fetchKalenderSettings } from "@/lib/siteSettings";
@@ -26,6 +25,7 @@ type AppEvent = {
   ends_at: string | null;
   registration_link: string | null;
   organizer: string | null;
+  show_in_calendar?: boolean | null;
 };
 
 export const revalidate = 60; // Revalidate every 60 seconds
@@ -60,13 +60,16 @@ export default async function EventsPage() {
 
   const hasError = !!error;
 
-  // Kalender: agenda dari menu Kalender + event (bila diaktifkan), disaring jenis yang dipilih pengurus.
+  // Kalender: agenda dari menu Kalender + event (bila diaktifkan & event tidak disembunyikan dari kalender), disaring jenis yang dipilih pengurus.
+  const agendas = (kalenderRes.error ? [] : kalenderRes.data ?? []) as KalenderRow[];
+  // Event yang sudah dikaitkan ke agenda terbit diwakili agenda itu (tidak tampil dua kali).
+  const linkedEventIds = new Set(agendas.map((k) => k.event_id).filter(Boolean));
   const calItems: CalItem[] = [
-    ...((kalenderRes.error ? [] : kalenderRes.data ?? []) as KalenderRow[]).map((k) => ({
+    ...agendas.map((k) => ({
       id: `k-${k.id}`, title: k.title, kind: k.kind, start: k.starts_on, end: k.ends_on ?? k.starts_on,
-      time: timeLabel(k.start_time, k.end_time), location: k.location, href: k.link,
+      time: timeLabel(k.start_time, k.end_time), location: k.location, href: k.link ?? (k.event_id ? `/events/${k.event_id}` : null),
     })),
-    ...(kalender.show_events ? allEvents.filter((e) => e.starts_at).map((e) => ({
+    ...(kalender.show_events ? allEvents.filter((e) => e.starts_at && e.show_in_calendar !== false && !linkedEventIds.has(e.id)).map((e) => ({
       id: `e-${e.id}`, title: e.title, kind: (e.category === 'Workshop' ? 'workshop' : 'kompetisi') as CalItem['kind'],
       start: e.starts_at!, end: e.ends_at ?? e.starts_at!, time: null, location: e.location, href: `/events/${e.id}`,
     })) : []),
@@ -102,187 +105,54 @@ export default async function EventsPage() {
 
         {kalender.enabled ? <KalenderKegiatan items={calItems} today={today} title={kalender.title} description={kalender.description} kinds={kalender.kinds} /> : null}
 
-        {/* 2. Upcoming Events - Rounded Cards */}
-        <div className="mb-12 md:mb-24">
-          <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-10">
-            <h2 className="text-xl md:text-3xl font-black text-slate-900 tracking-tight">Kegiatan Mendatang</h2>
-            <div className="h-0.5 flex-1 bg-slate-200"></div>
-          </div>
-
+        {/* 2. Kegiatan mendatang: event terdekat disorot, sisanya grid */}
+        <section className="mb-14 md:mb-24" aria-labelledby="kegiatan-mendatang">
+          <SectionHead id="kegiatan-mendatang" title="Kegiatan Mendatang" count={upcomingEvents.length} note="Urut dari yang terdekat." />
           {upcomingEvents.length === 0 ? (
-            <div className="bg-white rounded-2xl md:rounded-4xl border border-slate-200 shadow-sm px-5 py-7 md:p-12 text-center">
-              <Calendar className="w-7 h-7 md:w-10 md:h-10 text-slate-300 mx-auto mb-2 md:mb-4" />
-              <p className="text-sm md:text-base text-slate-500 font-medium">
-                Belum ada kegiatan mendatang yang dijadwalkan saat ini.
-              </p>
-            </div>
+            <EmptyBox icon={<Calendar className="h-6 w-6" />} text="Belum ada kegiatan mendatang yang dijadwalkan saat ini." />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
-              {upcomingEvents.map((evt) => (
-                <div
-                  key={evt.id}
-                  className="bg-white rounded-3xl md:rounded-4xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:border-foni-navy group md:hover:-translate-y-2 transition-all duration-500 flex flex-col"
-                >
-                  <Link href={`/events/${evt.id}`} className="contents">
-                    <div className="h-44 md:h-60 relative overflow-hidden bg-slate-100 p-2 md:p-3">
-                      <div className="relative w-full h-full rounded-2xl md:rounded-[1.25rem] overflow-hidden">
-                        <Image
-                          src={evt.image || '/logo/logofonidki.png'}
-                          alt={evt.title || 'Event FORI DKI Jakarta'}
-                          fill
-                          className="object-cover grayscale-[0.2] group-hover:grayscale-0 group-hover:scale-105 transition-transform duration-700"
-                        />
-                        <div className="absolute inset-0 bg-linear-to-t from-slate-900/60 to-transparent"></div>
-                      </div>
-
-                      {evt.status === 'registration_open' && (
-                        <div className="absolute top-4 left-4 md:top-6 md:left-6 bg-white/95 backdrop-blur-md px-3 py-1.5 md:px-4 md:py-2 rounded-full text-[11px] md:text-xs font-bold text-foni-navy shadow-sm flex items-center gap-2 z-10">
-                          <span className="w-2 h-2 rounded-full bg-foni-orange animate-pulse"></span>
-                          Daftar Buka
-                        </div>
-                      )}
-                      {evt.status === 'ongoing' && (
-                        <span className="inline-flex items-center gap-2 bg-foni-orange/15 px-3 py-1 rounded-full text-[11px] font-bold text-amber-800 uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-foni-orange animate-pulse" />Sedang berlangsung</span>
-                      )}
-                      {evt.status === 'upcoming' && (
-                        <div className="absolute top-4 left-4 md:top-6 md:left-6 bg-white/95 backdrop-blur-md px-3 py-1.5 md:px-4 md:py-2 rounded-full text-[11px] md:text-xs font-bold text-slate-500 shadow-sm flex items-center gap-2 z-10">
-                          <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-                          Coming Soon
-                        </div>
-                      )}
-
-                      {/* Category Badge */}
-                      {evt.category && (
-                        <div className={`absolute top-4 right-4 md:top-6 md:right-6 px-3 py-1.5 md:px-4 md:py-2 rounded-full text-[11px] md:text-xs font-bold shadow-sm backdrop-blur-md z-10 flex items-center gap-1.5 ${
-                          evt.category === 'Workshop'
-                            ? 'bg-amber-500/90 text-white'
-                            : 'bg-blue-600/90 text-white'
-                        }`}>
-                          {evt.category === 'Workshop' ? <BookOpen className="w-3 h-3" /> : <Flag className="w-3 h-3" />}
-                          {evt.category}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="p-5 md:p-8 flex flex-col flex-1">
-                      <div className="flex items-center gap-2 md:gap-3 text-foni-orange font-bold text-[11px] md:text-xs uppercase tracking-widest mb-2 md:mb-4">
-                        <Calendar className="w-4 h-4" />
-                        {evt.date || 'Tanggal belum ditentukan'}
-                      </div>
-                      <h3 className="text-lg md:text-2xl font-bold text-slate-900 mb-4 md:mb-6 leading-snug md:leading-tight group-hover:text-foni-navy transition-colors line-clamp-2">
-                        {evt.title || 'Judul event belum tersedia'}
-                      </h3>
-                      <div className="space-y-2 md:space-y-4 mb-5 md:mb-8 mt-auto">
-                        <div className="flex items-center gap-3 text-slate-600 text-sm">
-                          <div className="w-8 h-8 md:w-10 md:h-10 rounded-xl md:rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                            <MapPin className="w-4 h-4 text-slate-400" />
-                          </div>
-                          <span className="font-medium line-clamp-1">{evt.location || 'Lokasi belum ditentukan'}</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-slate-600 text-sm">
-                          <div className="w-8 h-8 md:w-10 md:h-10 rounded-xl md:rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                            <Flag className="w-4 h-4 text-slate-400" />
-                          </div>
-                          <span className="font-medium">{evt.type || '-'}</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-slate-600 text-sm">
-                          <div className="w-8 h-8 md:w-10 md:h-10 rounded-xl md:rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                            <User2Icon className="w-4 h-4 text-slate-400" />
-                          </div>
-                          <span className="font-medium line-clamp-1">{evt.organizer || '-'}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-
-                  {/* Tombol aksi, di luar Link supaya tidak nested */}
-                  <div className="px-5 pb-5 md:px-8 md:pb-8 -mt-2">
-                    {evt.status === 'registration_open' && evt.registration_link ? (
-                      <a
-                        href={evt.registration_link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="cursor-pointer w-full py-3 md:py-4 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 bg-foni-navy text-white hover:bg-slate-800"
-                      >
-                        Daftar Sekarang
-                        <ArrowRight className="w-4 h-4" />
-                      </a>
-                    ) : (
-                      <Link
-                        href={`/events/${evt.id}`}
-                        className="cursor-pointer w-full py-3 md:py-4 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200"
-                      >
-                        Detail Info
-                        <ArrowRight className="w-4 h-4" />
-                      </Link>
-                    )}
-                  </div>
+            <div className="space-y-5 md:space-y-8">
+              <FeaturedEventCard e={upcomingEvents[0]} today={today} />
+              {upcomingEvents.length > 1 ? (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+                  {upcomingEvents.slice(1).map((evt) => <UpcomingEventCard key={evt.id} e={evt} today={today} />)}
                 </div>
-              ))}
+              ) : null}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* 3. Past Events - Clean List/Timeline */}
-        <div>
-          <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-10">
-            <h2 className="text-xl md:text-3xl font-black text-slate-900 tracking-tight">Kegiatan Sebelumnya</h2>
-            <div className="h-0.5 flex-1 bg-slate-200"></div>
-          </div>
-
+        {/* 3. Kegiatan sebelumnya: daftar ringkas per tahun */}
+        <section aria-labelledby="kegiatan-sebelumnya">
+          <SectionHead id="kegiatan-sebelumnya" title="Kegiatan Sebelumnya" count={pastEvents.length} note="Terbaru di atas. Buka untuk melihat hasil lomba." />
           {pastEvents.length === 0 ? (
-            <div className="bg-white rounded-2xl md:rounded-4xl border border-slate-200 shadow-sm px-5 py-7 md:p-12 text-center">
-              <CheckCircle2 className="w-7 h-7 md:w-10 md:h-10 text-slate-300 mx-auto mb-2 md:mb-4" />
-              <p className="text-sm md:text-base text-slate-500 font-medium">
-                Belum ada riwayat kegiatan yang tercatat.
-              </p>
-            </div>
+            <EmptyBox icon={<CheckCircle2 className="h-6 w-6" />} text="Belum ada riwayat kegiatan yang tercatat." />
           ) : (
-            <div className="md:bg-white md:rounded-4xl md:border md:border-slate-200 md:shadow-sm md:p-10">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6">
-                {pastEvents.map((evt) => (
-                  <Link
-                    href={`/events/${evt.id}`}
-                    key={evt.id}
-                    className="cursor-pointer group flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-6 p-4 md:p-6 rounded-2xl border border-slate-200 md:border-slate-100 bg-white md:bg-slate-50 hover:bg-white hover:border-foni-navy hover:shadow-md transition-all duration-300"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1.5 md:mb-2 text-[11px] md:text-xs font-bold uppercase tracking-widest">
-                        {resultCount.get(evt.id) ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-foni-orange/15 px-2 py-1 text-[10px] text-foni-navy">Hasil tersedia</span>
-                        ) : null}
-                        {evt.category && (
-                          <span className={`px-2 py-1 rounded-md text-[10px] ${
-                            evt.category === 'Workshop' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
-                          }`}>
-                            {evt.category}
-                          </span>
-                        )}
-                        <div className="flex items-center gap-1 text-slate-400">
-                          <CheckCircle2 className="w-4 h-4 text-green-500" />
-                          {evt.date || 'Tanggal tidak tercatat'}
-                        </div>
-                      </div>
-                      <h3 className="text-base md:text-xl font-bold leading-snug text-slate-800 group-hover:text-foni-navy transition-colors sm:mb-0">
-                        {evt.title || 'Judul event belum tersedia'}
-                      </h3>
-                    </div>
-                    <div className="flex flex-wrap sm:flex-col sm:items-end gap-2 shrink-0">
-                      <div className="inline-flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600">
-                        <MapPin className="w-3 h-3 text-foni-orange" /> {evt.location || 'Lokasi belum ditentukan'}
-                      </div>
-                      <div className="inline-flex items-center gap-2 bg-foni-navy/5 px-3 py-1.5 rounded-lg border border-foni-navy/10 text-xs font-bold text-foni-navy">
-                        <Navigation className="w-3 h-3" /> {evt.type || '-'}
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <PastEventList events={pastEvents} resultCount={resultCount} />
           )}
-        </div>
+        </section>
 
       </div>
+    </div>
+  );
+}
+
+function SectionHead({ id, title, count, note }: { id: string; title: string; count: number; note: string }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-slate-200 pb-4 md:mb-8">
+      <h2 id={id} className="text-2xl font-black tracking-tight text-slate-900 md:text-[34px]">
+        {title} <span className="align-middle text-base font-bold text-slate-300 tabular-nums md:text-xl">{count}</span>
+      </h2>
+      <p className="text-[13px] text-slate-500">{note}</p>
+    </div>
+  );
+}
+
+function EmptyBox({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return (
+    <div className="flex items-center gap-4 rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-6 md:px-8">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-400">{icon}</span>
+      <p className="text-sm font-medium text-slate-500 md:text-[15px]">{text}</p>
     </div>
   );
 }

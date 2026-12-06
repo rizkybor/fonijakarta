@@ -7,11 +7,9 @@ import {
   Trophy,
   Flag,
   Calendar,
-  MapPin,
   Activity,
   ShieldCheck,
   Timer,
-  User2Icon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
@@ -22,6 +20,7 @@ import { fetchHero } from "@/lib/siteSettings";
 import { SITE_URL } from "@/lib/site";
 import { fetchMenuSettings } from "@/lib/siteMenu";
 import { PENGCAB_LIST } from "@/lib/pengcab";
+import { FeaturedEventCard, UpcomingEventCard } from "@/components/events/EventCards";
 
 export const revalidate = 60;
 
@@ -35,10 +34,13 @@ export default async function Home() {
     date: string;
     location: string;
     type: string;
+    category: string;
     status: string;
     image: string | null;
     starts_at: string | null;
     ends_at: string | null;
+    registration_link: string | null;
+    organizer: string | null;
     is_past: boolean;
   };
 
@@ -59,7 +61,7 @@ export default async function Home() {
     supabase.from("galeripeta").select("id", { count: "exact", head: true }),
     supabase
       .from("events")
-      .select("id,title,date,location,type,status,image,starts_at,ends_at,is_past")
+      .select("id,title,date,location,type,category,status,image,starts_at,ends_at,registration_link,organizer,is_past")
       .order("starts_at", { ascending: true, nullsFirst: false }),
     supabase
       .from("partners")
@@ -90,7 +92,7 @@ export default async function Home() {
   const upcomingEvents = allEvents
     .filter((evt) => !isEventPast(evt, today))
     .sort(byStartAsc)
-    .slice(0, 5);
+    .slice(0, 4); // 1 sorotan + 3 kartu
   const siteUrl = SITE_URL;
   const orgJsonLd = {
     "@context": "https://schema.org",
@@ -384,91 +386,38 @@ export default async function Home() {
       </section>
 
       {menu.events ? (<>
-      {/* 5. Upcoming Events (Rounded Cards) */}
+      {/* 5. Kegiatan Mendatang: event terdekat disorot + 3 kartu (komponen sama dengan /events) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 mb-16 sm:mb-20 md:mb-32">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-12 px-2 sm:px-0">
+        <div className="flex items-end justify-between gap-4 mb-6 sm:mb-10 px-2 sm:px-0">
           <div>
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center gap-3 mb-3 sm:mb-4">
               <div className="w-8 h-0.5 bg-foni-orange"></div>
-              <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">
-                Agenda Resmi
-              </span>
+              <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Agenda Resmi</span>
             </div>
-            <h2 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight">
-              Kegiatan Mendatang
-            </h2>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight">Kegiatan Mendatang</h2>
           </div>
           <Link
             href="/events"
-            className="flex items-center gap-2 text-foni-navy font-bold hover:text-foni-orange transition-colors group bg-slate-50 px-6 py-3 rounded-full border border-slate-100 hover:border-slate-200 w-fit"
+            className="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-bold text-foni-navy transition-colors hover:border-foni-navy hover:bg-foni-navy hover:text-white"
           >
-            Semua Jadwal{" "}
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            Semua jadwal
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
 
         {upcomingEvents.length > 0 ? (
-          <div className="flex gap-6 overflow-x-auto pb-8 snap-x snap-mandatory hide-scrollbar -mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
-            {upcomingEvents.map((evt) => (
-              <div
-                key={evt.id}
-                className="cursor-pointer min-w-[320px] md:min-w-95 w-[85vw] md:w-95 shrink-0 snap-start bg-white rounded-4xl border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 flex flex-col overflow-hidden group hover:-translate-y-1"
-              >
-                <div className="relative h-56 bg-slate-100 overflow-hidden">
-                  <Image
-                    src={
-                      evt.image ||
-                      "https://images.unsplash.com/photo-1551698618-1dfe5d97d256?q=80&w=2070&auto=format&fit=crop"
-                    }
-                    alt={evt.title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-700"
-                  />
-                  {evt.status === "registration_open" && (
-                    <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm px-4 py-2 rounded-full text-xs font-bold text-foni-navy shadow-sm flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-foni-orange animate-pulse"></span>
-                      Daftar Buka
-                    </div>
-                  )}
-                </div>
-                <div className="p-8 flex flex-col flex-1">
-                  <div className="flex items-center gap-3 text-foni-orange font-bold text-xs uppercase tracking-widest mb-4">
-                    <Calendar className="w-4 h-4" /> {evt.date}
-                  </div>
-                  <h3 className="text-2xl font-bold text-slate-900 mb-6 leading-tight group-hover:text-foni-navy transition-colors line-clamp-2">
-                    {evt.title}
-                  </h3>
-                  <div className="mt-auto space-y-4">
-                    <div className="flex items-center gap-3 text-slate-600 text-sm">
-                      <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                        <MapPin className="w-4 h-4 text-slate-400" />
-                      </div>
-                      <span className="font-medium line-clamp-1">
-                        {evt.location}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 text-slate-600 text-sm">
-                      <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                        <Flag className="w-4 h-4 text-slate-400" />
-                      </div>
-                      <span className="font-medium">{evt.type}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-slate-600 text-sm">
-                      <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                        <User2Icon className="w-4 h-4 text-slate-400" />
-                      </div>
-                      <span className="font-medium">-</span>
-                    </div>
-                  </div>
-                </div>
+          <div className="space-y-5 md:space-y-6">
+            <FeaturedEventCard e={upcomingEvents[0]} today={today} />
+            {upcomingEvents.length > 1 ? (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+                {upcomingEvents.slice(1).map((evt) => <UpcomingEventCard key={evt.id} e={evt} today={today} />)}
               </div>
-            ))}
+            ) : null}
           </div>
         ) : (
-          <div className="bg-slate-50 border border-slate-200 rounded-4xl p-10 text-center">
-            <p className="text-sm font-bold text-slate-600">
-              Belum ada kegiatan mendatang.
-            </p>
+          <div className="flex flex-wrap items-center gap-4 rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-6 md:px-8">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-400"><Calendar className="h-6 w-6" /></span>
+            <p className="flex-1 text-sm font-medium text-slate-500 md:text-[15px]">Belum ada kegiatan mendatang. Lihat riwayat kegiatan dan hasil lomba di halaman Event.</p>
           </div>
         )}
       </section>

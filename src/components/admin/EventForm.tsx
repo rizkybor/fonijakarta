@@ -83,6 +83,11 @@ export default function EventForm({
               {EVENT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </FormField>
+
+          <label className="flex items-start gap-2.5 text-[13.5px] text-slate-700">
+            <input type="checkbox" name="show_in_calendar" defaultChecked={initial?.show_in_calendar ?? true} className="mt-0.5 h-4 w-4 accent-foni-navy" />
+            <span>Tampilkan di Kalender Kegiatan<span className="block text-[12px] text-slate-400">Jika tidak dicentang, event tetap tampil di daftar event tetapi tidak muncul di kalender.</span></span>
+          </label>
         </div>
 
         <SubmitRow pending={pending} cancelHref="/admin/events" error={state?.error} />

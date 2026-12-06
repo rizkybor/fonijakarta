@@ -51,7 +51,7 @@ export default async function AdminKalenderPage({ searchParams }: { searchParams
                         <IndexTd n={i + 1} />
                         <Td>
                           <div className="flex items-center gap-2"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${k.dot}`} /><span className="font-medium text-slate-900">{r.title}</span></div>
-                          <div className="pl-[18px] text-[12px] text-slate-400">{[k.label, r.location].filter(Boolean).join(" · ")}</div>
+                          <div className="pl-[18px] text-[12px] text-slate-400">{[k.label, r.location, r.event_id ? "terkait event" : null].filter(Boolean).join(" · ")}</div>
                         </Td>
                         <Td className="whitespace-nowrap text-[12.5px]">{fmtDate(r.starts_on)}{r.ends_on && r.ends_on !== r.starts_on ? ` – ${fmtDate(r.ends_on)}` : ""}{t ? <span className="block text-slate-400">{t}</span> : null}</Td>
                         <Td>{r.is_published ? <Badge tone="success">Tampil</Badge> : <Badge>Draf</Badge>}</Td>
