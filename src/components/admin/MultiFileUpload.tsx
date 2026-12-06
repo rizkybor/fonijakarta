@@ -13,17 +13,18 @@ const fmt = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(2)} 
  * Maks 1,5 MB per file (dicek di klien dan ditegakkan server oleh batas bucket).
  * Daftar file dikirim sebagai JSON di hidden input `files`.
  */
-export default function MultiFileUpload({ folder, initial = [], name = "files", prefix = "pengajuan" }: { folder: string; initial?: SubmissionFile[]; name?: string; prefix?: "pengajuan" | "events" | "laporan" | "arsip" | "sdm" }) {
+export default function MultiFileUpload({ folder, initial = [], name = "files", prefix = "pengajuan", max = FILE_MAX_COUNT }: { folder: string; initial?: SubmissionFile[]; name?: string; prefix?: "pengajuan" | "events" | "laporan" | "arsip" | "sdm"; /** Batas jumlah file (bawaan 8; arsip 20). */ max?: number }) {
   const [items, setItems] = useState<Item[]>(initial);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  async function onFiles(list: FileList | null) {
+  async function onFiles(list: FileList | File[] | null) {
     if (!list) return;
     setError(null);
     const files = Array.from(list);
-    if (items.length + files.length > FILE_MAX_COUNT) return setError(`Maksimal ${FILE_MAX_COUNT} lampiran.`);
+    if (items.length + files.length > max) return setError(`Maksimal ${max} berkas (sudah ${items.length}, ditambah ${files.length}).`);
     const supabase = createBrowserSupabase();
     for (const file of files) {
       const ext = FILE_ACCEPT[file.type];
@@ -52,10 +53,14 @@ export default function MultiFileUpload({ folder, initial = [], name = "files", 
   return (
     <div className="space-y-2">
       <input type="hidden" name={name} value={JSON.stringify(items)} />
-      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-[13px] text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-100">
+      <label
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); if (busy === 0) void onFiles(Array.from(e.dataTransfer.files)); }}
+        className={`flex cursor-pointer flex-wrap items-center justify-center gap-2 rounded-md border border-dashed px-4 py-4 text-center text-[13px] text-slate-600 transition-colors ${drag ? "border-foni-navy bg-foni-navy/5" : "border-slate-300 bg-slate-50 hover:border-slate-400 hover:bg-slate-100"}`}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
-        <span>{busy ? "Mengunggah…" : "Pilih lampiran"}</span>
-        <span className="text-[12px] text-slate-400">PDF, gambar, Word, Excel · maks 1,5 MB/file · maks {FILE_MAX_COUNT} file</span>
+        <span className="font-medium">{busy ? `Mengunggah ${busy} berkas…` : "Pilih atau seret beberapa berkas"}</span>
+        <span className="text-[12px] text-slate-400">PDF, gambar, Word, Excel · maks 1,5 MB/file · {items.length}/{max} file</span>
         <input ref={input} type="file" multiple accept={Object.keys(FILE_ACCEPT).join(",")} className="sr-only" disabled={busy > 0} onChange={(e) => onFiles(e.target.files)} />
       </label>
       {items.length ? (

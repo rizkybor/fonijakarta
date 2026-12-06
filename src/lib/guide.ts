@@ -203,7 +203,9 @@ export const GUIDE: GuideSection[] = [
     summary: "Penyimpanan dokumen organisasi FONI DKI Jakarta: SK, surat masuk dan keluar, notulen, legalitas, kerja sama, keuangan, dokumentasi.",
     steps: [
       "Klik Tambah arsip, isi judul, kategori, nomor dan tanggal dokumen, penerbit, tujuan, keterangan, dan tag.",
-      "Unggah berkasnya, bisa beberapa file sekaligus (maks 1,5 MB per file, 20 file).",
+      "Unggah berkasnya: satu arsip bisa berisi banyak berkas (mis. surat, lampiran, dan foto). Pilih beberapa sekaligus atau seret ke kotak unggah (maks 1,5 MB per file, 20 file).",
+      "Klik arsip di daftar untuk melihatnya: detail dokumen di kiri dan pratinjau berkas di kanan. PDF dan gambar tampil langsung; Word dan Excel dibuka atau diunduh. Gunakan panah untuk berpindah antarberkas.",
+      "Klik Ubah untuk mengedit data atau menambah/menghapus berkas; Hapus untuk menghapus arsip beserta seluruh berkasnya.",
       "Cari kembali lewat kata kunci judul, nomor, penerbit, atau filter kategori dan tahun.",
     ],
     tips: ["Tandai Rahasia untuk dokumen sensitif sebagai pengingat; aksesnya tetap hanya Pengurus Provinsi.", "Berkas dibuka lewat tautan sementara 1 jam, tidak bisa disebarkan sebagai tautan permanen."],
