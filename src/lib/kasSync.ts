@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { hideColumn, readValues, replaceValues, sheetsConfigured, writeValues } from "@/lib/googleSheets";
+import { hideColumn, readLinkColumn, readValues, replaceValues, sheetsConfigured, writeLinkColumnAndFormats, writeValues, type LinkCell, type RichPart } from "@/lib/googleSheets";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -24,6 +24,23 @@ const ID_COL_INDEX = 10; // K
 export const kasSheetUrl = `https://docs.google.com/spreadsheets/d/${KAS_SPREADSHEET_ID}/edit`;
 const range = (from: string, to: string) => `'${KAS_SHEET}'!${from}:${to}`;
 const txLink = (id: string) => `${SITE_URL}/admin/bendahara/${id}`;
+const SISDAT_LINK_PREFIX = `${SITE_URL}/admin/bendahara/`;
+const SISDAT_LABEL = "Bukti di SISDAT";
+const NOTA_COL = "I", NOTA_COL_INDEX = 8;
+/** Bagian sel "Link Nota / Bukti": catatan nota bertautan (bila ada) + tautan ke transaksi SISDAT (bila ada bukti terunggah). */
+function notaCell(t: { id: string; nota_text: string | null; nota_url: string | null; files: number }): RichPart[] {
+  const parts: RichPart[] = [];
+  if (t.nota_text || t.nota_url) parts.push({ text: t.nota_text || "Nota", url: t.nota_url });
+  if (t.files) { if (parts.length) parts.push({ text: " · " }); parts.push({ text: `${SISDAT_LABEL} (${t.files})`, url: txLink(t.id) }); }
+  return parts;
+}
+/** Kebalikan notaCell: ambil catatan & tautan nota asli, abaikan bagian tautan SISDAT yang kami tulis sendiri. */
+function parseNotaCell(c: LinkCell | undefined): { nota_text: string | null; nota_url: string | null } {
+  if (!c) return { nota_text: null, nota_url: null };
+  const text = c.text.replace(new RegExp(`\\s*·?\\s*${SISDAT_LABEL}( \\(\\d+\\))?$`), "").trim();
+  const url = c.url && !c.url.startsWith(SISDAT_LINK_PREFIX) ? c.url : null;
+  return { nota_text: text && !text.startsWith(SISDAT_LINK_PREFIX) ? text.slice(0, 200) : null, nota_url: url ? url.slice(0, 1000) : null };
+}
 
 export type KasSyncStatus = { ok: boolean | null; at: string | null; error: string | null; rows: number; lastOkAt?: string | null; pulled?: { inserted: number; updated: number; deleted: number } };
 
@@ -34,7 +51,7 @@ async function writeStatus(s: KasSyncStatus) {
   try { await createAdminSupabase().from("site_settings").upsert({ key: "kas_sync", value: s }, { onConflict: "key" }); } catch { /* status opsional */ }
 }
 
-type Tx = { id: string; tanggal: string; tipe: "pemasukan" | "pengeluaran"; kategori: string; keterangan: string; jumlah: number; pic: string | null; nota_text: string | null; folder: string; created_at: string; kas_files: { id: string }[] };
+type Tx = { id: string; tanggal: string; tipe: "pemasukan" | "pengeluaran"; kategori: string; keterangan: string; jumlah: number; pic: string | null; nota_text: string | null; nota_url: string | null; folder: string; created_at: string; kas_files: { id: string }[] };
 
 const num = (v: unknown) => (typeof v === "number" ? v : Number(String(v ?? "").replace(/[^\d-]/g, "")) || 0);
 const str = (v: unknown) => String(v ?? "").trim();
@@ -48,21 +65,20 @@ function toIsoDate(v: unknown): string | null {
   return null;
 }
 
-type SheetTx = { id: string | null; tanggal: string; tipe: "pemasukan" | "pengeluaran"; kategori: string; keterangan: string; jumlah: number; pic: string | null; nota_text: string | null };
-function parseRow(v: unknown[]): SheetTx | null {
+type SheetTx = { id: string | null; tanggal: string; tipe: "pemasukan" | "pengeluaran"; kategori: string; keterangan: string; jumlah: number; pic: string | null; nota_text: string | null; nota_url: string | null };
+function parseRow(v: unknown[], link?: LinkCell): SheetTx | null {
   const tanggal = toIsoDate(v[1]); const debit = num(v[5]), kredit = num(v[6]); const keterangan = str(v[4]);
   if (!tanggal || (!debit && !kredit) || !keterangan) return null;
   const t = str(v[2]).toLowerCase();
   const tipe = t.startsWith("pemasukan") || (!t && debit > 0 && !kredit) ? "pemasukan" : "pengeluaran";
-  const nota = str(v[8]);
+  const nota = parseNotaCell(link ?? { text: str(v[NOTA_COL_INDEX]), url: null });
   const id = str(v[ID_COL_INDEX]);
   return {
     id: UUID.test(id) ? id.toLowerCase() : null, tanggal, tipe,
     kategori: (str(v[3]) || "Lainnya").slice(0, 80), keterangan: keterangan.slice(0, 300),
     jumlah: Math.abs(tipe === "pemasukan" ? debit || kredit : kredit || debit),
     pic: str(v[9]).slice(0, 80) || null,
-    // Tautan transaksi SISDAT yang kami tulis sendiri bukan "catatan nota"
-    nota_text: nota && !nota.startsWith(`${SITE_URL}/admin/bendahara/`) ? nota.slice(0, 200) : null,
+    nota_text: nota.nota_text, nota_url: nota.nota_url,
   };
 }
 
@@ -74,25 +90,27 @@ export async function pullKasFromSheet(userId: string | null): Promise<{ inserte
     const supabase = await createServerSupabase();
     const [values, { data, error }, status] = await Promise.all([
       readValues(KAS_SPREADSHEET_ID, range(`A${KAS_START_ROW}`, `K${MAX_ROW}`)),
-      supabase.from("kas_transactions").select("id, tanggal, tipe, kategori, keterangan, jumlah, pic, nota_text, folder, created_at, kas_files(id)"),
+      supabase.from("kas_transactions").select("id, tanggal, tipe, kategori, keterangan, jumlah, pic, nota_text, nota_url, folder, created_at, kas_files(id)"),
       readStatus(),
     ]);
+    const links = values.length ? await readLinkColumn(KAS_SPREADSHEET_ID, KAS_SHEET, NOTA_COL, KAS_START_ROW, KAS_START_ROW + values.length - 1) : [];
     if (error) throw new Error(error.message);
     const db = new Map(((data ?? []) as unknown as Tx[]).map((t) => [t.id, t]));
     const seen = new Set<string>();
     const inserts: Record<string, unknown>[] = [];
-    for (const v of values) {
-      const row = parseRow(v);
+    for (const [vi, v] of values.entries()) {
+      const row = parseRow(v, links[vi]);
       if (!row) { if (v.some((c) => str(c))) out.skipped++; continue; }
       if (row.id && db.has(row.id)) {
         seen.add(row.id);
         const cur = db.get(row.id)!;
-        // nota_text: pertahankan isi SISDAT bila sel spreadsheet berisi tautan SISDAT
-        const nota = row.nota_text ?? (cur.kas_files?.length ? cur.nota_text : null);
+        const nota = row.nota_text;
+        // Tautan: pakai tautan dari spreadsheet; bila sel tidak bertautan tetapi teksnya sama, pertahankan tautan SISDAT
+        const notaUrl = row.nota_url ?? ((cur.nota_text ?? null) === nota ? cur.nota_url ?? null : null);
         const changed = cur.tanggal !== row.tanggal || cur.tipe !== row.tipe || cur.kategori !== row.kategori || cur.keterangan !== row.keterangan
-          || Number(cur.jumlah) !== row.jumlah || (cur.pic ?? null) !== row.pic || (cur.nota_text ?? null) !== nota;
+          || Number(cur.jumlah) !== row.jumlah || (cur.pic ?? null) !== row.pic || (cur.nota_text ?? null) !== nota || (cur.nota_url ?? null) !== notaUrl;
         if (changed) {
-          const { error: uerr } = await supabase.from("kas_transactions").update({ tanggal: row.tanggal, tipe: row.tipe, kategori: row.kategori, keterangan: row.keterangan, jumlah: row.jumlah, pic: row.pic, nota_text: nota }).eq("id", row.id);
+          const { error: uerr } = await supabase.from("kas_transactions").update({ tanggal: row.tanggal, tipe: row.tipe, kategori: row.kategori, keterangan: row.keterangan, jumlah: row.jumlah, pic: row.pic, nota_text: nota, nota_url: notaUrl }).eq("id", row.id);
           if (uerr) throw new Error(uerr.message);
           out.updated++;
         }
@@ -100,7 +118,7 @@ export async function pullKasFromSheet(userId: string | null): Promise<{ inserte
         // Baris tanpa ID yang isinya sama persis dengan transaksi SISDAT (mis. dorong sebelumnya gagal menulis ID) = transaksi yang sama
         const twin = [...db.values()].find((t) => !seen.has(t.id) && t.tanggal === row.tanggal && t.tipe === row.tipe && Number(t.jumlah) === row.jumlah && t.keterangan === row.keterangan);
         if (twin) { seen.add(twin.id); continue; }
-        inserts.push({ tanggal: row.tanggal, tipe: row.tipe, kategori: row.kategori, keterangan: row.keterangan, jumlah: row.jumlah, pic: row.pic, nota_text: row.nota_text, created_by: userId });
+        inserts.push({ tanggal: row.tanggal, tipe: row.tipe, kategori: row.kategori, keterangan: row.keterangan, jumlah: row.jumlah, pic: row.pic, nota_text: row.nota_text, nota_url: row.nota_url, created_by: userId });
       }
     }
     if (inserts.length) {
@@ -135,17 +153,20 @@ export async function pushKasToSheet(): Promise<{ rows: number; error?: string }
   if (!sheetsConfigured()) return { rows: 0, error: "Akun layanan Google belum diatur di server." };
   try {
     const supabase = await createServerSupabase();
-    const { data, error } = await supabase.from("kas_transactions").select("id, tanggal, tipe, kategori, keterangan, jumlah, pic, nota_text, kas_files(id)").order("tanggal").order("created_at");
+    const { data, error } = await supabase.from("kas_transactions").select("id, tanggal, tipe, kategori, keterangan, jumlah, pic, nota_text, nota_url, kas_files(id)").order("tanggal").order("created_at");
     if (error) throw new Error(error.message);
     const txs = (data ?? []) as unknown as Tx[];
     const rows = txs.map((t, i) => {
       const r = KAS_START_ROW + i;
       const masuk = t.tipe === "pemasukan";
-      const bukti = t.kas_files?.length ? txLink(t.id) : t.nota_text ?? "";
-      return [i + 1, t.tanggal, masuk ? "Pemasukan" : "Pengeluaran", t.kategori, t.keterangan, masuk ? Number(t.jumlah) : "", masuk ? "" : Number(t.jumlah), `=SUM(F$${KAS_START_ROW}:F${r})-SUM(G$${KAS_START_ROW}:G${r})`, bukti, t.pic ?? "", t.id];
+      // Kolom I diisi terpisah sebagai teks bertautan (writeLinkColumnAndFormats)
+      return [i + 1, t.tanggal, masuk ? "Pemasukan" : "Pengeluaran", t.kategori, t.keterangan, masuk ? Number(t.jumlah) : "", masuk ? "" : Number(t.jumlah), `=SUM(F$${KAS_START_ROW}:F${r})-SUM(G$${KAS_START_ROW}:G${r})`, "", t.pic ?? "", t.id];
     });
     await writeValues(KAS_SPREADSHEET_ID, range(`K${HEADER_ROW}`, `K${HEADER_ROW}`), [["ID SISDAT (jangan diubah)"]]);
     await replaceValues(KAS_SPREADSHEET_ID, range(`A${KAS_START_ROW}`, `K${MAX_ROW}`), range(`A${KAS_START_ROW}`, `K${KAS_START_ROW + Math.max(rows.length, 1) - 1}`), rows);
+    await writeLinkColumnAndFormats(KAS_SPREADSHEET_ID, KAS_SHEET, KAS_START_ROW - 1, NOTA_COL_INDEX,
+      txs.map((t) => notaCell({ id: t.id, nota_text: t.nota_text, nota_url: t.nota_url, files: t.kas_files?.length ?? 0 })),
+      { dateCol: 1, moneyCols: [5, 7] });
     await hideColumn(KAS_SPREADSHEET_ID, KAS_SHEET, ID_COL_INDEX).catch(() => undefined);
     return { rows: rows.length };
   } catch (e) {
@@ -195,4 +216,44 @@ export async function pushAndRecord(pulled: Awaited<ReturnType<typeof pullKasFro
     : { ok: !pullErr, at, error: pullErr, rows: pushed.rows, lastOkAt: pullErr ? prev?.lastOkAt ?? null : at, pulled };
   await writeStatus(s);
   return s;
+}
+
+
+/** Ambil ID spreadsheet dari URL atau ID mentah. */
+export const spreadsheetIdOf = (v: string) => (v.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/)?.[1] ?? (/^[A-Za-z0-9_-]{20,}$/.test(v.trim()) ? v.trim() : null));
+
+/**
+ * Pulihkan tautan nota dari SALINAN spreadsheet (mis. File > Riwayat versi > versi sebelum sinkron > Buat salinan).
+ * Baris dicocokkan dengan transaksi SISDAT lewat ID SISDAT (kolom K, bila ada) atau isi (tanggal, tipe, jumlah, keterangan).
+ * Hanya mengisi transaksi yang belum punya tautan. Setelah itu spreadsheet utama ditulis ulang.
+ */
+export async function restoreKasLinks(copyRef: string): Promise<{ restored: number; withLink: number; error?: string }> {
+  const id = spreadsheetIdOf(copyRef);
+  if (!id) return { restored: 0, withLink: 0, error: "Tautan atau ID spreadsheet salinan tidak valid." };
+  if (id === KAS_SPREADSHEET_ID) return { restored: 0, withLink: 0, error: "Itu spreadsheet utama. Gunakan SALINAN versi lama (sebelum sinkron pertama)." };
+  try {
+    const supabase = await createServerSupabase();
+    const values = await readValues(id, range(`A${KAS_START_ROW}`, `K${MAX_ROW}`));
+    const links = values.length ? await readLinkColumn(id, KAS_SHEET, NOTA_COL, KAS_START_ROW, KAS_START_ROW + values.length - 1) : [];
+    const { data, error } = await supabase.from("kas_transactions").select("id, tanggal, tipe, keterangan, jumlah, nota_text, nota_url");
+    if (error) throw new Error(error.message);
+    const db = (data ?? []) as { id: string; tanggal: string; tipe: string; keterangan: string; jumlah: number; nota_text: string | null; nota_url: string | null }[];
+    const used = new Set<string>(); let restored = 0, withLink = 0;
+    for (const [i, v] of values.entries()) {
+      const row = parseRow(v, links[i]);
+      if (!row?.nota_url) continue;
+      withLink++;
+      const match = (row.id && db.find((t) => t.id === row.id && !used.has(t.id)))
+        || db.find((t) => !used.has(t.id) && t.tanggal === row.tanggal && t.tipe === row.tipe && Number(t.jumlah) === row.jumlah && t.keterangan === row.keterangan);
+      if (!match) continue;
+      used.add(match.id);
+      if (match.nota_url) continue;
+      const { error: uerr } = await supabase.from("kas_transactions").update({ nota_url: row.nota_url, nota_text: match.nota_text ?? row.nota_text }).eq("id", match.id);
+      if (uerr) throw new Error(uerr.message);
+      restored++;
+    }
+    return { restored, withLink };
+  } catch (e) {
+    return { restored: 0, withLink: 0, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) };
+  }
 }

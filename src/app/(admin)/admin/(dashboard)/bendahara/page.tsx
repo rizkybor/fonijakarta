@@ -16,7 +16,7 @@ import { serviceAccountEmail, sheetsConfigured } from "@/lib/googleSheets";
 
 export const metadata: Metadata = { title: "Bendahara" };
 
-type Tx = { id: string; tanggal: string; tipe: "pemasukan" | "pengeluaran"; kategori: string; keterangan: string; jumlah: number; pic: string | null; kas_files: { count: number }[] };
+type Tx = { id: string; tanggal: string; tipe: "pemasukan" | "pengeluaran"; kategori: string; keterangan: string; jumlah: number; pic: string | null; nota_url: string | null; kas_files: { count: number }[] };
 
 export default async function BendaharaPage({ searchParams }: { searchParams: Promise<{ q?: string; year?: string; tipe?: string; kategori?: string; deleted?: string }> }) {
   const session = await requirePermission("kas.manage");
@@ -25,7 +25,7 @@ export default async function BendaharaPage({ searchParams }: { searchParams: Pr
   const { q, year, tipe, kategori, deleted } = await searchParams;
   const supabase = await createServerSupabase();
   const [{ data, error }, { data: syncRow }] = await Promise.all([
-    supabase.from("kas_transactions").select("id, tanggal, tipe, kategori, keterangan, jumlah, pic, kas_files(count)").order("tanggal").order("created_at"),
+    supabase.from("kas_transactions").select("id, tanggal, tipe, kategori, keterangan, jumlah, pic, nota_url, kas_files(count)").order("tanggal").order("created_at"),
     supabase.from("site_settings").select("value").eq("key", "kas_sync").maybeSingle(),
   ]);
   const all = (data ?? []) as unknown as Tx[];
@@ -83,7 +83,7 @@ export default async function BendaharaPage({ searchParams }: { searchParams: Pr
                   <IndexTd n={i + 1} />
                   <Td className="whitespace-nowrap">{fmtDate(t.tanggal)}</Td>
                   <Td>
-                    <div className="flex items-center gap-1.5 font-medium text-slate-900"><span className="truncate">{t.keterangan}</span>{t.kas_files?.[0]?.count ? <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Ada bukti" /> : null}</div>
+                    <div className="flex items-center gap-1.5 font-medium text-slate-900"><span className="truncate">{t.keterangan}</span>{t.kas_files?.[0]?.count || t.nota_url ? <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Ada bukti/nota" /> : null}</div>
                     <div className="mt-0.5"><Badge tone={t.tipe === "pemasukan" ? "success" : "neutral"}>{t.kategori}</Badge></div>
                   </Td>
                   <Td className="hidden lg:table-cell">{t.pic || "–"}</Td>

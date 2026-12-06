@@ -58,10 +58,13 @@ export default function KasForm({ action, initial, folder, categories, today, de
           <FormField label="PIC" htmlFor="pic" error={fe.pic} hint="Orang yang membayar / menerima.">
             <input id="pic" name="pic" className={inputClass} defaultValue={initial?.pic ?? defaultPic ?? ""} />
           </FormField>
-          <FormField label="Catatan nota (opsional)" htmlFor="nota_text" error={fe.nota_text} hint="Mis. nomor nota. Bila bukti diunggah, spreadsheet berisi tautan ke transaksi ini.">
+          <FormField label="Catatan nota (opsional)" htmlFor="nota_text" error={fe.nota_text} hint="Mis. nomor atau nama berkas nota.">
             <input id="nota_text" name="nota_text" className={inputClass} defaultValue={initial?.nota_text ?? ""} />
           </FormField>
         </div>
+        <FormField label="Link nota (opsional)" htmlFor="nota_url" error={fe.nota_url} hint="Tautan ke foto/berkas nota di Google Drive, dsb. Di spreadsheet tampil sebagai tautan pada kolom Link Nota / Bukti; bukti yang diunggah di bawah juga ditautkan ke transaksi ini.">
+          <input id="nota_url" name="nota_url" type="url" className={inputClass} defaultValue={initial?.nota_url ?? ""} placeholder="https://drive.google.com/…" />
+        </FormField>
       </div>
       <div className="space-y-5">
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">

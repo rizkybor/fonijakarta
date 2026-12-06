@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { optionalText } from "./parse";
+import { optionalText, optionalUrl } from "./parse";
 import type { SubmissionFile } from "./submission";
 
 export const KAS_TIPE = { pemasukan: "Pemasukan", pengeluaran: "Pengeluaran" } as const;
@@ -19,6 +19,7 @@ export const kasSchema = z.object({
   jumlah: rupiah,
   pic: optionalText(80),
   nota_text: optionalText(200),
+  nota_url: optionalUrl(),
   folder: z.string().uuid(),
   files: z.string().optional(),
 });
