@@ -25,6 +25,7 @@ export default async function AdminDashboardPage({
 }) {
   const session = await requireAdmin();
   if (session.role === "klub") redirect("/admin/klub-saya");
+  if (session.role === "bendahara") redirect("/admin/bendahara");
   const { forbidden } = await searchParams;
   if (session.role === "humas") return <HumasDashboard session={session} forbidden={Boolean(forbidden)} />;
   const scope = regionScope(session);

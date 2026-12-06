@@ -32,7 +32,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Organisasi", key: "pengurus.manage", label: "Pengurus", href: "/admin/pengurus", description: "Mengubah struktur kepengurusan di halaman Profil." },
   { group: "Organisasi", key: "partner.manage", label: "Mitra & sponsor", href: "/admin/partner", description: "Mengelola logo pendukung dan sponsor." },
   { group: "Organisasi", key: "pengumuman.manage", label: "Pengumuman", href: "/admin/pengumuman", description: "Mengirim banner pengumuman ke dashboard pengguna." },
-  { group: "Organisasi", key: "kas.manage", label: "Bendahara (buku kas)", href: "/admin/bendahara", description: "Mencatat pemasukan dan pengeluaran kas beserta bukti; tersinkron otomatis ke spreadsheet Buku Kas FONI DKI." },
+  { group: "Organisasi", key: "kas.manage", label: "Bendahara (buku kas)", href: "/admin/bendahara", description: "Mencatat pemasukan dan pengeluaran kas beserta bukti; tersinkron dua arah dengan spreadsheet Buku Kas FONI DKI. Bawaan hanya Superadmin dan Bendahara." },
   { group: "Organisasi", key: "arsip.manage", label: "Arsip", href: "/admin/arsip", description: "Menyimpan dan mengelola dokumen arsip FONI DKI Jakarta." },
   { group: "Sistem", key: "aktivitas.view", label: "Riwayat aktivitas", href: "/admin/aktivitas", description: "Melihat catatan seluruh aktivitas akun." },
   { group: "Sistem", key: "penyimpanan.view", label: "Penyimpanan", href: "/admin/penyimpanan", description: "Melihat pemakaian storage per akun dan file terbesar." },
@@ -42,15 +42,16 @@ export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);
 export const PERMISSION_GROUPS = Array.from(new Set(PERMISSIONS.map((p) => p.group)));
 
 /** Peran yang haknya bisa diatur dari menu Peran & hak. */
-export const CONFIGURABLE_ROLES = ["admin", "humas", "cabang", "klub"] as const satisfies readonly Role[];
+export const CONFIGURABLE_ROLES = ["admin", "humas", "bendahara", "cabang", "klub"] as const satisfies readonly Role[];
 export type ConfigurableRole = (typeof CONFIGURABLE_ROLES)[number];
 
 export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KEYS as string[]).includes(v);
 
 /** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
 export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
-  admin: ["beranda.manage", "menu.manage", "berita.manage", "events.manage", "galeri.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage", "kas.manage"],
+  admin: ["beranda.manage", "menu.manage", "berita.manage", "events.manage", "galeri.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "pengumuman.manage", "arsip.manage"],
   humas: ["beranda.manage", "berita.manage", "events.manage", "galeri.manage", "partner.manage", "pengumuman.manage", "delegasi.view"],
+  bendahara: ["kas.manage"],
   cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view"],
   klub: ["atlet.view", "delegasi.view"],
 };
@@ -60,6 +61,7 @@ export const FIXED_RIGHTS: Record<Role, string[]> = {
   superadmin: ["Semua hak di bawah ini", "Kelola akun & peran (Akun, Peran & hak)"],
   admin: ["Dashboard provinsi", "Mengirim laporan ke Pusat"],
   humas: ["Dashboard konten", "Hanya konten publik dan komunikasi; tanpa akses data keanggotaan"],
+  bendahara: ["Buku kas (Bendahara) beserta bukti dan sinkron spreadsheet", "Tanpa akses konten situs maupun data keanggotaan"],
   cabang: ["Dashboard wilayah", "Mengajukan pengajuan & laporan ke Provinsi", "Semua hak kelola dibatasi ke wilayahnya"],
   klub: ["Klub saya (data klub & atlet sendiri)", "Mengajukan perubahan atlet dan pengajuan ke Cabang"],
 };

@@ -54,6 +54,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 41 | `20261205004100_menu_situs.sql` | Menu situs publik: `site_settings` kunci `menu` (aktif/nonaktif per menu), hak baru `menu.manage` (bawaan Admin Provinsi; Humas/Cabang/Klub tidak), policy `beranda.manage` tidak lagi boleh menulis kunci `menu` |
 | 42 | `20261205004200_maintenance.sql` | Mode maintenance: `site_settings` kunci `maintenance` (aktif, judul, pesan, perkiraan selesai), ditulis dengan hak `menu.manage`; policy `beranda.manage` dikecualikan dari kunci `menu` & `maintenance` |
 | 43 | `20261207004300_bendahara.sql` | Bendahara: `kas_transactions` + `kas_files` (bukti di bucket `dokumen` folder `kas/`), hak baru `kas.manage` (bawaan Admin Provinsi), status sinkron Google Sheets di `site_settings.kas_sync`. Sinkron dua arah dengan spreadsheet butuh env akun layanan Google (lihat .env.example) |
+| 44 | `20261207004400_role_bendahara.sql` | Peran baru **bendahara** (Bendahara Pengurus Provinsi): hanya hak `kas.manage`; akses menu Bendahara kini hanya Superadmin & Bendahara (hak Admin Provinsi dicabut); `set_permission()` menerima bendahara |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
