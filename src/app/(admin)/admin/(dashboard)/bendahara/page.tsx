@@ -14,7 +14,7 @@ import { todayJakarta } from "@/lib/events";
 import { kasSheetUrl, syncKasIfStale } from "@/lib/kasSync";
 import { serviceAccountEmail, sheetsConfigured } from "@/lib/googleSheets";
 
-export const metadata: Metadata = { title: "Bendahara" };
+export const metadata: Metadata = { title: "Kas Pengprov" };
 
 type Tx = { id: string; tanggal: string; tipe: "pemasukan" | "pengeluaran"; kategori: string; keterangan: string; jumlah: number; pic: string | null; nota_url: string | null; kas_files: { count: number }[] };
 
@@ -61,7 +61,7 @@ export default async function BendaharaPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Bendahara" description="Buku kas FONI Pengprov DKI Jakarta: pemasukan, pengeluaran, dan bukti. Tersinkron ke spreadsheet Buku Kas." actions={<ButtonLink href="/admin/bendahara/new"><Plus className="h-4 w-4" /> Catat transaksi</ButtonLink>} />
+      <PageHeader title="Kas Pengprov" description="Buku kas FONI Pengprov DKI Jakarta: pemasukan, pengeluaran, dan bukti. Tersinkron ke spreadsheet Buku Kas." actions={<ButtonLink href="/admin/bendahara/new"><Plus className="h-4 w-4" /> Catat transaksi</ButtonLink>} />
       <SavedNotice show={Boolean(deleted)} message="Transaksi dihapus dan spreadsheet diperbarui." />
       {error ? <div className="mb-4"><Notice tone="danger">{/kas_transactions/.test(error.message) ? "Tabel buku kas belum ada. Jalankan migrasi 20261207004300_bendahara.sql di Supabase." : `Gagal memuat: ${error.message}`}</Notice></div> : null}
       <KasSyncPanel status={status} sheetUrl={kasSheetUrl} configured={sheetsConfigured()} serviceEmail={serviceAccountEmail()} />

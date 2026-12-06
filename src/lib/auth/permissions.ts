@@ -32,7 +32,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Organisasi", key: "pengurus.manage", label: "Pengurus", href: "/admin/pengurus", description: "Mengubah struktur kepengurusan di halaman Profil." },
   { group: "Organisasi", key: "partner.manage", label: "Mitra & sponsor", href: "/admin/partner", description: "Mengelola logo pendukung dan sponsor." },
   { group: "Organisasi", key: "pengumuman.manage", label: "Pengumuman", href: "/admin/pengumuman", description: "Mengirim banner pengumuman ke dashboard pengguna." },
-  { group: "Organisasi", key: "kas.manage", label: "Bendahara (buku kas)", href: "/admin/bendahara", description: "Mencatat pemasukan dan pengeluaran kas beserta bukti; tersinkron dua arah dengan spreadsheet Buku Kas FONI DKI. Bawaan hanya Superadmin dan Bendahara." },
+  { group: "Organisasi", key: "kas.manage", label: "Kas Pengprov (buku kas)", href: "/admin/bendahara", description: "Mencatat pemasukan dan pengeluaran kas beserta bukti; tersinkron dua arah dengan spreadsheet Buku Kas FONI DKI. Bawaan hanya Superadmin dan Bendahara." },
   { group: "Organisasi", key: "surat.manage", label: "Surat", href: "/admin/surat", description: "Mengelola daftar surat internal, eksternal, dan lainnya beserta berkasnya; tersinkron dua arah dengan spreadsheet Surat-surat FONI DKI." },
   { group: "Organisasi", key: "arsip.manage", label: "Arsip", href: "/admin/arsip", description: "Menyimpan dan mengelola dokumen arsip FONI DKI Jakarta." },
   { group: "Sistem", key: "aktivitas.view", label: "Riwayat aktivitas", href: "/admin/aktivitas", description: "Melihat catatan seluruh aktivitas akun." },
@@ -62,7 +62,7 @@ export const FIXED_RIGHTS: Record<Role, string[]> = {
   superadmin: ["Semua hak di bawah ini", "Kelola akun & peran (Akun, Peran & hak)"],
   admin: ["Dashboard provinsi", "Mengirim laporan ke Pusat"],
   humas: ["Dashboard konten", "Hanya konten publik dan komunikasi; tanpa akses data keanggotaan"],
-  bendahara: ["Buku kas (Bendahara) beserta bukti dan sinkron spreadsheet", "Tanpa akses konten situs maupun data keanggotaan"],
+  bendahara: ["Buku kas (menu Kas Pengprov) beserta bukti dan sinkron spreadsheet", "Tanpa akses konten situs maupun data keanggotaan"],
   cabang: ["Dashboard wilayah", "Mengajukan pengajuan & laporan ke Provinsi", "Semua hak kelola dibatasi ke wilayahnya"],
   klub: ["Klub saya (data klub & atlet sendiri)", "Mengajukan perubahan atlet dan pengajuan ke Cabang"],
 };

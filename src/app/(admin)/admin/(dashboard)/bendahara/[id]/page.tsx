@@ -56,7 +56,7 @@ export default async function KasDetailPage({ params, searchParams }: { params: 
         </Panel>
         <Panel className="overflow-hidden xl:col-span-2">
           <PanelHeader title={`Bukti (${files.length})`} description={files.length ? "Pilih berkas untuk melihat pratinjau." : "Belum ada bukti. Tambahkan lewat Ubah."} />
-          <ArchiveFileViewer files={files} urlAction={kasFileUrl} note="Tautan bukti bersifat sementara (1 jam) dan hanya untuk pemegang hak Bendahara." />
+          <ArchiveFileViewer files={files} urlAction={kasFileUrl} note="Tautan bukti bersifat sementara (1 jam) dan hanya untuk pemegang hak Kas Pengprov." />
         </Panel>
       </div>
       <AuditTrail row={r} className="mt-5 max-w-2xl" />

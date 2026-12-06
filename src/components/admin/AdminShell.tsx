@@ -45,7 +45,7 @@ const NAV: Item[] = [
   { group: "Keanggotaan", href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy, perms: ["sistem_poin.manage"] },
   { group: "Organisasi", href: "/admin/surat", label: "Surat", icon: Mail, perms: ["surat.manage"] },
   { group: "Organisasi", href: "/admin/arsip", label: "Arsip", icon: Archive, perms: ["arsip.manage"] },
-  { group: "Organisasi", href: "/admin/bendahara", label: "Bendahara", icon: Wallet, perms: ["kas.manage"] },
+  { group: "Organisasi", href: "/admin/bendahara", label: "Kas Pengprov", icon: Wallet, perms: ["kas.manage"] },
   { group: "Organisasi", href: "/admin/pengurus", label: "Pengurus", icon: Network, perms: ["pengurus.manage"] },
   { group: "Organisasi", href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake, perms: ["partner.manage"] },
   { group: "Organisasi", href: "/admin/pengumuman", label: "Pengumuman", icon: Megaphone, perms: ["pengumuman.manage"] },
