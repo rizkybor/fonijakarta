@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { regionScope, requirePermission } from "@/lib/auth/admin";
 import PageHeader from "@/components/admin/PageHeader";
+import ExportButtons from "@/components/admin/ExportButtons";
 import SavedNotice from "@/components/admin/SavedNotice";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
 import InfiniteTable from "@/components/admin/InfiniteTable";
@@ -49,7 +50,7 @@ export default async function AdminKlubPage({
       <PageHeader
         title="Klub & atlet"
         description={scope ? `Klub di wilayah ${scope}. Buka klub untuk mengelola atlet.` : "Klub anggota dan atletnya. Buka klub untuk mengelola atlet."}
-        actions={<ButtonLink href="/admin/klub/new"><Plus className="h-4 w-4" /> Tambah klub</ButtonLink>}
+        actions={<><ExportButtons params={{ q: filters.q, region: filters.region, registered: filters.registered, account: filters.account }} /><ButtonLink href="/admin/klub/new"><Plus className="h-4 w-4" /> Tambah klub</ButtonLink></>}
       />
       <SavedNotice show={Boolean(saved)} />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-slate-600">

@@ -81,11 +81,11 @@ export default function KlubForm({
       ))}
       {section(2, "Identitas visual", "Opsional, bisa dilengkapi nanti. Tampil di direktori dan halaman klub.", (
         <div className="@container"><div className="grid grid-cols-1 gap-4 @md:grid-cols-[160px_1fr] @xl:grid-cols-[180px_1fr]">
-          <FormField label="Logo" error={fe.logo} hint="Persegi, PNG/SVG transparan.">
-            <ImageUpload name="logo" folder="klub" aspect="square" defaultValue={initial?.logo ?? ""} onChange={setLogo} />
+          <FormField label="Logo" error={fe.logo}>
+            <ImageUpload name="logo" folder="klub" guide="logo" defaultValue={initial?.logo ?? ""} onChange={setLogo} />
           </FormField>
-          <FormField label="Banner" error={fe.banner} hint="Lanskap, disarankan 1600×600 px. Tampil di kepala halaman klub.">
-            <ImageUpload name="banner" folder="klub" defaultValue={initial?.banner ?? ""} onChange={setBanner} />
+          <FormField label="Banner" error={fe.banner} hint="Tampil di kepala halaman klub. Tanpa banner, klub memakai banner bawaan FONI DKI Jakarta.">
+            <ImageUpload name="banner" folder="klub" guide="banner" defaultValue={initial?.banner ?? ""} onChange={setBanner} />
           </FormField>
         </div></div>
       ))}

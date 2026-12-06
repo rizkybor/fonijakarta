@@ -40,8 +40,8 @@ export default function AthleteForm({
     <form action={formAction}><fieldset disabled={readOnly} className="max-w-2xl space-y-4">
       <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[180px_1fr]">
-          <FormField label="Foto" error={fe.photo} hint="Opsional. Persegi, wajah terlihat jelas.">
-            <ImageUpload name="photo" folder="klub" aspect="square" defaultValue={initial?.photo ?? ""} />
+          <FormField label="Foto" error={fe.photo} hint="Opsional. Dipakai di halaman klub dan kartu anggota FIDI.">
+            <ImageUpload name="photo" folder="klub" guide="foto" defaultValue={initial?.photo ?? ""} />
           </FormField>
           <div className="space-y-4">
             <FormField label="Nama atlet" htmlFor="name" error={fe.name} required>

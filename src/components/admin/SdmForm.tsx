@@ -46,8 +46,8 @@ export default function SdmForm({
     <form action={formAction}><fieldset disabled={readOnly} className="max-w-2xl space-y-6">
       <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[150px_1fr]">
-          <FormField label="Foto" error={fe.photo} hint="Untuk kartu FIDI dan situs. Persegi, wajah jelas.">
-            <ImageUpload name="photo" folder="klub" aspect="square" defaultValue={initial?.photo ?? ""} />
+          <FormField label="Foto" error={fe.photo} hint="Untuk kartu anggota FIDI dan situs.">
+            <ImageUpload name="photo" folder="klub" guide="foto" defaultValue={initial?.photo ?? ""} />
           </FormField>
           <div className="space-y-4">
             <FormField required label="Nama" htmlFor="name" error={fe.name}>
