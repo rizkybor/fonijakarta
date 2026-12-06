@@ -213,6 +213,23 @@ export const GUIDE: GuideSection[] = [
     tips: ["Tandai Rahasia untuk dokumen sensitif sebagai pengingat; aksesnya tetap hanya Pengurus Provinsi.", "Berkas dibuka lewat tautan sementara 1 jam, tidak bisa disebarkan sebagai tautan permanen."],
   },
   {
+    id: "surat", title: "Surat", roles: PROV, perms: ["surat.manage"], href: "/admin/surat",
+    summary: "Daftar surat FONI DKI Jakarta (internal, eksternal, lainnya), terpisah dari Arsip. Tersinkron DUA ARAH dengan spreadsheet Surat-surat (tab S. INTERNAL, S. EKSTERNAL, S. LAINNYA).",
+    steps: [
+      "Klik Tambah surat, pilih kategori. Nomor urut berikutnya terisi otomatis menurut kategori dan tahun; bulan (Romawi) dan tahun mengikuti tanggal keluar. Pratinjau nomor surat, mis. 026/B/SB/FONI-DKI/XI/2026, tampil di form.",
+      "Isi perihal, tujuan, instansi, PIC FU, A.N FU, lampiran, dan keterangan. Isi Link (mis. Google Drive) dan/atau unggah berkas surat (PDF/gambar).",
+      "Klik Simpan: SISDAT menarik perubahan dari spreadsheet lebih dulu, menyimpan surat, lalu menulis ulang ketiga tab.",
+      "Surat juga boleh dicatat langsung di spreadsheet pada tab yang sesuai; baris itu masuk ke SISDAT saat sinkron berikutnya (saat menyimpan, saat halaman Surat dibuka bila sinkron terakhir lewat 3 menit, atau lewat Sinkronkan sekarang).",
+      "Gunakan tab Semua/Internal/Eksternal/Lainnya, filter tahun dan jenis, atau cari nomor/perihal. Klik surat untuk melihat detail dan berkasnya.",
+    ],
+    tips: [
+      "Jangan mengubah atau menghapus kolom tersembunyi Y (ID SISDAT) di spreadsheet.",
+      "Baris templat kosong (hanya nomor urut) di spreadsheet tidak dianggap surat dan akan dirapikan saat sinkron.",
+      "Kode jenis: SB Surat Biasa, SU Surat Umum, UN Undangan, SK Surat Keputusan, SM Surat Mandat, SP Surat Pengantar, RK Rekomendasi, SKT Keterangan, MO Kerjasama, PN Pengesahan, PR Proposal, IN Invoice/Tagihan, PH Penghargaan.",
+      "Bawaan untuk Superadmin dan Admin Provinsi; hak ini bisa diatur di Peran & hak.",
+    ],
+  },
+  {
     id: "bendahara", title: "Bendahara (buku kas)", roles: ["superadmin", "bendahara"], perms: ["kas.manage"], href: "/admin/bendahara",
     summary: "Buku kas FONI DKI Jakarta: pemasukan, pengeluaran, saldo, dan bukti/nota. Tersinkron DUA ARAH dengan spreadsheet TABLE KAS - FONI DKI (tab Buku Kas Master); tab Dashboard dan Laporan di spreadsheet ikut terbarui lewat rumusnya.",
     steps: [

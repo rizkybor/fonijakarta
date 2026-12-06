@@ -26,7 +26,7 @@ async function probe(src: string): Promise<[number, number] | null> {
   let out: [number, number] | null = null;
   try {
     const res = await fetch(src, { signal: AbortSignal.timeout(4000), next: { revalidate: 86400 } });
-    if (res.ok) { const m = await sharp(Buffer.from(await res.arrayBuffer())).metadata(); if (m.width && m.height) out = [m.width, m.height]; }
+    if (res.ok) { const m = await sharp(Buffer.from(await res.arrayBuffer()), { failOn: "none" }).metadata(); if (m.width && m.height) out = [m.width, m.height]; }
   } catch { /* abaikan: tata letak memakai rasio bawaan */ }
   dimCache.set(src, out);
   return out;

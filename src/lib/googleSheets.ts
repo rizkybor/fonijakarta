@@ -87,16 +87,16 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
 const enc = (range: string) => encodeURIComponent(range);
 
 /** Baca nilai sel (tanpa format; tanggal sebagai nomor seri bila sel berformat tanggal). */
-export async function readValues(spreadsheetId: string, range: string): Promise<unknown[][]> {
-  const r = await call<{ values?: unknown[][] }>(`${API}/${spreadsheetId}/values/${enc(range)}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`);
+export async function readValues(spreadsheetId: string, range: string, render: "UNFORMATTED_VALUE" | "FORMATTED_VALUE" = "UNFORMATTED_VALUE"): Promise<unknown[][]> {
+  const r = await call<{ values?: unknown[][] }>(`${API}/${spreadsheetId}/values/${enc(range)}?valueRenderOption=${render}&dateTimeRenderOption=SERIAL_NUMBER`);
   return r.values ?? [];
 }
 
 /** Kosongkan rentang lalu tulis baris baru (USER_ENTERED: tanggal & rumus diproses seperti diketik). */
-export async function replaceValues(spreadsheetId: string, clearRange: string, writeRange: string, rows: (string | number)[][]) {
+export async function replaceValues(spreadsheetId: string, clearRange: string, writeRange: string, rows: (string | number)[][], input: "USER_ENTERED" | "RAW" = "USER_ENTERED") {
   await call(`${API}/${spreadsheetId}/values:batchClear`, { method: "POST", body: JSON.stringify({ ranges: [clearRange] }) });
   if (!rows.length) return;
-  await call(`${API}/${spreadsheetId}/values/${enc(writeRange)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: JSON.stringify({ range: writeRange, majorDimension: "ROWS", values: rows }) });
+  await call(`${API}/${spreadsheetId}/values/${enc(writeRange)}?valueInputOption=${input}`, { method: "PUT", body: JSON.stringify({ range: writeRange, majorDimension: "ROWS", values: rows }) });
 }
 
 /** Tulis nilai ke rentang tertentu (tanpa mengosongkan). */
@@ -141,7 +141,7 @@ export type RichPart = { text: string; url?: string | null };
  * Tulis kolom berisi teks bertautan (tanpa rumus, tidak bergantung pemisah argumen lokal) dan format kolom lain.
  * cells[i] = bagian-bagian teks untuk baris startRowIndex+i (0-based). Juga set format tanggal & rupiah.
  */
-export async function writeLinkColumnAndFormats(spreadsheetId: string, sheetTitle: string, startRowIndex: number, linkColIndex: number, cells: RichPart[][], formats: { dateCol: number; moneyCols: [number, number] }) {
+export async function writeLinkColumnAndFormats(spreadsheetId: string, sheetTitle: string, startRowIndex: number, linkColIndex: number, cells: RichPart[][], formats?: { dateCol: number; moneyCols: [number, number] }) {
   const k = `${spreadsheetId}:${sheetTitle}`;
   if (!sheetIds.has(k)) {
     const meta = await call<{ sheets?: { properties: { sheetId: number; title: string } }[] }>(`${API}/${spreadsheetId}?fields=sheets.properties(sheetId,title)`);
@@ -169,8 +169,10 @@ export async function writeLinkColumnAndFormats(spreadsheetId: string, sheetTitl
         }),
       },
     });
-    requests.push({ repeatCell: { range: { sheetId, startRowIndex, endRowIndex: startRowIndex + n, startColumnIndex: formats.dateCol, endColumnIndex: formats.dateCol + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "DATE", pattern: "dd/mm/yyyy" } } }, fields: "userEnteredFormat.numberFormat" } });
-    requests.push({ repeatCell: { range: { sheetId, startRowIndex, endRowIndex: startRowIndex + n, startColumnIndex: formats.moneyCols[0], endColumnIndex: formats.moneyCols[1] + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "CURRENCY", pattern: "\"Rp\"#,##0;-\"Rp\"#,##0" } } }, fields: "userEnteredFormat.numberFormat" } });
+    if (formats) {
+      requests.push({ repeatCell: { range: { sheetId, startRowIndex, endRowIndex: startRowIndex + n, startColumnIndex: formats.dateCol, endColumnIndex: formats.dateCol + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "DATE", pattern: "dd/mm/yyyy" } } }, fields: "userEnteredFormat.numberFormat" } });
+      requests.push({ repeatCell: { range: { sheetId, startRowIndex, endRowIndex: startRowIndex + n, startColumnIndex: formats.moneyCols[0], endColumnIndex: formats.moneyCols[1] + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "CURRENCY", pattern: "\"Rp\"#,##0;-\"Rp\"#,##0" } } }, fields: "userEnteredFormat.numberFormat" } });
+    }
   }
   if (requests.length) await call(`${API}/${spreadsheetId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests }) });
 }
