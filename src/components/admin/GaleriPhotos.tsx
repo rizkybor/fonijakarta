@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, Trash2 } from "lucide-
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { photosOf, type GaleriPhoto } from "@/lib/galeri";
 import { compressImage as compress, extOf } from "@/lib/compressImage";
+import ImageGuideNote from "./ImageGuideNote";
 
 const MAX_INPUT = 25 * 1024 * 1024;
 
@@ -74,6 +75,7 @@ export default function GaleriPhotos({ initial, initialCover, error }: { initial
         <span className="text-[12px] text-slate-500">Bisa banyak sekaligus. Foto otomatis diperkecil (maks 2000 px) sebelum diunggah.</span>
         <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" disabled={Boolean(busy)} onChange={(e) => void onFiles(e.target.files)} />
       </label>
+      <ImageGuideNote kind="galeri" />
       {msg ? <p className="text-[12.5px] text-amber-700">{msg}</p> : null}
       {error ? <p className="text-[12.5px] font-medium text-red-600">{error}</p> : null}
 

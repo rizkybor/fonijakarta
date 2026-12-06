@@ -65,6 +65,7 @@ import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { compressImage, extOf } from "@/lib/compressImage";
+import ImageGuideNote from "./ImageGuideNote";
 
 /** Editor HTML (Tiptap). Nilai disimpan ke hidden input `name`. */
 export default function RichEditor({
@@ -254,6 +255,7 @@ export default function RichEditor({
                   <span className="text-[12px] text-slate-500">Bisa banyak sekaligus (maks 20). Otomatis diperkecil sebelum diunggah.</span>
                   <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => patch({ files: [...imgDialog.files, ...[...(e.target.files ?? [])]].slice(0, 20), error: undefined })} />
                 </label>
+                <ImageGuideNote kind="artikel" className="mt-2" />
                 {imgDialog.files.length ? (
                   <ul className="mt-2 max-h-28 space-y-1 overflow-y-auto text-[12px] text-slate-600">
                     {imgDialog.files.map((f, i) => (

@@ -80,7 +80,7 @@ export default function HeroForm({ initial }: { initial: HeroSettings }) {
             </ol>
             {images.length < 5 ? (
               adding ? (
-                <div className="max-w-sm"><ImageUpload name="__new_image" folder="beranda" onChange={(u) => { if (u) { setImages((a) => (a.includes(u) || a.length >= 5 ? a : [...a, u])); setAdding(false); } }} /></div>
+                <div className="max-w-sm"><ImageUpload name="__new_image" folder="beranda" guide="hero" onChange={(u) => { if (u) { setImages((a) => (a.includes(u) || a.length >= 5 ? a : [...a, u])); setAdding(false); } }} /></div>
               ) : (
                 <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-slate-300 px-3.5 py-2 text-[12.5px] font-semibold text-foni-navy hover:bg-foni-navy/[0.04]"><ImagePlus className="h-4 w-4" /> Tambah gambar</button>
               )

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { FileText, ImageIcon, Loader2, Paperclip, Sheet, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { RESULT_ACCEPT, RESULT_MAX_BYTES, RESULT_MAX_COUNT, fmtSize, resultKind } from "@/lib/validations/results";
+import ImageGuideNote from "./ImageGuideNote";
 
 type Item = { path: string; name: string; size: number; mime: string };
 
@@ -66,6 +67,7 @@ export default function ResultUpload({ eventId, name = "files" }: { eventId: str
         <span className="text-[12px] text-slate-400">PDF, gambar, CSV/Excel · maks 2 MB/berkas · gambar besar dikompres otomatis</span>
         <input ref={input} type="file" multiple accept={Object.keys(RESULT_ACCEPT).join(",")} className="sr-only" disabled={busy > 0} onChange={(e) => onFiles(e.target.files)} />
       </label>
+      <ImageGuideNote kind="hasil" />
       {items.length ? (
         <ul className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white">
           {items.map((it) => { const I = Icon(it.mime); return (

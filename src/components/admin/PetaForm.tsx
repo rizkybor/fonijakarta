@@ -112,7 +112,7 @@ export default function PetaForm({
       <div className="space-y-6">
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <FormField required label="Gambar peta" error={fe.image}>
-            <ImageUpload name="image" folder="maps" defaultValue={v("image")} />
+            <ImageUpload name="image" folder="maps" guide="peta" defaultValue={v("image")} />
           </FormField>
         </div>
 

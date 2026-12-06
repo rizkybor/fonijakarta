@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Calendar, MapPin, Flag, User2Icon, ArrowLeft } from "lucide-react";
+import { Calendar, MapPin, Flag, User2Icon, ArrowLeft, MessageCircle, Info } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -7,6 +7,7 @@ import EventImageModal from "./EventImageModal";
 import ShareButtons from "./ShareButtons";
 import EventResultsSection from "./EventResultsSection";
 import type { EventResult } from "@/lib/validations/results";
+import { whatsappHref, type EventContact } from "@/lib/validations/events";
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
 import { ogImageUrl } from "@/lib/ogImage";
@@ -46,6 +47,7 @@ export default async function EventDetailPage({
     notFound();
   }
   // Tabel belum ada (migrasi 2800) → anggap belum ada hasil
+  const contacts = (Array.isArray(evt.contacts) ? (evt.contacts as EventContact[]) : []).filter((c) => c?.value);
   const results = ((resultsRes.error ? [] : resultsRes.data ?? []) as EventResult[]).map((r) => ({ ...r, url: supabase.storage.from("hasil").getPublicUrl(r.path).data.publicUrl }));
 
   return (
@@ -104,6 +106,29 @@ export default async function EventDetailPage({
                 {evt.description}
               </p>
             )}
+
+            {contacts.length ? (
+              <div className="mb-8 rounded-2xl border border-slate-100 bg-slate-50 p-5">
+                <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-500"><Info className="h-4 w-4 text-foni-orange" /> Kontak informasi</p>
+                <ul className="flex flex-wrap gap-3">
+                  {contacts.map((c, i) => {
+                    const wa = whatsappHref(c.value);
+                    const inner = (<><span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">{c.label}</span><span className="block text-sm font-bold text-slate-800">{c.value}</span></>);
+                    return (
+                      <li key={i}>
+                        {wa ? (
+                          <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 transition-colors hover:border-emerald-300 hover:bg-emerald-50">
+                            <MessageCircle className="h-5 w-5 shrink-0 text-emerald-600" /><span>{inner}</span>
+                          </a>
+                        ) : (
+                          <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5">{inner}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
 
             {evt.status === "registration_open" && evt.registration_link && (
               <div className="bg-slate-50 border border-slate-100 rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">

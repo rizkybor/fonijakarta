@@ -71,7 +71,7 @@ export default function BeritaForm({
       <div className="space-y-6">
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
           <FormField required label="Gambar utama" error={fe.image}>
-            <ImageUpload name="image" folder="berita" defaultValue={initial?.image} />
+            <ImageUpload name="image" folder="berita" guide="berita" defaultValue={initial?.image} />
           </FormField>
           <FormField label="Sumber gambar" htmlFor="image_credit" error={fe.image_credit} hint="Opsional. Nama fotografer, media, atau pemilik gambar.">
             <input id="image_credit" name="image_credit" className={inputClass} defaultValue={initial?.image_credit ?? ""} maxLength={140} placeholder="Mis. Dok. FONI DKI Jakarta / Antara Foto" />

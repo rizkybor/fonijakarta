@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { groupPengurus } from "@/lib/validations/pengurus";
 import type { Metadata } from "next";
 import { sectionMetadata } from "@/lib/pageMeta";
+import { PENGCAB_LEVEL, PENGCAB_LIST, regionInPosition } from "@/lib/pengcab";
 
 export const metadata: Metadata = sectionMetadata("profil");
 
@@ -13,7 +14,11 @@ export default async function ProfilPage() {
     .select("id, level, name, position")
     .order("sort_order")
     .order("name");
-  const pengurusHierarchy = groupPengurus(pengurusData ?? []);
+  const rows = pengurusData ?? [];
+  // Ketua Pengcab ditampilkan terpisah per wilayah
+  const pengurusHierarchy = groupPengurus(rows.filter((r) => r.level !== PENGCAB_LEVEL));
+  const ketuaPengcab = new Map<string, string>();
+  for (const r of rows) if (r.level === PENGCAB_LEVEL) { const reg = regionInPosition(r.position); if (reg && !ketuaPengcab.has(reg)) ketuaPengcab.set(reg, r.name); }
 
   return (
     <div className="pt-32 pb-24 min-h-screen bg-white">
@@ -272,6 +277,30 @@ export default async function ProfilPage() {
               </div>
             </div>
           ))}
+
+          {/* Pengurus Cabang: nama ketua + SK per wilayah */}
+          <div className="py-12 border-b border-slate-100 flex flex-col md:flex-row gap-8 md:gap-16 group">
+            <div className="w-full md:w-1/3 shrink-0">
+              <div className="sticky top-24">
+                <h2 className="text-xl font-bold uppercase tracking-wider text-slate-400 group-hover:text-slate-900 transition-colors">Pengurus Cabang</h2>
+                <p className="mt-2 text-sm text-slate-400">Dikukuhkan dengan SK Ketua Umum Pengprov FONI DKI Jakarta berdasarkan hasil Musyawarah Cabang, 13 Juni 2026.</p>
+              </div>
+            </div>
+            <div className="w-full md:w-2/3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-10">
+                {PENGCAB_LIST.map((p) => {
+                  const ketua = ketuaPengcab.get(p.region);
+                  return (
+                    <div key={p.region} className="flex flex-col">
+                      <h3 className="font-bold text-slate-900 text-lg mb-1 leading-tight">{ketua ?? `Pengcab ${p.region}`}</h3>
+                      <p className="text-sm text-slate-500 font-medium">{ketua ? `Ketua Pengcab ${p.region}` : "Nama ketua segera diperbarui"}</p>
+                      {p.sk ? <p className="mt-2 text-xs leading-relaxed text-slate-400">SK No. {p.sk.nomor}<br />Periode {p.sk.periode}</p> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -38,7 +38,7 @@ export default function AnnouncementForm({ action, initial }: { action: (prev: A
       </div>
       <div className="space-y-5">
         <div className="rounded-lg border border-slate-200 bg-white p-5">
-          <FormField label="Gambar banner" error={fe.image} hint="Opsional, lanskap. Tampil di atas judul."><ImageUpload name="image" folder="logos" defaultValue={initial?.image ?? ""} /></FormField>
+          <FormField label="Gambar banner" error={fe.image} hint="Opsional, lanskap. Tampil di atas judul."><ImageUpload name="image" folder="logos" guide="pengumuman" defaultValue={initial?.image ?? ""} /></FormField>
         </div>
         <SubmitRow pending={pending} cancelHref="/admin/pengumuman" error={state?.error} />
       </div>

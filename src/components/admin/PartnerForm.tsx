@@ -54,7 +54,7 @@ export default function PartnerForm({
       <div className="space-y-6">
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <FormField label="Logo" error={fe.logo} hint={kind === "partner" ? "Wajib. Disarankan SVG/PNG transparan." : "Opsional untuk sponsor."}>
-            <ImageUpload name="logo" folder="logos" defaultValue={initial?.logo ?? ""} />
+            <ImageUpload name="logo" folder="logos" guide="mitra" defaultValue={initial?.logo ?? ""} />
           </FormField>
         </div>
         <SubmitRow pending={pending} cancelHref="/admin/partner" error={state?.error} />
