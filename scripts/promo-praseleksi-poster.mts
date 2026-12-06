@@ -23,7 +23,7 @@ const label = (x: number, y: number, s: string, fill = GREY) => t(x, y, 16, fill
 const hr = (y: number, x1 = M, x2 = W - M, col = RULE, w = 1.5) => `<rect x="${x1}" y="${y}" width="${x2 - x1}" height="${w}" fill="${col}"/>`;
 const vr = (x: number, y: number, h: number) => `<rect x="${x}" y="${y}" width="1.5" height="${h}" fill="${RULE}"/>`;
 
-const PHOTO_Y = 560, PHOTO_H = 500;
+const PHOTO_Y = 560, PHOTO_H = 430;
 const photo = `data:image/jpeg;base64,${(await sharp("assets/promo/praseleksi-fornas/bg-labyrinth.jpg")
   .resize(1600, Math.round((1600 * PHOTO_H) / W), { fit: "cover", position: "centre" }).sharpen().jpeg({ quality: 90 }).toBuffer()).toString("base64")}`;
 
@@ -43,7 +43,7 @@ const pic = `<image href="${photo}" x="0" y="${PHOTO_Y}" width="${W}" height="${
 const COLS = [M, 456, 716];
 const cell = (ci: number, y: number, lab: string, main: string, sub?: string, size = 36) =>
   `${label(COLS[ci], y, lab)}${t(COLS[ci], y + 50, size, INK, main, 700, 'letter-spacing="-0.5"')}${sub ? t(COLS[ci], y + 86, 22, GREY, sub, 500) : ""}`;
-const R1 = 1112, R2 = 1262;
+const R1 = 1042, R2 = 1192, R3 = 1340;
 const grid = `${cell(0, R1, "Tanggal", "13 Desember 2026", "Minggu")}
   ${cell(1, R1, "Waktu", "08.00–12.00", "WIB")}
   ${cell(2, R1, "Lokasi", "GOR Soemantri Brodjonegoro", "(GMSB) · Kuningan, Jakarta Selatan", 32)}
@@ -51,8 +51,10 @@ const grid = `${cell(0, R1, "Tanggal", "13 Desember 2026", "Minggu")}
   ${hr(R2 - 44)}
   ${cell(0, R2, "Jenis lomba", "Labyrinth-O", "Orienteering di dalam labirin")}
   ${cell(1, R2, "Fasilitas", "1× makan", "Untuk setiap peserta")}
-  ${cell(2, R2, "Penghargaan", "Sertifikat juara 1, 2, 3", "Di masing-masing kelas", 32)}
-  ${vr(COLS[1] - 28, R2 - 18, 116)}${vr(COLS[2] - 28, R2 - 18, 116)}`;
+  ${cell(2, R2, "Penghargaan", "Sertifikat terbaik 1, 2, 3", "Di masing-masing kelas", 32)}
+  ${vr(COLS[1] - 28, R2 - 18, 116)}${vr(COLS[2] - 28, R2 - 18, 116)}
+  ${hr(R3 - 40)}
+  ${label(M, R3, "Perlengkapan")}${t(M + 200, R3 + 2, 24, INK, "Kompas (jika ada)  ·  Botol minum  ·  Pakaian olahraga  ·  Bersepatu", 600)}`;
 
 // ---------- Pita syarat (oranye polos) ----------
 const BAND_Y = 1380, BAND_H = 120;
@@ -81,11 +83,13 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
   <rect width="${W}" height="${H}" fill="#fff"/>${head}${pic}${grid}${band}${contacts}${foot}</svg>`;
 
 const png = `${OUT}/poster-a4.png`;
-const buf = await sharp(Buffer.from(svg), { density: 144 }).resize(2480, 3508).png({ compressionLevel: 9 }).withMetadata({ density: 300 }).toBuffer();
-writeFileSync(png, buf);
+const raw = await sharp(Buffer.from(svg), { density: 144 }).resize(2480, 3508).png().toBuffer();
+// PNG berpalet (ringan, tampilan praktis sama); PDF memakai JPEG mutu tinggi agar kecil
+writeFileSync(png, await sharp(raw).png({ palette: true, quality: 92, effort: 10, dither: 1, compressionLevel: 9 }).withMetadata({ density: 300 }).toBuffer());
+const jpg = await sharp(raw).flatten({ background: "#ffffff" }).jpeg({ quality: 88, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
 const pdf = await PDFDocument.create();
 pdf.setTitle("Pra Seleksi I – Road to FORNAS IX 2027"); pdf.setAuthor("FONI Pengprov DKI Jakarta");
-const img = await pdf.embedPng(buf);
+const img = await pdf.embedJpg(jpg);
 pdf.addPage([595.28, 841.89]).drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
 writeFileSync(`${OUT}/poster-a4.pdf`, await pdf.save());
 for (const f of [png, `${OUT}/poster-a4.pdf`]) console.log(f.padEnd(48), `${Math.round(statSync(f).size / 1024)} KB`);

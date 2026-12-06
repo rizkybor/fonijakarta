@@ -22,12 +22,12 @@ const TAGLINE = "Satu Peta, Seribu Sinergi";
 const SITE = "fonijakarta.web.id";
 const SIGN = { chair: "Fauzi Umar, S.Ikom", secretary: "Rizky Ajie Kurniawan" };
 
-const logo = `data:image/png;base64,${(await sharp("public/logo/logofonidki.png").extract({ left: 80, top: 630, width: 1840, height: 800 }).resize(700).png().toBuffer()).toString("base64")}`;
+const logo = `data:image/png;base64,${(await sharp("public/logo/logofonidki.png").extract({ left: 80, top: 630, width: 1840, height: 800 }).resize(600).png({ palette: true, quality: 90 }).toBuffer()).toString("base64")}`;
 const shotCache = new Map<string, string | null>();
-async function shot(name: string, w = 1600) {
+async function shot(name: string, w = 1280) {
   if (shotCache.has(name)) return shotCache.get(name)!;
   const f = `${SHOTS}/${name}.png`;
-  const v = existsSync(f) ? `data:image/jpeg;base64,${(await sharp(f).resize({ width: w, withoutEnlargement: true }).jpeg({ quality: 80, mozjpeg: true }).toBuffer()).toString("base64")}` : null;
+  const v = existsSync(f) ? `data:image/jpeg;base64,${(await sharp(f).resize({ width: w, withoutEnlargement: true }).jpeg({ quality: 70, mozjpeg: true }).toBuffer()).toString("base64")}` : null;
   shotCache.set(name, v);
   return v;
 }
