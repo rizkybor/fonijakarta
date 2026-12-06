@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { optionalText, optionalUrl } from "./parse";
+import { checkbox, optionalText, optionalUrl } from "./parse";
 
 export const EVENT_STATUSES = [
   { value: "registration_open", label: "Pendaftaran dibuka" },
@@ -53,6 +53,7 @@ export const eventSchema = z
     organizer: optionalText(120),
     description: optionalText(EVENT_DESCRIPTION_MAX),
     contacts: contactsSchema,
+    show_in_calendar: checkbox(),
   })
   .refine((d) => !d.ends_at || d.ends_at >= d.starts_at, {
     path: ["ends_at"],
@@ -76,6 +77,7 @@ export type EventRow = {
   organizer: string | null;
   description: string | null;
   contacts: EventContact[] | null;
+  show_in_calendar?: boolean | null;
   is_past: boolean;
   created_at: string;
   updated_at: string;

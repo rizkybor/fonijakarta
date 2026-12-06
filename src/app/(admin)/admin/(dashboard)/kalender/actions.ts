@@ -11,10 +11,15 @@ import { KALENDER_KIND_VALUES, normalizeKalender } from "@/lib/kalender";
 export type KalenderFormState = FormState<KalenderInput>;
 export type KalenderSettingsState = { error?: string; saved?: boolean } | undefined;
 
-function revalidate() { revalidatePath("/events"); revalidatePath("/admin/kalender"); }
+function revalidate() { revalidatePath("/events"); revalidatePath("/admin/kalender"); revalidatePath("/admin/kalender/new"); }
 
 const migrationHint = (msg: string) =>
-  /kalender_kegiatan|row-level security/.test(msg) ? `${msg}. Pastikan migrasi 20261201003700_kalender.sql sudah dijalankan.` : msg;
+  /event_id/.test(msg) && /column|schema cache/i.test(msg) ? `${msg}. Pastikan migrasi 20261207005100_kalender_event_link.sql sudah dijalankan.`
+  : /kalender_kegiatan_event_id_key|duplicate key/.test(msg) ? "Event ini sudah dikaitkan ke agenda lain."
+  : /kalender_kegiatan|row-level security/.test(msg) ? `${msg}. Pastikan migrasi 20261201003700_kalender.sql sudah dijalankan.` : msg;
+/** Kolom event_id dari migrasi 5100; bila belum dijalankan dan tidak ada event terkait, simpan tanpa kolom itu. */
+const missingEventCol = (e: { message: string } | null, d: KalenderInput) => Boolean(e && !d.event_id && /event_id/.test(e.message) && /column|schema cache/i.test(e.message));
+const withoutEvent = (d: KalenderInput) => { const { event_id: _e, ...rest } = d; void _e; return rest; };
 
 export async function saveKalenderSettings(_prev: KalenderSettingsState, fd: FormData): Promise<KalenderSettingsState> {
   await requirePermission("events.manage");
@@ -38,7 +43,8 @@ export async function createKalender(_prev: KalenderFormState, fd: FormData): Pr
   const { data, state } = parseForm(kalenderSchema, fd);
   if (!data) return state;
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("kalender_kegiatan").insert(data);
+  let { error } = await supabase.from("kalender_kegiatan").insert(data);
+  if (missingEventCol(error, data)) ({ error } = await supabase.from("kalender_kegiatan").insert(withoutEvent(data)));
   if (error) return { error: `Gagal menyimpan: ${migrationHint(error.message)}` };
   revalidate();
   redirect("/admin/kalender?saved=1");
@@ -49,7 +55,8 @@ export async function updateKalender(id: string, _prev: KalenderFormState, fd: F
   const { data, state } = parseForm(kalenderSchema, fd);
   if (!data) return state;
   const supabase = await createServerSupabase();
-  const { data: row, error } = await supabase.from("kalender_kegiatan").update(data).eq("id", id).select("id").maybeSingle();
+  let { data: row, error } = await supabase.from("kalender_kegiatan").update(data).eq("id", id).select("id").maybeSingle();
+  if (missingEventCol(error, data)) ({ data: row, error } = await supabase.from("kalender_kegiatan").update(withoutEvent(data)).eq("id", id).select("id").maybeSingle());
   if (error) return { error: `Gagal menyimpan: ${migrationHint(error.message)}` };
   if (!row) return { error: "Agenda tidak ditemukan." };
   revalidate();

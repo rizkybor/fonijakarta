@@ -7,6 +7,7 @@ import KalenderForm from "@/components/admin/KalenderForm";
 import AuditTrail from "@/components/admin/AuditTrail";
 import type { KalenderRow } from "@/lib/kalender";
 import { updateKalender } from "../actions";
+import { fetchLinkableEvents } from "../linkable";
 
 export const metadata: Metadata = { title: "Ubah Agenda Kalender" };
 
@@ -17,5 +18,6 @@ export default async function EditKalenderPage({ params }: { params: Promise<{ i
   const { data } = await supabase.from("kalender_kegiatan").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const row = data as KalenderRow;
-  return (<><PageHeader title="Ubah agenda" description={row.title} /><KalenderForm action={updateKalender.bind(null, row.id)} initial={row} /><AuditTrail row={row} className="mt-5 max-w-2xl" /></>);
+  const events = await fetchLinkableEvents(supabase, row.event_id);
+  return (<><PageHeader title="Ubah agenda" description={row.title} /><KalenderForm action={updateKalender.bind(null, row.id)} initial={row} events={events} /><AuditTrail row={row} className="mt-5 max-w-2xl" /></>);
 }

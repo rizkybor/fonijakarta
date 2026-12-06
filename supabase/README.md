@@ -60,6 +60,8 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 47 | `20261207004700_surat.sql` | Daftar Surat (terpisah dari Arsip): `surat` + `surat_files` (bucket `dokumen` folder `surat/`), hak baru `surat.manage` (bawaan Admin Provinsi), status sinkron dua arah Google Sheets di `site_settings.surat_sync` |
 | 48 | `20261207004800_event_contacts.sql` | Kontak informasi event: kolom `events.contacts` (JSONB array `{label, value}`, maks 5), tampil di halaman event publik; nomor HP menjadi tautan WhatsApp |
 | 49 | `20261207004900_event_description.sql` | Deskripsi event: kolom `events.description` (teks, maks 5000 karakter; sudah ada di prod, diresmikan), tampil di halaman event publik |
+| 50 | `20261207005000_event_show_in_calendar.sql` | Pengaturan per event: kolom `events.show_in_calendar` (bawaan true); bila false event tidak dimasukkan ke Kalender Kegiatan di /events |
+| 51 | `20261207005100_kalender_event_link.sql` | Agenda Kalender bisa dikaitkan ke event: kolom `kalender_kegiatan.event_id` (FK ke events, ON DELETE SET NULL, unik); event yang sudah punya agenda terbit tidak tampil dua kali di kalender |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

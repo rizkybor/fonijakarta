@@ -36,8 +36,13 @@ export type CalItem = { id: string; title: string; kind: KalenderKind; start: st
 
 export type KalenderRow = {
   id: string; title: string; kind: KalenderKind; starts_on: string; ends_on: string | null; start_time: string | null; end_time: string | null;
-  location: string | null; link: string | null; notes: string | null; is_published: boolean; created_at: string; updated_at: string; created_by?: string | null; updated_by?: string | null;
+  location: string | null; link: string | null; notes: string | null; is_published: boolean; event_id?: string | null; created_at: string; updated_at: string; created_by?: string | null; updated_by?: string | null;
 };
 
 const hm = (t: string | null) => (t ? t.slice(0, 5) : null);
 export const timeLabel = (a: string | null, b: string | null) => (hm(a) ? (hm(b) ? `${hm(a)}–${hm(b)}` : hm(a)) : null);
+
+/** Event yang bisa dipilih saat menambah agenda (diisi otomatis ke form). */
+export type LinkableEvent = { id: string; title: string; starts_at: string | null; ends_at: string | null; location: string | null; category: string | null };
+/** Jenis agenda bawaan untuk event: Workshop → workshop, selain itu kompetisi. */
+export const kindForEvent = (category: string | null): KalenderKind => (category === "Workshop" ? "workshop" : "kompetisi");

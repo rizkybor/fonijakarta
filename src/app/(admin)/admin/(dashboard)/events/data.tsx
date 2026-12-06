@@ -12,7 +12,7 @@ import { EVENT_STATUSES, type EventRow } from "@/lib/validations/events";
 import { deleteEvent } from "./actions";
 
 export type EventFilters = { q?: string; status?: string; category?: string; time?: string };
-type Row = Pick<EventRow, "id" | "title" | "date" | "starts_at" | "location" | "category" | "status" | "is_past">;
+type Row = Pick<EventRow, "id" | "title" | "date" | "starts_at" | "location" | "category" | "status" | "is_past" | "show_in_calendar">;
 
 export async function fetchEvents(filters: EventFilters, page: number) {
   const supabase = await createServerSupabase();
@@ -20,7 +20,7 @@ export async function fetchEvents(filters: EventFilters, page: number) {
   const today = todayJakarta();
   let q = supabase
     .from("events")
-    .select("id, title, date, starts_at, location, category, status, is_past")
+    .select("*") // "*" agar tetap jalan sebelum migrasi 5000 (show_in_calendar) dijalankan
     .order("starts_at", { ascending: filters.time === "upcoming", nullsFirst: false })
     .range(from, to);
   if (filters.q) q = q.ilike("title", likePattern(filters.q));
@@ -43,7 +43,7 @@ export function renderEventRows(rows: Row[], page: number) {
       <IndexTd n={offset + i + 1} />
       <Td>
         <div className="font-medium text-slate-900">{row.title}</div>
-        <div className="text-[11.5px] leading-4 text-slate-400">{row.category}{row.is_past ? " · sudah lewat" : ""}</div>
+        <div className="text-[11.5px] leading-4 text-slate-400">{row.category}{row.is_past ? " · sudah lewat" : ""}{row.show_in_calendar === false ? " · tidak di kalender" : ""}</div>
       </Td>
       <Td className="hidden md:table-cell whitespace-nowrap">{row.date}</Td>
       <Td className="hidden lg:table-cell">{row.location}</Td>

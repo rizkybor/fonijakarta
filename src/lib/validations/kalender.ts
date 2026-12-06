@@ -16,6 +16,7 @@ export const kalenderSchema = z.object({
   link: optionalUrl(),
   notes: optionalText(500),
   is_published: checkbox(),
+  event_id: z.preprocess((v) => (v === "" || v == null ? null : v), z.string().uuid("Event tidak valid.").nullable()),
 })
   .refine((d) => !d.ends_on || d.ends_on >= d.starts_on, { message: "Tanggal selesai harus sama atau setelah tanggal mulai.", path: ["ends_on"] })
   .refine((d) => !d.end_time || Boolean(d.start_time), { message: "Isi jam mulai terlebih dahulu.", path: ["end_time"] })

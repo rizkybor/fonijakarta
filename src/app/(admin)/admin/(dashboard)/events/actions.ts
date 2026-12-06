@@ -21,9 +21,21 @@ function revalidateEvents(...ids: string[]) {
 function toRow(data: EventInput) {
   return { ...data, date: formatIndoRange(data.starts_at, data.ends_at) };
 }
-/** Kolom contacts dari migrasi 4800; bila belum dijalankan, simpan tanpa kontak agar form tetap berfungsi. */
-const missingContacts = (e: { message?: string } | null) => Boolean(e?.message && /contacts/.test(e.message) && /column|schema cache/i.test(e.message));
-const withoutContacts = (row: ReturnType<typeof toRow>) => { const { contacts: _c, ...rest } = row; void _c; return rest; };
+/** Kolom dari migrasi terbaru (4800 contacts, 5000 show_in_calendar); bila belum dijalankan, simpan tanpa kolom itu agar form tetap berfungsi. */
+const OPTIONAL_COLS = ["contacts", "show_in_calendar"] as const;
+const missingCol = (e: { message?: string } | null) =>
+  e?.message && /column|schema cache/i.test(e.message) ? OPTIONAL_COLS.find((c) => e.message!.includes(c)) ?? null : null;
+type Row = Record<string, unknown>;
+async function withFallback<T>(row: Row, run: (r: Row) => PromiseLike<{ data: T; error: { message: string } | null }>) {
+  let res = await run(row);
+  for (let i = 0; i < OPTIONAL_COLS.length; i++) {
+    const col = missingCol(res.error);
+    if (!col) break;
+    const { [col]: _drop, ...rest } = row; void _drop; row = rest;
+    res = await run(row);
+  }
+  return res;
+}
 
 export async function createEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
   await requirePermission("events.manage");
@@ -31,8 +43,7 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
   if (!data) return state;
 
   const supabase = await createServerSupabase();
-  let { data: row, error } = await supabase.from("events").insert(toRow(data)).select("id").single();
-  if (missingContacts(error)) ({ data: row, error } = await supabase.from("events").insert(withoutContacts(toRow(data))).select("id").single());
+  const { data: row, error } = await withFallback(toRow(data), (r) => supabase.from("events").insert(r).select("id").single());
   if (error || !row) return { error: `Gagal menyimpan: ${error?.message ?? "tidak ada data."}` };
 
   revalidateEvents(row.id);
@@ -45,8 +56,7 @@ export async function updateEvent(id: string, _prev: EventFormState, formData: F
   if (!data) return state;
 
   const supabase = await createServerSupabase();
-  let { data: row, error } = await supabase.from("events").update(toRow(data)).eq("id", id).select("id").maybeSingle();
-  if (missingContacts(error)) ({ data: row, error } = await supabase.from("events").update(withoutContacts(toRow(data))).eq("id", id).select("id").maybeSingle());
+  const { data: row, error } = await withFallback(toRow(data), (r) => supabase.from("events").update(r).eq("id", id).select("id").maybeSingle());
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
   if (!row) return { error: "Event tidak ditemukan." };
 
