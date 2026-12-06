@@ -43,8 +43,8 @@ export default function ArchiveForm({ action, initial, folder }: { action: (prev
       </div>
       <div className="space-y-5">
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
-          <FormField label="Berkas" error={fe.files} hint="PDF, gambar, Word, Excel. Maks 1,5 MB per file, hingga 20 file." required>
-            <MultiFileUpload folder={folder} prefix="arsip" initial={initial?.archive_files ?? []} />
+          <FormField label="Berkas" error={fe.files} hint="Satu arsip bisa berisi banyak berkas (mis. surat + lampiran + foto). Pilih beberapa sekaligus atau seret ke kotak. PDF, gambar, Word, Excel; maks 1,5 MB per file, hingga 20 file." required>
+            <MultiFileUpload folder={folder} prefix="arsip" initial={initial?.archive_files ?? []} max={20} />
           </FormField>
         </div>
         <SubmitRow pending={pending} cancelHref={initial ? `/admin/arsip/${initial.id}` : "/admin/arsip"} error={state?.error} label="Simpan arsip" />

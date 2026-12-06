@@ -58,3 +58,13 @@ export async function deleteArchive(id: string): Promise<{ error?: string }> {
   revalidate();
   return {};
 }
+
+/** Tautan sementara (1 jam) untuk melihat atau mengunduh berkas arsip. Hanya pemegang arsip.manage, hanya folder arsip/. */
+export async function archiveFileUrl(path: string, download?: string): Promise<{ url?: string; error?: string }> {
+  await requirePermission("arsip.manage");
+  if (!/^arsip\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(path)) return { error: "Berkas tidak valid." };
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.storage.from("dokumen").createSignedUrl(path, 3600, download ? { download } : undefined);
+  if (error || !data) return { error: error?.message ?? "Tidak bisa membuat tautan." };
+  return { url: data.signedUrl };
+}
