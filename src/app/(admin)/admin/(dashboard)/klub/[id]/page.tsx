@@ -5,6 +5,7 @@ import { Plus, Pencil, Inbox, ArrowUpRight, IdCard, Lock, BadgeCheck } from "luc
 import { regionScope, assertRegion, requirePermission, canManageRow } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
+import ExportButtons from "@/components/admin/ExportButtons";
 import Avatar from "@/components/Avatar";
 import SavedNotice from "@/components/admin/SavedNotice";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -52,7 +53,7 @@ export default async function EditKlubPage({
 
   return (
     <>
-      <PageHeader title={klub.name} description={`${klub.region} · ${klub.registered ? "Terdaftar resmi" : "Belum terdaftar"}`} />
+      <PageHeader title={klub.name} description={`${klub.region} · ${klub.registered ? "Terdaftar resmi" : "Belum terdaftar"}`} actions={<ExportButtons params={{ klub: klub.id }} />} />
       <SavedNotice show={Boolean(saved)} />
       {ownsKlub ? null : <ReadOnlyNotice what="Profil klub ini" />}
 

@@ -27,11 +27,11 @@ export default function KlubNameForm({
           <input id="name" name="name" className={inputClass} defaultValue={initial.name} required />
         </FormField>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="Logo klub" error={fe.logo} hint="Persegi, PNG/SVG transparan disarankan. Hapus gambar untuk mengosongkan.">
-            <ImageUpload name="logo" folder="klub" aspect="square" defaultValue={initial.logo ?? ""} />
+          <FormField label="Logo klub" error={fe.logo} hint="Hapus gambar untuk mengosongkan.">
+            <ImageUpload name="logo" folder="klub" guide="logo" defaultValue={initial.logo ?? ""} />
           </FormField>
-          <FormField label="Banner klub" error={fe.banner} hint="Lanskap, disarankan 1600×600 px.">
-            <ImageUpload name="banner" folder="klub" defaultValue={initial.banner ?? ""} />
+          <FormField label="Banner klub" error={fe.banner} hint="Tampil di kepala halaman klub.">
+            <ImageUpload name="banner" folder="klub" guide="banner" defaultValue={initial.banner ?? ""} />
           </FormField>
         </div>
       </div>
