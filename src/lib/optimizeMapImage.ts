@@ -21,8 +21,8 @@ export async function optimizeMapImage(supabase: SupabaseClient, url: string): P
     if (!res.ok) return url;
     const input = Buffer.from(await res.arrayBuffer());
     if (input.length <= THRESHOLD) return url;
-    const meta = await sharp(input).metadata();
-    let pipeline = sharp(input).rotate();
+    const meta = await sharp(input, { failOn: "none" }).metadata();
+    let pipeline = sharp(input, { failOn: "none" }).rotate();
     if ((meta.width ?? 0) > MAX_SIDE || (meta.height ?? 0) > MAX_SIDE) pipeline = pipeline.resize(MAX_SIDE, MAX_SIDE, { fit: "inside", withoutEnlargement: true });
     let out: Buffer, ext: string, type: string;
     if (meta.format === "jpeg") {

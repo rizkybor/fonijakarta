@@ -13,7 +13,7 @@ const fmt = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(2)} 
  * Maks 1,5 MB per file (dicek di klien dan ditegakkan server oleh batas bucket).
  * Daftar file dikirim sebagai JSON di hidden input `files`.
  */
-export default function MultiFileUpload({ folder, initial = [], name = "files", prefix = "pengajuan", max = FILE_MAX_COUNT }: { folder: string; initial?: SubmissionFile[]; name?: string; prefix?: "pengajuan" | "events" | "laporan" | "arsip" | "sdm" | "kas"; /** Batas jumlah file (bawaan 8; arsip 20). */ max?: number }) {
+export default function MultiFileUpload({ folder, initial = [], name = "files", prefix = "pengajuan", max = FILE_MAX_COUNT }: { folder: string; initial?: SubmissionFile[]; name?: string; prefix?: "pengajuan" | "events" | "laporan" | "arsip" | "sdm" | "kas" | "surat"; /** Batas jumlah file (bawaan 8; arsip 20). */ max?: number }) {
   const [items, setItems] = useState<Item[]>(initial);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);

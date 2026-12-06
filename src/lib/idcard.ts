@@ -59,11 +59,16 @@ async function photoJpeg(url: string | null | undefined): Promise<Buffer | null>
     if (buf.length > 10 * 1024 * 1024) return null;
     const d = 360;
     const mask = Buffer.from(`<svg width="${d}" height="${d}"><circle cx="${d / 2}" cy="${d / 2}" r="${d / 2}" fill="#fff"/></svg>`);
-    // sharp menjalankan flatten sebelum composite apa pun urutannya, jadi masker dulu (PNG alpha), lalu ratakan ke putih
-    const masked = await sharp(buf).rotate().resize(d, d, { fit: "cover", position: "attention" }).ensureAlpha()
+    // sharp menjalankan flatten sebelum composite apa pun urutannya, jadi masker dulu (PNG alpha), lalu ratakan ke putih.
+    // failOn "none": foto ponsel kadang JPEG bercacat kecil (mis. "Invalid SOS parameters") yang tetap tampil di peramban;
+    // tanpa ini sharp menolaknya dan kartu jatuh ke siluet.
+    const masked = await sharp(buf, { failOn: "none" }).rotate().resize(d, d, { fit: "cover", position: "attention" }).ensureAlpha()
       .composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
     return await sharp(masked).flatten({ background: "#ffffff" }).jpeg({ quality: 76, mozjpeg: true }).toBuffer();
-  } catch { return null; }
+  } catch (e) {
+    console.error("[idcard] foto gagal diproses:", e instanceof Error ? e.message : e);
+    return null;
+  }
 }
 
 /** Wordmark "fidi" dengan tinggi `h` pt; (x, yBottom) = pojok kiri-bawah. */

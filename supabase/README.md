@@ -57,6 +57,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 44 | `20261207004400_role_bendahara.sql` | Peran baru **bendahara** (Bendahara Pengurus Provinsi): hanya hak `kas.manage`; akses menu Bendahara kini hanya Superadmin & Bendahara (hak Admin Provinsi dicabut); `set_permission()` menerima bendahara |
 | 45 | `20261207004500_klub_account_guard.sql` | Pengaman: persetujuan akun Pengurus Klub (`create_klub_account_role`) tidak lagi bisa mengubah peran email yang sudah dimiliki akun lain (mis. Bendahara/Admin); hanya untuk email tanpa peran |
 | 46 | `20261207004600_kas_nota_url.sql` | Buku kas: kolom `nota_url` untuk tautan nota/bukti dari spreadsheet (hyperlink/chip Drive) agar tautan tidak hilang saat sinkron |
+| 47 | `20261207004700_surat.sql` | Daftar Surat (terpisah dari Arsip): `surat` + `surat_files` (bucket `dokumen` folder `surat/`), hak baru `surat.manage` (bawaan Admin Provinsi), status sinkron dua arah Google Sheets di `site_settings.surat_sync` |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
