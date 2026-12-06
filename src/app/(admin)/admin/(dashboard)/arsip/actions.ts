@@ -56,7 +56,7 @@ export async function deleteArchive(id: string): Promise<{ error?: string }> {
   if (!row) return { error: "Arsip tidak ditemukan." };
   await removeFolder("arsip", row.folder);
   revalidate();
-  return {};
+  redirect("/admin/arsip");
 }
 
 /** Tautan sementara (1 jam) untuk melihat atau mengunduh berkas arsip. Hanya pemegang arsip.manage, hanya folder arsip/. */

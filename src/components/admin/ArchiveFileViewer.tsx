@@ -18,7 +18,7 @@ const Icon = ({ mime, className }: { mime: string; className?: string }) => {
  * Pratinjau berkas arsip: daftar di kiri, penampil di kanan. PDF & gambar tampil langsung (tautan 1 jam);
  * Word/Excel tidak dipratinjau (dokumen internal tidak dikirim ke layanan pihak ketiga), cukup Buka/Unduh.
  */
-export default function ArchiveFileViewer({ files }: { files: F[] }) {
+export default function ArchiveFileViewer({ files, urlAction = archiveFileUrl, note = "Tautan berkas bersifat sementara (1 jam) dan hanya untuk Pengurus Provinsi." }: { files: F[]; /** Server action pembuat tautan sementara (bawaan: berkas arsip). */ urlAction?: (path: string, download?: string) => Promise<{ url?: string; error?: string }>; note?: string }) {
   const [idx, setIdx] = useState(0);
   // Pratinjau disimpan per path; status muat/galat diturunkan dari path berkas yang sedang dipilih.
   const [preview, setPreview] = useState<{ path: string; url?: string; error?: string } | null>(null);
@@ -33,17 +33,17 @@ export default function ArchiveFileViewer({ files }: { files: F[] }) {
   useEffect(() => {
     if (!cur || !previewable) return;
     let alive = true;
-    archiveFileUrl(cur.path).then((r) => { if (alive) setPreview({ path: cur.path, url: r.url, error: r.url ? undefined : r.error ?? "Gagal memuat pratinjau." }); });
+    urlAction(cur.path).then((r) => { if (alive) setPreview({ path: cur.path, url: r.url, error: r.url ? undefined : r.error ?? "Gagal memuat pratinjau." }); });
     return () => { alive = false; };
-  }, [cur, previewable]);
+  }, [cur, previewable, urlAction]);
 
   const open = useCallback(async (f: F, download: boolean) => {
-    const r = await archiveFileUrl(f.path, download ? f.name : undefined);
+    const r = await urlAction(f.path, download ? f.name : undefined);
     if (!r.url) return setError(r.error ?? "Gagal membuka berkas.");
     if (download) { const a = document.createElement("a"); a.href = r.url; a.rel = "noopener"; a.click(); } else window.open(r.url, "_blank", "noopener");
-  }, []);
+  }, [urlAction]);
 
-  if (!files.length) return <p className="px-4 py-6 text-[13px] text-slate-500">Arsip ini belum memiliki berkas.</p>;
+  if (!files.length) return <p className="px-4 py-6 text-[13px] text-slate-500">Belum ada berkas.</p>;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr]">
@@ -83,7 +83,7 @@ export default function ArchiveFileViewer({ files }: { files: F[] }) {
               </div>
             )}
         </div>
-        <p className="border-t border-slate-100 px-4 py-2 text-[11.5px] text-slate-400">Tautan berkas bersifat sementara (1 jam) dan hanya untuk Pengurus Provinsi.</p>
+        <p className="border-t border-slate-100 px-4 py-2 text-[11.5px] text-slate-400">{note}</p>
       </div>
     </div>
   );

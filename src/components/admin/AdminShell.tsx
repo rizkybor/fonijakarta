@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, MonitorPlay, MapPinned, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X, Images, CalendarRange, PanelTop
+  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, MonitorPlay, MapPinned, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X, Images, CalendarRange, PanelTop, Wallet
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
@@ -44,6 +44,7 @@ const NAV: Item[] = [
   { group: "Keanggotaan", href: "/admin/delegasi", label: "Delegasi", icon: Flag, perms: ["delegasi.view", "delegasi.manage"] },
   { group: "Keanggotaan", href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy, perms: ["sistem_poin.manage"] },
   { group: "Organisasi", href: "/admin/arsip", label: "Arsip", icon: Archive, perms: ["arsip.manage"] },
+  { group: "Organisasi", href: "/admin/bendahara", label: "Bendahara", icon: Wallet, perms: ["kas.manage"] },
   { group: "Organisasi", href: "/admin/pengurus", label: "Pengurus", icon: Network, perms: ["pengurus.manage"] },
   { group: "Organisasi", href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake, perms: ["partner.manage"] },
   { group: "Organisasi", href: "/admin/pengumuman", label: "Pengumuman", icon: Megaphone, perms: ["pengumuman.manage"] },

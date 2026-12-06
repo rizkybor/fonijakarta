@@ -211,6 +211,23 @@ export const GUIDE: GuideSection[] = [
     tips: ["Tandai Rahasia untuk dokumen sensitif sebagai pengingat; aksesnya tetap hanya Pengurus Provinsi.", "Berkas dibuka lewat tautan sementara 1 jam, tidak bisa disebarkan sebagai tautan permanen."],
   },
   {
+    id: "bendahara", title: "Bendahara (buku kas)", roles: PROV, perms: ["kas.manage"], href: "/admin/bendahara",
+    summary: "Buku kas FONI DKI Jakarta: pemasukan, pengeluaran, saldo, dan bukti/nota. Tersinkron DUA ARAH dengan spreadsheet TABLE KAS - FONI DKI (tab Buku Kas Master); tab Dashboard dan Laporan di spreadsheet ikut terbarui lewat rumusnya.",
+    steps: [
+      "Klik Catat transaksi, pilih Pemasukan atau Pengeluaran, isi tanggal, jumlah, kategori (pilih atau ketik baru), keterangan, dan PIC.",
+      "Unggah bukti (foto nota, kuitansi, PDF), boleh lebih dari satu. Di spreadsheet, kolom Link Nota/Bukti berisi tautan ke transaksi di SISDAT.",
+      "Klik Simpan: SISDAT menarik perubahan dari spreadsheet lebih dulu, menyimpan transaksi, lalu menulis ulang tab Buku Kas Master.",
+      "Transaksi juga boleh dicatat langsung di spreadsheet (baris baru di bawah data). Baris itu masuk ke SISDAT saat sinkron berikutnya: ketika ada yang menyimpan di SISDAT, saat halaman Bendahara dibuka (bila sinkron terakhir lewat 3 menit), atau lewat tombol Sinkronkan sekarang.",
+      "Klik transaksi untuk melihat detail dan pratinjau bukti; Ubah atau Hapus dari halaman itu.",
+    ],
+    tips: [
+      "Jangan mengubah atau menghapus kolom tersembunyi K (ID SISDAT) di spreadsheet; kolom itu menghubungkan baris dengan transaksi SISDAT.",
+      "Menghapus baris di spreadsheet akan menghapus transaksinya di SISDAT pada sinkron berikutnya. Pengaman: bila spreadsheet terbaca kosong, tidak ada yang dihapus.",
+      "Hindari mengedit transaksi yang sama di SISDAT dan spreadsheet bersamaan; perubahan yang terakhir disimpan yang berlaku.",
+      "Bawaan hanya Superadmin dan Admin Provinsi; hak ini bisa diatur di Peran & hak.",
+    ],
+  },
+  {
     id: "klub-saya", title: "Klub saya", roles: ["klub"], href: "/admin/klub-saya",
     summary: "Data klub dan atlet Anda. Semua perubahan diajukan dulu ke Pengurus Cabang.",
     steps: [
