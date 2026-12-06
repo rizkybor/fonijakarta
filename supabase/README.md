@@ -55,6 +55,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 42 | `20261205004200_maintenance.sql` | Mode maintenance: `site_settings` kunci `maintenance` (aktif, judul, pesan, perkiraan selesai), ditulis dengan hak `menu.manage`; policy `beranda.manage` dikecualikan dari kunci `menu` & `maintenance` |
 | 43 | `20261207004300_bendahara.sql` | Bendahara: `kas_transactions` + `kas_files` (bukti di bucket `dokumen` folder `kas/`), hak baru `kas.manage` (bawaan Admin Provinsi), status sinkron Google Sheets di `site_settings.kas_sync`. Sinkron dua arah dengan spreadsheet butuh env akun layanan Google (lihat .env.example) |
 | 44 | `20261207004400_role_bendahara.sql` | Peran baru **bendahara** (Bendahara Pengurus Provinsi): hanya hak `kas.manage`; akses menu Bendahara kini hanya Superadmin & Bendahara (hak Admin Provinsi dicabut); `set_permission()` menerima bendahara |
+| 45 | `20261207004500_klub_account_guard.sql` | Pengaman: persetujuan akun Pengurus Klub (`create_klub_account_role`) tidak lagi bisa mengubah peran email yang sudah dimiliki akun lain (mis. Bendahara/Admin); hanya untuk email tanpa peran |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
