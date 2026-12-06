@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Akun" };
 
 type Account = { user_id: string; email: string; role: Role; region: string | null; klub_id: string | null; klub_name: string | null; created_at: string };
 
-const ROLE_ORDER = ["superadmin", "admin", "humas", "cabang", "klub"];
+const ROLE_ORDER = ["superadmin", "admin", "humas", "bendahara", "cabang", "klub"];
 const SORTS: Record<string, (a: Account, b: Account) => number> = {
   email_asc: (a, b) => a.email.localeCompare(b.email),
   email_desc: (a, b) => b.email.localeCompare(a.email),

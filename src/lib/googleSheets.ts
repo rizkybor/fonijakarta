@@ -17,19 +17,48 @@ export const serviceAccountEmail = () => process.env.GOOGLE_SERVICE_ACCOUNT_EMAI
 
 let cached: { token: string; exp: number } | null = null;
 
+/**
+ * Normalisasi kunci privat dari env. Menerima berbagai cara tempel yang umum di Vercel/.env:
+ *  - diapit kutip ganda/tunggal, dengan "\n" literal atau baris baru asli, CRLF
+ *  - seluruh isi berkas JSON akun layanan (diambil field private_key)
+ *  - base64 dari kunci PEM
+ * Mengembalikan PEM berformat baku (header, isi per 64 karakter, footer).
+ */
+export function normalizePrivateKey(raw: string | undefined): string | null {
+  if (!raw) return null;
+  let v = raw.trim();
+  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1).trim();
+  if (v.startsWith("{")) { try { v = String((JSON.parse(v) as { private_key?: string }).private_key ?? ""); } catch { /* bukan JSON */ } }
+  v = v.replace(/\\r/g, "").replace(/\\n/g, "\n").replace(/\r/g, "");
+  if (!v.includes("-----BEGIN")) {
+    try { const dec = Buffer.from(v, "base64").toString("utf8"); if (dec.includes("-----BEGIN")) v = dec; } catch { /* bukan base64 */ }
+  }
+  const m = v.match(/-----BEGIN ([A-Z ]*PRIVATE KEY)-----([\s\S]*?)-----END \1-----/);
+  if (!m) return null;
+  const body = m[2].replace(/[^A-Za-z0-9+/=]/g, "");
+  return `-----BEGIN ${m[1]}-----\n${body.match(/.{1,64}/g)?.join("\n") ?? ""}\n-----END ${m[1]}-----\n`;
+}
+
 const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
 async function accessToken(): Promise<string> {
   if (cached && cached.exp - 60 > Date.now() / 1000) return cached.token;
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const key = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if (!email || !key) throw new Error("Akun layanan Google belum diatur (GOOGLE_SERVICE_ACCOUNT_EMAIL / GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY).");
+  const key = normalizePrivateKey(process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY);
+  if (!email || !process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY) throw new Error("Akun layanan Google belum diatur (GOOGLE_SERVICE_ACCOUNT_EMAIL / GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY).");
+  if (!key) throw new Error("Format GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY tidak dikenali. Tempel nilai private_key dari berkas JSON (diawali -----BEGIN PRIVATE KEY-----), atau tempel seluruh isi berkas JSON.");
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claim = b64url(JSON.stringify({ iss: email, scope: SCOPE, aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
-  const signer = createSign("RSA-SHA256");
-  signer.update(`${head}.${claim}`);
-  const jwt = `${head}.${claim}.${b64url(signer.sign(key))}`;
+  let sig: Buffer;
+  try {
+    const signer = createSign("RSA-SHA256");
+    signer.update(`${head}.${claim}`);
+    sig = signer.sign(key);
+  } catch {
+    throw new Error("Kunci privat akun layanan tidak bisa dibaca. Salin ulang nilai private_key dari berkas JSON ke GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY (atau tempel seluruh isi berkas JSON), lalu deploy ulang.");
+  }
+  const jwt = `${head}.${claim}.${b64url(sig)}`;
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },

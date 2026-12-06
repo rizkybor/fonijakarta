@@ -20,7 +20,7 @@ export default async function PeranPage() {
     supabase.from("role_permissions").select("role, key, allowed"),
     supabase.rpc("list_admin_accounts"),
   ]);
-  const grants: Record<ConfigurableRole, PermissionKey[]> = { admin: [], humas: [], cabang: [], klub: [] };
+  const grants: Record<ConfigurableRole, PermissionKey[]> = { admin: [], humas: [], bendahara: [], cabang: [], klub: [] };
   for (const r of (rows ?? []) as { role: ConfigurableRole; key: string; allowed: boolean }[]) {
     if (r.allowed && isPermissionKey(r.key) && (CONFIGURABLE_ROLES as readonly string[]).includes(r.role)) grants[r.role].push(r.key);
   }

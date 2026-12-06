@@ -25,8 +25,8 @@ function subscribeMinute(cb: () => void) { const t = setInterval(cb, 60_000); re
 const NAV: Item[] = [
   { group: "Umum", href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["superadmin", "admin", "humas", "cabang"], exact: true },
   { group: "Umum", href: "/admin/klub-saya", label: "Klub saya", icon: Shield, roles: ["klub"] },
-  { group: "Umum", href: "/admin/notifikasi", label: "Notifikasi", icon: Bell, roles: ["superadmin", "admin", "humas", "cabang", "klub"] },
-  { group: "Umum", href: "/admin/panduan", label: "Panduan", icon: BookOpen, roles: ["superadmin", "admin", "humas", "cabang", "klub"] },
+  { group: "Umum", href: "/admin/notifikasi", label: "Notifikasi", icon: Bell, roles: ["superadmin", "admin", "humas", "bendahara", "cabang", "klub"] },
+  { group: "Umum", href: "/admin/panduan", label: "Panduan", icon: BookOpen, roles: ["superadmin", "admin", "humas", "bendahara", "cabang", "klub"] },
   { group: "Konten", href: "/admin/beranda", label: "Beranda", icon: MonitorPlay, perms: ["beranda.manage"] },
   { group: "Konten", href: "/admin/wilayah", label: "Wilayah di situs", icon: MapPinned, perms: ["beranda.manage"] },
   { group: "Konten", href: "/admin/menu", label: "Menu & maintenance", icon: PanelTop, perms: ["menu.manage"] },
@@ -81,6 +81,7 @@ export default function AdminShell({
   const [open, setOpen] = useState(false);
 
   const canSearchAtlet = role === "superadmin" || permissions.includes("atlet.view");
+  const canSearch = canSearchAtlet || permissions.includes("berita.manage");
   const items = NAV.filter((i) => (i.roles?.includes(role) ?? false) || role === "superadmin" && Boolean(i.perms) || (i.perms?.some((p) => permissions.includes(p)) ?? false));
   const groups = Array.from(new Set(items.map((i) => i.group)));
   const current = items.find((i) => (i.exact ? pathname === i.href : pathname.startsWith(i.href)));
@@ -204,7 +205,7 @@ export default function AdminShell({
               </div>
             </div>
 
-            <form action={canSearchAtlet ? "/admin/atlet" : "/admin/berita"} method="GET" className="ml-2 hidden min-w-0 flex-1 justify-center md:flex">
+            <form action={canSearchAtlet ? "/admin/atlet" : "/admin/berita"} method="GET" className={canSearch ? "ml-2 hidden min-w-0 flex-1 justify-center md:flex" : "hidden"}>
               <label className="group flex h-9 w-full max-w-md items-center gap-2 rounded-full border border-slate-200 bg-slate-50/80 px-3.5 text-[13px] text-slate-500 transition-colors focus-within:border-foni-navy/40 focus-within:bg-white focus-within:shadow-sm hover:bg-white">
                 <Search className="h-4 w-4 shrink-0 text-slate-400 group-focus-within:text-foni-navy" />
                 <input name="q" type="search" placeholder={!canSearchAtlet ? "Cari berita…" : role === "klub" ? "Cari atlet klub Anda…" : "Cari atlet, klub, atau nomor FIDI…"} className="w-full bg-transparent text-slate-800 placeholder:text-slate-400 focus:outline-none" aria-label={canSearchAtlet ? "Cari atlet" : "Cari berita"} />
