@@ -116,3 +116,61 @@ export async function hideColumn(spreadsheetId: string, sheetTitle: string, colu
   }
   await call(`${API}/${spreadsheetId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests: [{ updateDimensionProperties: { range: { sheetId: sheetIds.get(k), dimension: "COLUMNS", startIndex: columnIndex, endIndex: columnIndex + 1 }, properties: { hiddenByUser: true }, fields: "hiddenByUser" } }] }) });
 }
+
+export type LinkCell = { text: string; url: string | null };
+type CellData = { formattedValue?: string; hyperlink?: string; textFormatRuns?: { startIndex?: number; format?: { link?: { uri?: string } } }[]; chipRuns?: { chip?: { richLinkProperties?: { uri?: string } } }[] };
+
+/** Baca teks + tautan (hyperlink, tautan dalam teks, atau chip berkas Drive) satu kolom. rows = jumlah baris mulai startRow (1-based). */
+export async function readLinkColumn(spreadsheetId: string, sheetTitle: string, column: string, startRow: number, endRow: number): Promise<LinkCell[]> {
+  const rng = encodeURIComponent(`'${sheetTitle}'!${column}${startRow}:${column}${endRow}`);
+  const fields = encodeURIComponent("sheets.data.rowData.values(formattedValue,hyperlink,textFormatRuns,chipRuns)");
+  const r = await call<{ sheets?: { data?: { rowData?: { values?: CellData[] }[] }[] }[] }>(`${API}/${spreadsheetId}?ranges=${rng}&includeGridData=true&fields=${fields}`);
+  const rows = r.sheets?.[0]?.data?.[0]?.rowData ?? [];
+  return rows.map((row) => {
+    const c = row.values?.[0] ?? {};
+    const url = c.hyperlink
+      ?? c.chipRuns?.map((x) => x.chip?.richLinkProperties?.uri).find(Boolean)
+      ?? c.textFormatRuns?.map((x) => x.format?.link?.uri).find(Boolean)
+      ?? null;
+    return { text: (c.formattedValue ?? "").trim(), url: url || null };
+  });
+}
+
+export type RichPart = { text: string; url?: string | null };
+/**
+ * Tulis kolom berisi teks bertautan (tanpa rumus, tidak bergantung pemisah argumen lokal) dan format kolom lain.
+ * cells[i] = bagian-bagian teks untuk baris startRowIndex+i (0-based). Juga set format tanggal & rupiah.
+ */
+export async function writeLinkColumnAndFormats(spreadsheetId: string, sheetTitle: string, startRowIndex: number, linkColIndex: number, cells: RichPart[][], formats: { dateCol: number; moneyCols: [number, number] }) {
+  const k = `${spreadsheetId}:${sheetTitle}`;
+  if (!sheetIds.has(k)) {
+    const meta = await call<{ sheets?: { properties: { sheetId: number; title: string } }[] }>(`${API}/${spreadsheetId}?fields=sheets.properties(sheetId,title)`);
+    const sh = meta.sheets?.find((s) => s.properties.title === sheetTitle);
+    if (!sh) throw new Error(`Tab "${sheetTitle}" tidak ditemukan.`);
+    sheetIds.set(k, sh.properties.sheetId);
+  }
+  const sheetId = sheetIds.get(k)!;
+  const n = cells.length;
+  const requests: unknown[] = [];
+  if (n) {
+    requests.push({
+      updateCells: {
+        start: { sheetId, rowIndex: startRowIndex, columnIndex: linkColIndex },
+        fields: "userEnteredValue,textFormatRuns",
+        rows: cells.map((parts) => {
+          const text = parts.map((p) => p.text).join("");
+          if (!text) return { values: [{ userEnteredValue: { stringValue: "" } }] };
+          const runs: unknown[] = []; let pos = 0;
+          for (const p of parts) {
+            if (p.text) runs.push({ startIndex: pos, format: p.url ? { link: { uri: p.url } } : {} });
+            pos += p.text.length;
+          }
+          return { values: [{ userEnteredValue: { stringValue: text }, textFormatRuns: runs }] };
+        }),
+      },
+    });
+    requests.push({ repeatCell: { range: { sheetId, startRowIndex, endRowIndex: startRowIndex + n, startColumnIndex: formats.dateCol, endColumnIndex: formats.dateCol + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "DATE", pattern: "dd/mm/yyyy" } } }, fields: "userEnteredFormat.numberFormat" } });
+    requests.push({ repeatCell: { range: { sheetId, startRowIndex, endRowIndex: startRowIndex + n, startColumnIndex: formats.moneyCols[0], endColumnIndex: formats.moneyCols[1] + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "CURRENCY", pattern: "\"Rp\"#,##0;-\"Rp\"#,##0" } } }, fields: "userEnteredFormat.numberFormat" } });
+  }
+  if (requests.length) await call(`${API}/${spreadsheetId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests }) });
+}

@@ -216,7 +216,7 @@ export const GUIDE: GuideSection[] = [
     summary: "Buku kas FONI DKI Jakarta: pemasukan, pengeluaran, saldo, dan bukti/nota. Tersinkron DUA ARAH dengan spreadsheet TABLE KAS - FONI DKI (tab Buku Kas Master); tab Dashboard dan Laporan di spreadsheet ikut terbarui lewat rumusnya.",
     steps: [
       "Klik Catat transaksi, pilih Pemasukan atau Pengeluaran, isi tanggal, jumlah, kategori (pilih atau ketik baru), keterangan, dan PIC.",
-      "Unggah bukti (foto nota, kuitansi, PDF), boleh lebih dari satu. Di spreadsheet, kolom Link Nota/Bukti berisi tautan ke transaksi di SISDAT.",
+      "Unggah bukti (foto nota, kuitansi, PDF), boleh lebih dari satu, dan/atau isi Link nota (mis. tautan Google Drive). Di spreadsheet, kolom Link Nota / Bukti menampilkan catatan nota yang bertautan dan tautan \"Bukti di SISDAT\" bila ada bukti terunggah.",
       "Klik Simpan: SISDAT menarik perubahan dari spreadsheet lebih dulu, menyimpan transaksi, lalu menulis ulang tab Buku Kas Master.",
       "Transaksi juga boleh dicatat langsung di spreadsheet (baris baru di bawah data). Baris itu masuk ke SISDAT saat sinkron berikutnya: ketika ada yang menyimpan di SISDAT, saat halaman Bendahara dibuka (bila sinkron terakhir lewat 3 menit), atau lewat tombol Sinkronkan sekarang.",
       "Klik transaksi untuk melihat detail dan pratinjau bukti; Ubah atau Hapus dari halaman itu.",
@@ -225,6 +225,7 @@ export const GUIDE: GuideSection[] = [
       "Jangan mengubah atau menghapus kolom tersembunyi K (ID SISDAT) di spreadsheet; kolom itu menghubungkan baris dengan transaksi SISDAT.",
       "Menghapus baris di spreadsheet akan menghapus transaksinya di SISDAT pada sinkron berikutnya. Pengaman: bila spreadsheet terbaca kosong, tidak ada yang dihapus.",
       "Hindari mengedit transaksi yang sama di SISDAT dan spreadsheet bersamaan; perubahan yang terakhir disimpan yang berlaku.",
+      "Tautan di kolom Link Nota / Bukti (hyperlink atau chip berkas Drive) ikut tersinkron dua arah. Bila tautan lama hilang, gunakan Pulihkan tautan nota dari salinan spreadsheet di halaman Bendahara.",
       "Hanya Superadmin dan akun Bendahara Pengurus Provinsi yang bisa membuka menu ini.",
     ],
   },

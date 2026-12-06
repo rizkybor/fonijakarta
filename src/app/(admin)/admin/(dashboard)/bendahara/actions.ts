@@ -7,13 +7,13 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { kasSchema, type KasInput } from "@/lib/validations/kas";
 import { removeFolder, verifyFolderFiles } from "@/lib/files";
-import { pullKasFromSheet, pushAndRecord, syncKas } from "@/lib/kasSync";
+import { pullKasFromSheet, pushAndRecord, restoreKasLinks, syncKas } from "@/lib/kasSync";
 
 export type KasFormState = FormState<KasInput>;
 const MAX_FILES = 10;
 
 function revalidate(id?: string) { revalidatePath("/admin/bendahara"); if (id) revalidatePath(`/admin/bendahara/${id}`); }
-const fields = (d: KasInput) => ({ tanggal: d.tanggal, tipe: d.tipe, kategori: d.kategori, keterangan: d.keterangan, jumlah: d.jumlah, pic: d.pic, nota_text: d.nota_text });
+const fields = (d: KasInput) => ({ tanggal: d.tanggal, tipe: d.tipe, kategori: d.kategori, keterangan: d.keterangan, jumlah: d.jumlah, pic: d.pic, nota_text: d.nota_text, nota_url: d.nota_url });
 
 export async function createKas(_prev: KasFormState, formData: FormData): Promise<KasFormState> {
   const session = await requirePermission("kas.manage");
@@ -69,6 +69,17 @@ export async function syncKasNow(): Promise<{ ok?: boolean; error?: string; rows
   const s = await syncKas(session.userId);
   revalidate();
   return s.ok ? { ok: true, rows: s.rows, ...s.pulled } : { error: s.error ?? "Gagal sinkron." };
+}
+
+/** Pulihkan tautan nota dari salinan spreadsheet (versi lama), lalu sinkron. */
+export async function restoreKasLinksNow(copyUrl: string): Promise<{ ok?: boolean; error?: string; restored?: number; withLink?: number }> {
+  const session = await requirePermission("kas.manage");
+  const r = await restoreKasLinks(String(copyUrl ?? ""));
+  if (r.error) return { error: r.error };
+  const s = await syncKas(session.userId);
+  revalidate();
+  if (!s.ok) return { error: `Tautan dipulihkan di SISDAT (${r.restored}), tetapi sinkron ke spreadsheet gagal: ${s.error}` };
+  return { ok: true, restored: r.restored, withLink: r.withLink };
 }
 
 /** Tautan sementara (1 jam) untuk melihat/mengunduh bukti transaksi. */

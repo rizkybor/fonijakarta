@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -31,7 +31,9 @@ export default async function KasDetailPage({ params, searchParams }: { params: 
     ["Jumlah", <span key="j" className={`font-semibold tabular-nums ${masuk ? "text-emerald-700" : "text-rose-700"}`}>{masuk ? "+" : "−"} {formatRupiah(Number(r.jumlah))}</span>],
     ["Kategori", r.kategori],
     ["PIC", r.pic || "–"],
-    ["Catatan nota", r.nota_text || "–"],
+    ["Nota", r.nota_url
+      ? <a key="n" href={r.nota_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-foni-navy underline underline-offset-2 hover:text-foni-orange">{r.nota_text || "Buka nota"} <ExternalLink className="h-3.5 w-3.5" /></a>
+      : r.nota_text || "–"],
   ];
   return (
     <>
