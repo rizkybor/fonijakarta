@@ -37,7 +37,7 @@ export default async function AkunPage({
   const supabase = await createServerSupabase();
   const [{ data: accountsData, error }, { data: klubsData }] = await Promise.all([
     supabase.rpc("list_admin_accounts"),
-    supabase.from("klub").select("id, name, region").order("region").order("name"),
+    supabase.from("klub").select("id, name, region, email").order("region").order("name"),
   ]);
   const all = (accountsData ?? []) as Account[];
   const klubs = klubsData ?? [];
