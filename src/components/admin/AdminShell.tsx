@@ -60,6 +60,7 @@ export default function AdminShell({
   role,
   permissions = [],
   scope,
+  avatar,
   pendingCount,
   submissionCount = 0,
   unreadCount = 0,
@@ -71,6 +72,8 @@ export default function AdminShell({
   role: Role;
   permissions?: PermissionKey[];
   scope?: string | null;
+  /** Gambar profil (mis. logo Pengcab); bila kosong tampil inisial. */
+  avatar?: string | null;
   pendingCount?: number;
   submissionCount?: number;
   unreadCount?: number;
@@ -154,7 +157,11 @@ export default function AdminShell({
       <div className="relative p-3">
         <div className="rounded-xl border border-white/10 bg-white/[0.06] p-2.5 backdrop-blur">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#faae47,#f28c1c)] text-[12px] font-bold text-foni-navy shadow-sm">{initials}</span>
+            {avatar ? (
+              <span className="flex h-9 w-[72px] shrink-0 items-center justify-center rounded-lg bg-white px-1.5 shadow-sm"><Image src={avatar} alt="" width={216} height={80} unoptimized className="max-h-full w-auto max-w-full object-contain" /></span>
+            ) : (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#faae47,#f28c1c)] text-[12px] font-bold text-foni-navy shadow-sm">{initials}</span>
+            )}
             <div className="min-w-0">
               <div className="truncate text-[12.5px] font-semibold text-white" title={email}>{email}</div>
               <div className="truncate text-[10.5px] text-white/50">{ROLE_LABELS[role]}{scope ? ` · ${scope}` : ""}</div>
@@ -229,12 +236,17 @@ export default function AdminShell({
               </Link>
               <details className="relative">
                 <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 text-[12.5px] text-slate-700 transition-colors hover:border-foni-navy/30 hover:bg-foni-navy/[0.03] [&::-webkit-details-marker]:hidden">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[linear-gradient(135deg,#faae47,#f28c1c)] text-[11px] font-bold text-foni-navy">{initials}</span>
+                  {avatar ? (
+                    <span className="flex h-7 w-14 items-center justify-center rounded-full bg-white px-1.5 ring-1 ring-slate-200"><Image src={avatar} alt="" width={216} height={80} unoptimized className="max-h-full w-auto max-w-full object-contain" /></span>
+                  ) : (
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[linear-gradient(135deg,#faae47,#f28c1c)] text-[11px] font-bold text-foni-navy">{initials}</span>
+                  )}
                   <span className="hidden max-w-[140px] truncate font-medium sm:inline">{email.split("@")[0]}</span>
                   <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                 </summary>
                 <div className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-foni-navy/10">
                   <div className="border-b border-slate-100 px-3.5 py-3">
+                    {avatar ? <Image src={avatar} alt={scope ? `Logo Pengcab ${scope}` : ""} width={216} height={80} unoptimized className="mb-2 h-10 w-auto object-contain" /> : null}
                     <div className="truncate text-[13px] font-semibold text-foni-navy">{email}</div>
                     <div className="truncate text-[11.5px] text-slate-500">{ROLE_LABELS[role]}{scope ? ` · ${scope}` : ""}</div>
                   </div>

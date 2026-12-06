@@ -21,6 +21,9 @@ function revalidateEvents(...ids: string[]) {
 function toRow(data: EventInput) {
   return { ...data, date: formatIndoRange(data.starts_at, data.ends_at) };
 }
+/** Kolom contacts dari migrasi 4800; bila belum dijalankan, simpan tanpa kontak agar form tetap berfungsi. */
+const missingContacts = (e: { message?: string } | null) => Boolean(e?.message && /contacts/.test(e.message) && /column|schema cache/i.test(e.message));
+const withoutContacts = (row: ReturnType<typeof toRow>) => { const { contacts: _c, ...rest } = row; void _c; return rest; };
 
 export async function createEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
   await requirePermission("events.manage");
@@ -28,8 +31,9 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
   if (!data) return state;
 
   const supabase = await createServerSupabase();
-  const { data: row, error } = await supabase.from("events").insert(toRow(data)).select("id").single();
-  if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  let { data: row, error } = await supabase.from("events").insert(toRow(data)).select("id").single();
+  if (missingContacts(error)) ({ data: row, error } = await supabase.from("events").insert(withoutContacts(toRow(data))).select("id").single());
+  if (error || !row) return { error: `Gagal menyimpan: ${error?.message ?? "tidak ada data."}` };
 
   revalidateEvents(row.id);
   redirect("/admin/events?saved=1");
@@ -41,7 +45,8 @@ export async function updateEvent(id: string, _prev: EventFormState, formData: F
   if (!data) return state;
 
   const supabase = await createServerSupabase();
-  const { data: row, error } = await supabase.from("events").update(toRow(data)).eq("id", id).select("id").maybeSingle();
+  let { data: row, error } = await supabase.from("events").update(toRow(data)).eq("id", id).select("id").maybeSingle();
+  if (missingContacts(error)) ({ data: row, error } = await supabase.from("events").update(withoutContacts(toRow(data))).eq("id", id).select("id").maybeSingle());
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
   if (!row) return { error: "Event tidak ditemukan." };
 

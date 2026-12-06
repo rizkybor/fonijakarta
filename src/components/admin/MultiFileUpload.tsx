@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { FILE_ACCEPT, FILE_MAX_BYTES, FILE_MAX_COUNT, type SubmissionFile } from "@/lib/validations/submission";
+import ImageGuideNote from "./ImageGuideNote";
 
 type Item = Omit<SubmissionFile, "id"> & { id?: string };
 const fmt = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(2)} MB` : `${Math.round(b / 1024)} KB`);
@@ -63,6 +64,7 @@ export default function MultiFileUpload({ folder, initial = [], name = "files", 
         <span className="text-[12px] text-slate-400">PDF, gambar, Word, Excel · maks 1,5 MB/file · {items.length}/{max} file</span>
         <input ref={input} type="file" multiple accept={Object.keys(FILE_ACCEPT).join(",")} className="sr-only" disabled={busy > 0} onChange={(e) => onFiles(e.target.files)} />
       </label>
+      <ImageGuideNote kind="dokumen" />
       {items.length ? (
         <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
           {items.map((it) => (

@@ -5,6 +5,7 @@ import FormField, { inputClass } from "@/components/admin/FormField";
 import SubmitRow from "@/components/admin/SubmitRow";
 import { selectClass } from "@/components/admin/ui";
 import ImageUpload from "@/components/admin/ImageUpload";
+import EventContactsField from "@/components/admin/EventContactsField";
 import { EVENT_CATEGORIES, EVENT_STATUSES, EVENT_TYPES, type EventRow } from "@/lib/validations/events";
 import type { EventFormState } from "@/app/(admin)/admin/(dashboard)/events/actions";
 
@@ -51,12 +52,16 @@ export default function EventForm({
         <FormField label="Tautan pendaftaran" htmlFor="registration_link" error={fe.registration_link} hint="Tombol daftar tampil jika status Pendaftaran dibuka.">
           <input id="registration_link" name="registration_link" type="url" className={inputClass} defaultValue={initial?.registration_link ?? ""} placeholder="https://" />
         </FormField>
+
+        <FormField label="Kontak informasi" error={fe.contacts} hint="Opsional, maks 5. Isi label (mis. WhatsApp Humas (Ferry)) dan nomornya; nomor HP otomatis menjadi tombol WhatsApp di halaman event.">
+          <EventContactsField initial={initial?.contacts} />
+        </FormField>
       </div>
 
       <div className="space-y-6">
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
           <FormField label="Poster / gambar" error={fe.image} hint="Opsional. Tanpa gambar, logo FONI yang tampil.">
-            <ImageUpload name="image" folder="events" defaultValue={initial?.image ?? ""} />
+            <ImageUpload name="image" folder="events" guide="event" defaultValue={initial?.image ?? ""} />
           </FormField>
 
           <FormField label="Kategori" htmlFor="category" error={fe.category}>

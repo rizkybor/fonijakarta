@@ -21,6 +21,7 @@ import TopoPattern from "@/components/TopoPattern";
 import { fetchHero } from "@/lib/siteSettings";
 import { SITE_URL } from "@/lib/site";
 import { fetchMenuSettings } from "@/lib/siteMenu";
+import { PENGCAB_LIST } from "@/lib/pengcab";
 
 export const revalidate = 60;
 
@@ -354,6 +355,31 @@ export default async function Home() {
               </span>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* 4b. Pengurus Cabang (logo Pengcab per wilayah) */}
+      <section className="-mt-4 pb-12 sm:-mt-6 sm:pb-16 md:-mt-10 md:pb-24 max-w-7xl mx-auto px-4 sm:px-6">
+        <p className="text-center text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-[0.2em] mb-8 sm:mb-10">
+          Pengurus Cabang
+        </p>
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          {PENGCAB_LIST.map((p) => {
+            const body = (
+              <>
+                <div className="flex h-14 w-full max-w-40 items-center justify-center sm:h-16">
+                  <Image src={p.logo} alt={`Logo FONI Pengcab ${p.region}`} width={232} height={80} unoptimized className="h-full w-auto max-w-full object-contain opacity-80 transition-opacity group-hover:opacity-100" />
+                </div>
+                <span className="text-xs sm:text-sm font-bold text-slate-600 tracking-tight text-center group-hover:text-slate-900 transition-colors">{p.region}</span>
+              </>
+            );
+            const cls = "group flex flex-col items-center justify-center gap-3 rounded-4xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg sm:p-6";
+            return menu.keanggotaan ? (
+              <Link key={p.region} href="/keanggotaan" className={cls} aria-label={`Klub di wilayah ${p.region}`}>{body}</Link>
+            ) : (
+              <div key={p.region} className={cls}>{body}</div>
+            );
+          })}
         </div>
       </section>
 

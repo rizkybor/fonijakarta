@@ -2,10 +2,11 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { ImagePlus, Info, Loader2, X } from "lucide-react";
+import { ImagePlus, Loader2, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { compressImage, extOf } from "@/lib/compressImage";
 import { IMAGE_GUIDES, guideWarning, type GuideKind } from "@/lib/imageGuides";
+import ImageGuideNote from "./ImageGuideNote";
 
 /** Folder foto (bukan logo transparan) yang diperkecil otomatis sebelum diunggah. */
 const COMPRESS_FOLDERS = new Set(["berita", "events", "beranda"]);
@@ -44,8 +45,10 @@ export default function ImageUpload({
   const fileRef = useRef<HTMLInputElement>(null);
   const [warn, setWarn] = useState<string | null>(null);
   const g = guide ? IMAGE_GUIDES[guide] : null;
-  const box = guide === "banner" ? "aspect-[4/1]" : guide || aspect === "square" ? "aspect-square" : "aspect-video";
-  const boxWidth = guide === "foto" || guide === "logo" ? "max-w-[220px]" : "";
+  const BOX: Partial<Record<GuideKind, string>> = { banner: "aspect-[4/1]", logo: "aspect-square", foto: "aspect-square", berita: "aspect-video", event: "aspect-video", peta: "aspect-[4/3]", pengumuman: "aspect-[3/1]", mitra: "aspect-[3/1]", hero: "aspect-[21/9]" };
+  const box = (guide && BOX[guide]) || (aspect === "square" ? "aspect-square" : "aspect-video");
+  const boxWidth = guide === "foto" || guide === "logo" ? "max-w-[220px]" : guide === "mitra" ? "max-w-[320px]" : "";
+  const contain = guide === "logo" || guide === "mitra" || guide === "peta";
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -90,7 +93,7 @@ export default function ImageUpload({
 
       {url ? (
         <div className={`relative w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100 ${box} ${boxWidth}`}>
-          <Image src={url} alt="" fill unoptimized className={guide === "logo" ? "object-contain bg-white p-3" : "object-cover"} />
+          <Image src={url} alt="" fill unoptimized className={contain ? `object-contain ${guide === "peta" ? "bg-slate-100" : "bg-white p-3"}` : "object-cover"} />
           {guide === "banner" ? (
             <>
               {/* Area aman: bagian tengah yang terlihat di ponsel dan layar lebar */}
@@ -98,6 +101,14 @@ export default function ImageUpload({
               {/* Posisi logo klub yang menutupi pojok kiri bawah */}
               <div className="pointer-events-none absolute bottom-[-18%] left-[3%] aspect-square h-[55%] rounded-lg border-2 border-white bg-white/70 shadow"><span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-600">logo</span></div>
             </>
+          ) : null}
+          {guide === "hero" ? (
+            /* Area aman: potongan 4:3 di ponsel */
+            <div className="pointer-events-none absolute inset-y-[4%] left-[21.5%] right-[21.5%] rounded border-2 border-dashed border-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]"><span className="absolute left-1 top-0.5 rounded bg-black/55 px-1 text-[10px] font-semibold text-white">area aman (ponsel 4:3)</span></div>
+          ) : null}
+          {guide === "event" || guide === "berita" ? (
+            /* Area aman: potongan pipih di halaman event / kotak di daftar berita ponsel */
+            <div className={`pointer-events-none absolute rounded border-2 border-dashed border-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.25)] ${guide === "event" ? "inset-x-[3%] inset-y-[18%]" : "inset-y-[4%] left-[22%] right-[22%]"}`}><span className="absolute left-1 top-0.5 rounded bg-black/55 px-1 text-[10px] font-semibold text-white">area aman</span></div>
           ) : null}
           {guide === "foto" ? <div className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_999px_rgba(15,23,42,0.45)] ring-2 ring-white/90" /> : null}
           <button
@@ -127,17 +138,7 @@ export default function ImageUpload({
 
       {message ? <p className="text-[12.5px] text-red-600">{message}</p> : null}
       {warn ? <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-800">{warn} Gambar tetap terunggah; ganti bila hasilnya kurang pas.</p> : null}
-      {g ? (
-        <details className="group rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2 text-[12px] text-slate-600" open={!url}>
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold text-slate-700"><Info className="h-3.5 w-3.5 text-foni-navy" /> Panduan {g.title.toLowerCase()}</summary>
-          <dl className="mt-1.5 space-y-1">
-            <div><dt className="text-[11px] uppercase tracking-wide text-slate-400">Ukuran ideal</dt><dd className="font-semibold text-slate-700">{g.ideal}</dd></div>
-            <div><dt className="text-[11px] uppercase tracking-wide text-slate-400">Minimal</dt><dd>{g.min[0]} × {g.min[1]} px</dd></div>
-            <div><dt className="text-[11px] uppercase tracking-wide text-slate-400">Format</dt><dd>{g.format}</dd></div>
-          </dl>
-          <ul className="mt-1.5 list-disc space-y-0.5 pl-4">{g.tips.map((t) => <li key={t}>{t}</li>)}</ul>
-        </details>
-      ) : null}
+      {guide ? <ImageGuideNote kind={guide} open={!url} /> : null}
     </div>
   );
 }
