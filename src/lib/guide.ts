@@ -18,7 +18,7 @@ export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
   superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun dan mengatur hak setiap peran di menu Peran & hak; bawaan: struktur pengurus dan mitra hanya superadmin." },
   admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun; hak lain (misalnya pengurus dan mitra) mengikuti pengaturan superadmin di Peran & hak." },
   humas: { title: "Humas, Pengurus Provinsi", body: "Mengelola komunikasi publik FONI DKI Jakarta: berita, events dan kalender kegiatan, galeri kegiatan, tampilan beranda, mitra & sponsor, serta pengumuman. Dapat melihat delegasi sebagai bahan berita hasil lomba. Tidak mengakses data keanggotaan (klub, atlet, tenaga ahli), persetujuan, laporan, arsip, maupun akun." },
-  bendahara: { title: "Bendahara, Pengurus Provinsi", body: "Mengelola buku kas FONI DKI Jakarta: mencatat pemasukan dan pengeluaran, mengunggah bukti/nota, dan menjaga sinkron dua arah dengan spreadsheet TABLE KAS - FONI DKI. Akun ini hanya mengakses menu Bendahara, tanpa konten situs maupun data keanggotaan." },
+  bendahara: { title: "Bendahara, Pengurus Provinsi", body: "Mengelola buku kas FONI DKI Jakarta: mencatat pemasukan dan pengeluaran, mengunggah bukti/nota, dan menjaga sinkron dua arah dengan spreadsheet TABLE KAS - FONI DKI. Akun ini hanya mengakses menu Kas Pengprov, tanpa konten situs maupun data keanggotaan." },
   cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet (termasuk IOF ID), tenaga ahli, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
   klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan profil klub (nama, logo, banner, kontak, susunan pengurus) dan data atlet termasuk IOF ID, mengirim pengajuan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui. Laporan tingkat klub dirangkum oleh Pengurus Cabang." },
 };
@@ -230,20 +230,20 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
-    id: "bendahara", title: "Bendahara (buku kas)", roles: ["superadmin", "bendahara"], perms: ["kas.manage"], href: "/admin/bendahara",
+    id: "bendahara", title: "Kas Pengprov (buku kas)", roles: ["superadmin", "bendahara"], perms: ["kas.manage"], href: "/admin/bendahara",
     summary: "Buku kas FONI DKI Jakarta: pemasukan, pengeluaran, saldo, dan bukti/nota. Tersinkron DUA ARAH dengan spreadsheet TABLE KAS - FONI DKI (tab Buku Kas Master); tab Dashboard dan Laporan di spreadsheet ikut terbarui lewat rumusnya.",
     steps: [
       "Klik Catat transaksi, pilih Pemasukan atau Pengeluaran, isi tanggal, jumlah, kategori (pilih atau ketik baru), keterangan, dan PIC.",
       "Unggah bukti (foto nota, kuitansi, PDF), boleh lebih dari satu, dan/atau isi Link nota (mis. tautan Google Drive). Di spreadsheet, kolom Link Nota / Bukti menampilkan catatan nota yang bertautan dan tautan \"Bukti di SISDAT\" bila ada bukti terunggah.",
       "Klik Simpan: SISDAT menarik perubahan dari spreadsheet lebih dulu, menyimpan transaksi, lalu menulis ulang tab Buku Kas Master.",
-      "Transaksi juga boleh dicatat langsung di spreadsheet (baris baru di bawah data). Baris itu masuk ke SISDAT saat sinkron berikutnya: ketika ada yang menyimpan di SISDAT, saat halaman Bendahara dibuka (bila sinkron terakhir lewat 3 menit), atau lewat tombol Sinkronkan sekarang.",
+      "Transaksi juga boleh dicatat langsung di spreadsheet (baris baru di bawah data). Baris itu masuk ke SISDAT saat sinkron berikutnya: ketika ada yang menyimpan di SISDAT, saat halaman Kas Pengprov dibuka (bila sinkron terakhir lewat 3 menit), atau lewat tombol Sinkronkan sekarang.",
       "Klik transaksi untuk melihat detail dan pratinjau bukti; Ubah atau Hapus dari halaman itu.",
     ],
     tips: [
       "Jangan mengubah atau menghapus kolom tersembunyi K (ID SISDAT) di spreadsheet; kolom itu menghubungkan baris dengan transaksi SISDAT.",
       "Menghapus baris di spreadsheet akan menghapus transaksinya di SISDAT pada sinkron berikutnya. Pengaman: bila spreadsheet terbaca kosong, tidak ada yang dihapus.",
       "Hindari mengedit transaksi yang sama di SISDAT dan spreadsheet bersamaan; perubahan yang terakhir disimpan yang berlaku.",
-      "Tautan di kolom Link Nota / Bukti (hyperlink atau chip berkas Drive) ikut tersinkron dua arah. Bila tautan lama hilang, gunakan Pulihkan tautan nota dari salinan spreadsheet di halaman Bendahara.",
+      "Tautan di kolom Link Nota / Bukti (hyperlink atau chip berkas Drive) ikut tersinkron dua arah. Bila tautan lama hilang, gunakan Pulihkan tautan nota dari salinan spreadsheet di halaman Kas Pengprov.",
       "Hanya Superadmin dan akun Bendahara Pengurus Provinsi yang bisa membuka menu ini.",
     ],
   },
