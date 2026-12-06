@@ -17,7 +17,7 @@ export default function AkunForm({
   takenKlubIds = [],
 }: {
   action: (prev: AkunFormState, formData: FormData) => Promise<AkunFormState>;
-  klubs: { id: string; name: string; region: string }[];
+  klubs: { id: string; name: string; region: string; email?: string | null }[];
   /** Prefill: langsung peran Pengurus Klub untuk klub ini (dari daftar Klub & atlet). */
   defaultKlubId?: string;
   /** Wilayah yang sudah punya akun Pengurus Cabang (satu wilayah satu akun). */
@@ -27,6 +27,22 @@ export default function AkunForm({
 }) {
   const [state, formAction, pending] = useActionState<AkunFormState, FormData>(action, undefined);
   const [role, setRole] = useState<string>(defaultKlubId ? "klub" : "cabang");
+  const klubEmail = (id: string) => klubs.find((k) => k.id === id)?.email?.trim() ?? "";
+  const [klubId, setKlubId] = useState<string>(defaultKlubId ?? "");
+  // Email terisi otomatis dari profil klub; autoEmail = nilai terakhir yang diisi otomatis.
+  // Bila pengguna mengetik email sendiri, memilih klub lain tidak menimpanya.
+  const [email, setEmail] = useState<string>(defaultKlubId ? klubEmail(defaultKlubId) : "");
+  const [autoEmail, setAutoEmail] = useState<string>(defaultKlubId ? klubEmail(defaultKlubId) : "");
+  const applyKlub = (id: string) => {
+    const next = klubEmail(id);
+    if (email.trim() === "" || email === autoEmail) setEmail(next);
+    setAutoEmail(next);
+  };
+  const selectedEmail = role === "klub" && klubId ? klubEmail(klubId) : "";
+  const emailHint = role !== "klub" || !klubId ? undefined
+    : !selectedEmail ? "Klub ini belum mencantumkan email di profilnya. Isi email pengurus klub secara manual."
+    : email === selectedEmail ? "Diisi otomatis dari email profil klub. Boleh diubah bila akun memakai email lain."
+    : "Berbeda dari email profil klub; email yang Anda isi yang akan dipakai.";
   const fe = state?.fieldErrors ?? {};
 
   return (
@@ -38,14 +54,14 @@ export default function AkunForm({
         </p>
       </div>
 
-      <FormField label="Email" htmlFor="email" error={fe.email} required>
-        <input id="email" name="email" type="email" autoComplete="off" className={inputClass} required />
+      <FormField label="Email" htmlFor="email" error={fe.email} hint={emailHint} required>
+        <input id="email" name="email" type="email" autoComplete="off" className={inputClass} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={role === "klub" ? "Pilih klub untuk mengisi otomatis, atau ketik manual" : undefined} />
       </FormField>
       <FormField label="Kata sandi" htmlFor="password" error={fe.password} hint="Kosongkan untuk dibuat otomatis. Ditampilkan sekali setelah disimpan.">
         <input id="password" name="password" type="text" autoComplete="new-password" minLength={8} className={inputClass} placeholder="Otomatis" />
       </FormField>
       <FormField label="Peran" htmlFor="role" error={fe.role} required>
-        <select id="role" name="role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value)}>
+        <select id="role" name="role" className={selectClass} value={role} onChange={(e) => { setRole(e.target.value); if (e.target.value === "klub" && klubId) applyKlub(klubId); }}>
           {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
         </select>
       </FormField>
@@ -58,7 +74,7 @@ export default function AkunForm({
       ) : null}
       {role === "klub" ? (
         <FormField label="Klub" htmlFor="klub_id" error={fe.klub_id} hint="Satu akun per klub." required>
-          <select id="klub_id" name="klub_id" className={selectClass} defaultValue={defaultKlubId ?? ""} required>
+          <select id="klub_id" name="klub_id" className={selectClass} value={klubId} onChange={(e) => { setKlubId(e.target.value); applyKlub(e.target.value); }} required>
             <option value="">Pilih klub…</option>
             {klubs.map((k) => <option key={k.id} value={k.id} disabled={takenKlubIds.includes(k.id)}>{k.name} ({k.region}){takenKlubIds.includes(k.id) ? " · sudah punya akun" : ""}</option>)}
           </select>
