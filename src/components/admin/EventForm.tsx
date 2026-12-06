@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import SubmitRow from "@/components/admin/SubmitRow";
-import { selectClass } from "@/components/admin/ui";
+import { selectClass, textareaClass } from "@/components/admin/ui";
 import ImageUpload from "@/components/admin/ImageUpload";
 import EventContactsField from "@/components/admin/EventContactsField";
-import { EVENT_CATEGORIES, EVENT_STATUSES, EVENT_TYPES, type EventRow } from "@/lib/validations/events";
+import { EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, type EventRow } from "@/lib/validations/events";
 import type { EventFormState } from "@/app/(admin)/admin/(dashboard)/events/actions";
 
 export default function EventForm({
@@ -18,6 +18,7 @@ export default function EventForm({
 }) {
   const [state, formAction, pending] = useActionState<EventFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
+  const [descLen, setDescLen] = useState(initial?.description?.length ?? 0);
 
   return (
     <form action={formAction} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -48,6 +49,13 @@ export default function EventForm({
             <input id="organizer" name="organizer" className={inputClass} defaultValue={initial?.organizer ?? ""} />
           </FormField>
         </div>
+
+        <FormField label="Deskripsi" htmlFor="description" error={fe.description}
+          hint={`Opsional. Ceritakan event, kelas yang dilombakan, syarat peserta, dan perlengkapan. Pisahkan paragraf dengan baris kosong; baris berawalan "- " menjadi daftar; tautan otomatis bisa diklik. ${descLen}/${EVENT_DESCRIPTION_MAX} karakter.`}>
+          <textarea id="description" name="description" rows={9} maxLength={EVENT_DESCRIPTION_MAX} className={textareaClass} defaultValue={initial?.description ?? ""}
+            onChange={(e) => setDescLen(e.target.value.length)}
+            placeholder={"Pra Seleksi I menuju FORNAS IX 2027 dengan format Labyrinth-O.\n\nPerlengkapan:\n- Kompas (jika ada)\n- Botol minum\n- Pakaian olahraga & sepatu"} />
+        </FormField>
 
         <FormField label="Tautan pendaftaran" htmlFor="registration_link" error={fe.registration_link} hint="Tombol daftar tampil jika status Pendaftaran dibuka.">
           <input id="registration_link" name="registration_link" type="url" className={inputClass} defaultValue={initial?.registration_link ?? ""} placeholder="https://" />

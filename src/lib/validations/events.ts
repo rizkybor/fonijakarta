@@ -35,6 +35,8 @@ export function whatsappHref(value: string): string | null {
   return `https://wa.me/${digits.replace(/^\+/, "").replace(/^0/, "62")}`;
 }
 
+export const EVENT_DESCRIPTION_MAX = 5000;
+
 const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid.");
 
 export const eventSchema = z
@@ -49,6 +51,7 @@ export const eventSchema = z
     image: optionalUrl(),
     registration_link: optionalUrl(),
     organizer: optionalText(120),
+    description: optionalText(EVENT_DESCRIPTION_MAX),
     contacts: contactsSchema,
   })
   .refine((d) => !d.ends_at || d.ends_at >= d.starts_at, {
@@ -71,6 +74,7 @@ export type EventRow = {
   image: string | null;
   registration_link: string | null;
   organizer: string | null;
+  description: string | null;
   contacts: EventContact[] | null;
   is_past: boolean;
   created_at: string;

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import EventImageModal from "./EventImageModal";
 import ShareButtons from "./ShareButtons";
 import EventResultsSection from "./EventResultsSection";
+import EventDescription from "./EventDescription";
 import type { EventResult } from "@/lib/validations/results";
 import { whatsappHref, type EventContact } from "@/lib/validations/events";
 import type { Metadata } from "next";
@@ -16,10 +17,12 @@ export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const { data: evt } = /^[0-9a-f-]{36}$/i.test(id) ? await supabase.from("events").select("title, date, location, category, type, image").eq("id", id).maybeSingle() : { data: null };
+  const { data: evt } = /^[0-9a-f-]{36}$/i.test(id) ? await supabase.from("events").select("*").eq("id", id).maybeSingle() : { data: null };
   if (!evt) return { title: "Event Tidak Ditemukan", robots: { index: false } };
-  const e = evt as { title: string; date: string | null; location: string | null; category: string | null; type: string | null; image: string | null };
-  const description = [e.category === "Workshop" ? "Workshop" : "Event orienteering", e.date, e.location].filter(Boolean).join(" · ") + ". Info lengkap, pendaftaran, dan hasil dari FONI Pengprov DKI Jakarta.";
+  const e = evt as { title: string; date: string | null; location: string | null; category: string | null; type: string | null; image: string | null; description?: string | null };
+  const summary = [e.date, e.location].filter(Boolean).join(" · ");
+  const desc = e.description?.replace(/\s+/g, " ").trim();
+  const description = desc ? `${summary ? `${summary}. ` : ""}${desc.length > 150 ? `${desc.slice(0, 147).replace(/\s+\S*$/, "")}…` : desc}` : [e.category === "Workshop" ? "Workshop" : "Event orienteering", e.date, e.location].filter(Boolean).join(" · ") + ". Info lengkap, pendaftaran, dan hasil dari FONI Pengprov DKI Jakarta.";
   const url = `${SITE_URL}/events/${id}`;
   const image = ogImageUrl(e.image) ?? `${SITE_URL}/logo/LOGO_FONI_DKI.jpg`;
   return {
@@ -101,11 +104,7 @@ export default async function EventDetailPage({
               )}
             </div>
 
-            {evt.description && (
-              <p className="text-slate-600 leading-relaxed mb-10 whitespace-pre-line">
-                {evt.description}
-              </p>
-            )}
+            {typeof evt.description === "string" && evt.description.trim() ? <EventDescription text={evt.description} /> : null}
 
             {contacts.length ? (
               <div className="mb-8 rounded-2xl border border-slate-100 bg-slate-50 p-5">

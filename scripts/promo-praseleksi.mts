@@ -12,7 +12,7 @@ import { logoRow } from "./praseleksi-logos.mjs";
 const OUT = "assets/promo/praseleksi-fornas";
 mkdirSync(OUT, { recursive: true });
 
-const W = 1080, H = 1350, TOTAL = 7;
+const W = 1080, H = 1350, TOTAL = 8;
 const BG = "#f5f5f7", TXT = "#1d1d1f", SUB = "#6e6e73", LINK = "#0b57d0", EYE = "#bf4800";
 const NAVY = "#080859", ORANGE = "#faae47", MAGENTA = "#e0399b", LINE = "#e5e5ea", GREEN = "#047857";
 const FONT = `font-family="Helvetica Neue, Helvetica, Arial, sans-serif"`;
@@ -65,6 +65,10 @@ const ICON = {
   pin: `<path d="M20 37 C20 37 8 25 8 16 a12 12 0 0 1 24 0 C32 25 20 37 20 37 Z"/><circle cx="20" cy="16" r="4.5"/>`,
   trophy: `<path d="M12 6 H28 V16 a8 8 0 0 1 -16 0 Z M12 9 H5 V12 a7 7 0 0 0 7 7 M28 9 H35 V12 a7 7 0 0 1 -7 7 M20 24 V31 M13 35 H27"/>`,
   food: `<path d="M10 4 V14 a4 4 0 0 0 8 0 V4 M14 4 V36 M28 36 V4 C23 6 22 14 22 20 H28"/>`,
+  compass: `<circle cx="20" cy="20" r="16"/><path d="M26 14 L22.5 22.5 L14 26 L17.5 17.5 Z"/><circle cx="20" cy="20" r="1.2"/>`,
+  bottle: `<path d="M16 4 H24 V9 C27 11 29 14 29 18 V34 a3 3 0 0 1 -3 3 H14 a3 3 0 0 1 -3 -3 V18 C11 14 13 11 16 9 Z M11 22 H29"/>`,
+  shirt: `<path d="M14 5 L5 10 L8 18 L12 16 V35 H28 V16 L32 18 L35 10 L26 5 C25 8 23 10 20 10 C17 10 15 8 14 5 Z"/>`,
+  shoe: `<path d="M5 30 V15 H13 C14 20 18 22 23 23 L32 25 C35 26 36 28 36 30 V32 H5 Z M5 27 H36 M15 18 L18 16 M18 21 L21 19"/>`,
   phone: `<path d="M9 5 H15 L18 13 L14 16 a20 20 0 0 0 10 10 L27 22 L35 25 V31 a4 4 0 0 1 -4 4 C17 35 5 23 5 9 a4 4 0 0 1 4 -4 Z"/>`,
 };
 const icon = (k: keyof typeof ICON, x: number, y: number, col = NAVY, s = 1) =>
@@ -147,16 +151,34 @@ const s3 = slide({
     ${t(212, 966, 33, TXT, "1× makan", 700)}
     <rect x="150" y="1010" width="780" height="2" fill="${LINE}"/>
     ${icon("trophy", 150, 1048)}${t(212, 1060, 20, "#a1a1a6", "DI MASING-MASING KELAS", 700, 'letter-spacing="2.5"')}
-    ${t(212, 1102, 33, TXT, "Sertifikat juara 1, 2, 3", 700)}${t(212, 1144, 24, SUB, "Untuk peserta terbaik setiap kelas.", 500)}
+    ${t(212, 1102, 33, TXT, "Sertifikat terbaik 1, 2, 3", 700)}${t(212, 1144, 24, SUB, "Untuk peserta terbaik setiap kelas.", 500)}
     ${medal(790, 1090, 1, "#e0a800")}${medal(845, 1090, 2, "#a3aab4")}${medal(900, 1090, 3, "#c27a3a")}`,
 });
 
-// ---------- 4. Syarat: klub terdaftar ----------
+// ---------- 4. Perlengkapan yang dibawa ----------
+const gear = (y: number, k: keyof typeof ICON, title: string, sub: string) =>
+  `<circle cx="190" cy="${y}" r="38" fill="#fff4e0"/>${icon(k, 170, y - 20, "#b45309")}
+   ${t(258, y - 4, 31, TXT, title, 700)}${t(258, y + 36, 24, SUB, sub, 500)}`;
+const sGear = slide({
+  page: 4, eyebrow: "Persiapan",
+  title: ["Yang perlu", "kamu bawa."],
+  sub: ["Siapkan sebelum berangkat ke GMSB", "agar lomba berjalan nyaman."],
+  body: `${card(110, 580, 860, 640)}
+    ${gear(670, "compass", "Kompas", "Bawa bila punya (tidak wajib).")}
+    <rect x="150" y="740" width="780" height="2" fill="${LINE}"/>
+    ${gear(820, "bottle", "Botol minum", "Tetap terhidrasi selama kegiatan.")}
+    <rect x="150" y="890" width="780" height="2" fill="${LINE}"/>
+    ${gear(970, "shirt", "Pakaian olahraga", "Dresscode: pakaian olahraga yang nyaman.")}
+    <rect x="150" y="1040" width="780" height="2" fill="${LINE}"/>
+    ${gear(1120, "shoe", "Bersepatu", "Wajib memakai sepatu olahraga.")}`,
+});
+
+// ---------- 5. Syarat: klub terdaftar ----------
 const checkItem = (y: number, title: string, sub: string, col = GREEN) =>
   `<circle cx="180" cy="${y}" r="24" fill="${col}"/><path d="M169 ${y} l8 8 l14 -16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
    ${t(230, y + 4, 31, TXT, title, 700)}${t(230, y + 44, 24, SUB, sub, 500)}`;
 const s4 = slide({
-  page: 4, eyebrow: "Syarat peserta",
+  page: 5, eyebrow: "Syarat peserta",
   title: ["Pastikan klubmu", "sudah terdaftar."],
   sub: ["Peserta pra seleksi berasal dari klub/komunitas", "yang terdaftar di FONI DKI Jakarta."],
   body: `${card(110, 600, 860, 560)}
@@ -169,12 +191,12 @@ const s4 = slide({
     ${flag(150, 1094, 34)}${t(204, 1121, 25, NAVY, "Segera, sebelum Minggu, 13 Desember 2026.", 700)}`,
 });
 
-// ---------- 5. Alur pendaftaran ----------
+// ---------- 6. Alur pendaftaran ----------
 const step = (y: number, n: number, title: string[], sub: string) =>
   `<circle cx="190" cy="${y + 10}" r="38" fill="${NAVY}"/>${t(190, y + 24, 38, ORANGE, String(n), 800, 'text-anchor="middle"')}
    ${title.map((l, i) => t(258, y + 4 + i * 38, 31, TXT, l, 700)).join("")}${t(258, y + 4 + title.length * 38 + 4, 24, SUB, sub, 500)}`;
 const s5 = slide({
-  page: 5, eyebrow: "Alur pendaftaran klub",
+  page: 6, eyebrow: "Alur pendaftaran klub",
   title: ["Tiga langkah,", "lewat Pengcab."],
   sub: ["Pendaftaran klub dilakukan melalui Pengurus", "Cabang sesuai wilayah klub."],
   body: `${card(110, 590, 860, 560)}
@@ -184,7 +206,7 @@ const s5 = slide({
     ${step(990, 3, ["Serahkan formulir ke Pengcab"], "Untuk pendataan dan administrasi lebih lanjut.")}`,
 });
 
-// ---------- 6. Contact person ----------
+// ---------- 7. Contact person ----------
 const CP: [string, string, string][] = [
   ["Jakarta Barat", "Alif", "0851 6126 5742"],
   ["Jakarta Selatan", "Ranu", "0895 1740 7358"],
@@ -198,7 +220,7 @@ const cpCard = (x: number, y: number, [wil, nama, hp]: [string, string, string])
    ${icon("phone", x + 34, y + 160, LINK, 0.8)}${t(x + 76, y + 186, 30, LINK, hp, 700)}
    ${t(x + 34, y + 232, 25, SUB, `a.n. ${nama}`, 500)}`;
 const s6 = slide({
-  page: 6, eyebrow: "Contact person",
+  page: 7, eyebrow: "Contact person",
   title: ["Hubungi Pengcab", "di wilayahmu."],
   sub: ["Untuk pendaftaran klub maupun penggiat", "yang belum tergabung dalam klub."],
   body: `${CP.map((cp, i) => cpCard(110 + (i % 2) * 450, 580 + Math.floor(i / 2) * 290, cp)).join("")}
@@ -206,9 +228,9 @@ const s6 = slide({
     ${t(540, 1228, 26, LINK, "+62 812-3456-7890 (Ferry)  ·  +62 896-0292-1403 (Yuniar)", 700, 'text-anchor="middle"')}`,
 });
 
-// ---------- 7. Penutup ----------
+// ---------- 8. Penutup ----------
 const s7 = slide({
-  page: 7, logos: true, eyebrow: "Sampai jumpa",
+  page: 8, logos: true, eyebrow: "Sampai jumpa",
   title: ["Sampai jumpa", "di garis start."],
   sub: [`${EVENT.hari}, ${EVENT.tgl} ${EVENT.bln} · ${EVENT.jam}`, `${EVENT.tempat} ${EVENT.singkat}`],
   bg: contours([{ x: 540, y: 980, r: 560, rings: 10, seed: 11 }], 0.06),
@@ -219,11 +241,11 @@ const s7 = slide({
 });
 
 const jobs: [string, string][] = [
-  ["feed-1-pra-seleksi", s1], ["feed-2-waktu-tempat", s2], ["feed-3-lomba-fasilitas", s3], ["feed-4-syarat-klub", s4],
-  ["feed-5-alur-pendaftaran", s5], ["feed-6-contact-person", s6], ["feed-7-sampai-jumpa", s7],
+  ["feed-1-pra-seleksi", s1], ["feed-2-waktu-tempat", s2], ["feed-3-lomba-fasilitas", s3], ["feed-4-perlengkapan", sGear],
+  ["feed-5-syarat-klub", s4], ["feed-6-alur-pendaftaran", s5], ["feed-7-contact-person", s6], ["feed-8-sampai-jumpa", s7],
 ];
 for (const [name, markup] of jobs) {
   const file = `${OUT}/${name}.png`;
-  await sharp(Buffer.from(markup), { density: 144 }).resize(W).png({ compressionLevel: 9 }).toFile(file);
+  await sharp(Buffer.from(markup), { density: 144 }).resize(W).png({ palette: true, quality: 92, effort: 10, dither: 1, compressionLevel: 9 }).toFile(file);
   console.log(file.padEnd(52), `${Math.round(statSync(file).size / 1024)} KB`);
 }

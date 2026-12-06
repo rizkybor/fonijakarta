@@ -59,6 +59,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 46 | `20261207004600_kas_nota_url.sql` | Buku kas: kolom `nota_url` untuk tautan nota/bukti dari spreadsheet (hyperlink/chip Drive) agar tautan tidak hilang saat sinkron |
 | 47 | `20261207004700_surat.sql` | Daftar Surat (terpisah dari Arsip): `surat` + `surat_files` (bucket `dokumen` folder `surat/`), hak baru `surat.manage` (bawaan Admin Provinsi), status sinkron dua arah Google Sheets di `site_settings.surat_sync` |
 | 48 | `20261207004800_event_contacts.sql` | Kontak informasi event: kolom `events.contacts` (JSONB array `{label, value}`, maks 5), tampil di halaman event publik; nomor HP menjadi tautan WhatsApp |
+| 49 | `20261207004900_event_description.sql` | Deskripsi event: kolom `events.description` (teks, maks 5000 karakter; sudah ada di prod, diresmikan), tampil di halaman event publik |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 
