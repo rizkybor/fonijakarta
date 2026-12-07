@@ -132,7 +132,7 @@ export const GUIDE: GuideSection[] = [
     steps: [
       "Klik Tambah peta, isi nama, wilayah, skala, interval kontur, tahun pembuatan, standar (ISSprOM, ISSOM, ISOM, ISInOM, atau ketik sendiri), perangkat lunak (OCAD, OOM, OCCA, atau ketik sendiri), dan luas area.",
       "Di bagian Mapper & riwayat pembaruan, catat Pembuat pertama (boleh lebih dari satu orang). Setiap kali peta diperbarui, klik + Pembaruan lalu isi nama mapper, bulan & tahun (tanggal opsional), dan apa yang diperbarui. Riwayat lama tetap tersimpan dan tampil di situs.",
-      "Unggah gambar peta dan isi kontak pemetaan bila ingin tombol Minta Akses Peta tampil di situs.",
+      "Unggah gambar peta dan isi kontak pemetaan. Tombol Minta akses di situs membuka email ke Email kontak peta; bila kosong, permintaan dikirim ke fonijakarta@gmail.com.",
     ],
     tips: ["Status dihitung otomatis: Peta terbaru bila tahun terakhir peta paling lama 2 tahun dari tahun berjalan, selain itu Peta lama. Tahun terakhir = tahun pembaruan terakhir, atau tahun pembuatan bila belum pernah diperbarui.", "Nama mapper bisa dipilih dari tenaga ahli Mapper terdaftar atau diketik bebas.", "Akun cabang hanya melihat dan mengelola peta di wilayahnya; kolom wilayah terkunci otomatis."],
   },

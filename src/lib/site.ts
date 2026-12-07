@@ -4,3 +4,6 @@
  * tidak perlu mengikuti pengalihan.
  */
 export const SITE_URL = "https://www.fonijakarta.web.id";
+
+/** Email resmi FONI DKI Jakarta (tujuan permintaan akses peta bila peta tidak punya email kontak). */
+export const ORG_EMAIL = "fonijakarta@gmail.com";
