@@ -45,8 +45,8 @@ const cell = (ci: number, y: number, lab: string, main: string, sub?: string, si
   `${label(COLS[ci], y, lab)}${t(COLS[ci], y + 50, size, INK, main, 700, 'letter-spacing="-0.5"')}${sub ? t(COLS[ci], y + 86, 22, GREY, sub, 500) : ""}`;
 const R1 = 1042, R2 = 1192, R3 = 1340;
 const grid = `${cell(0, R1, "Tanggal", "13 Desember 2026", "Minggu")}
-  ${cell(1, R1, "Waktu", "08.00–12.00", "WIB")}
-  ${cell(2, R1, "Lokasi", "GOR Soemantri Brodjonegoro", "(GMSB) · Kuningan, Jakarta Selatan", 32)}
+  ${cell(1, R1, "Waktu", "06.00 WIB", "s.d. selesai")}
+  ${cell(2, R1, "Lokasi", "GOR Ciracas", "Jl. Raya Bogor No. 25–26, Jakarta Timur")}
   ${vr(COLS[1] - 28, R1 - 18, 116)}${vr(COLS[2] - 28, R1 - 18, 116)}
   ${hr(R2 - 44)}
   ${cell(0, R2, "Jenis lomba", "Labyrinth-O", "Orienteering di dalam labirin")}
