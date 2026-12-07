@@ -51,6 +51,17 @@ export const GUIDE: GuideSection[] = [
     tips: ["Video YouTube paling ringan; video unggahan memakai penyimpanan Supabase.", "Gambar disarankan lanskap 21:9, misalnya 2100×900 px, maks 5 MB per berkas."],
   },
   {
+    id: "instagram", title: "Instagram di beranda", roles: PROV, perms: ["beranda.manage"], href: "/admin/beranda#instagram",
+    summary: "Menampilkan jumlah pengikut, bio, dan postingan terbaru akun Instagram FONI DKI Jakarta di beranda. Data diperbarui otomatis tiap jam; token diperpanjang otomatis tiap minggu.",
+    steps: [
+      "Pastikan akun Instagram adalah akun Profesional (Bisnis atau Kreator): Instagram → Pengaturan → Jenis akun dan alat.",
+      "Di developers.facebook.com buat aplikasi, tambahkan produk Instagram (API setup with Instagram login), lalu tambahkan akun Instagram FONI sebagai Instagram Tester dan terima undangannya di Instagram.",
+      "Pada bagian Generate access tokens, klik Add account, login dengan akun Instagram FONI, lalu salin token.",
+      "Buka Tampilan beranda → Instagram di beranda, tempel token, klik Hubungkan. Atur judul dan jumlah postingan, lalu Simpan pengaturan.",
+    ],
+    tips: ["Token tidak pernah ditampilkan lagi setelah disimpan. Bila koneksi bermasalah, klik Segarkan data atau Ganti token.", "Bila akun belum terhubung atau data gagal dimuat, bagian Instagram otomatis disembunyikan dari beranda."],
+  },
+  {
     id: "wilayah", title: "Wilayah di situs", roles: PROV, perms: ["beranda.manage"], href: "/admin/wilayah",
     summary: "Memilih wilayah yang ditampilkan di halaman publik Galeri peta (/maps) dan Keanggotaan (/keanggotaan), masing-masing terpisah.",
     steps: ["Centang wilayah yang ingin ditampilkan pada tiap kolom; gunakan Semua atau Kosongkan untuk cepat.", "Klik Simpan wilayah tampil; halaman publik langsung diperbarui."],

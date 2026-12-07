@@ -16,7 +16,9 @@ import { byStartAsc, isEventPast, todayJakarta } from "@/lib/events";
 import HeroVideo from "@/components/home/HeroVideo";
 import HeroSlides from "@/components/home/HeroSlides";
 import TopoPattern from "@/components/TopoPattern";
-import { fetchHero } from "@/lib/siteSettings";
+import { fetchHero, fetchInstagramSettings } from "@/lib/siteSettings";
+import { fetchInstagramFeed } from "@/lib/instagram";
+import InstagramSection from "@/components/home/InstagramSection";
 import { SITE_URL } from "@/lib/site";
 import { fetchMenuSettings } from "@/lib/siteMenu";
 import { PENGCAB_LIST } from "@/lib/pengcab";
@@ -83,7 +85,9 @@ export default async function Home() {
   const newsDate = (d: string) =>
     new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
-  const menu = await fetchMenuSettings();
+  const [menu, igSettings] = await Promise.all([fetchMenuSettings(), fetchInstagramSettings(supabase)]);
+  // Instagram: hanya tampil bila diaktifkan & akun terhubung (data di-cache 1 jam; gagal → disembunyikan).
+  const igFeed = igSettings.enabled ? await fetchInstagramFeed(igSettings.count) : null;
   const partners = (partnersData ?? []) as { id: string; name: string; logo: string | null; link: string | null }[];
 
   const today = todayJakarta();
@@ -488,6 +492,9 @@ export default async function Home() {
           </div>
         </section>
       ) : null}
+
+      {/* 5c. Instagram FONI DKI Jakarta */}
+      {igFeed && igFeed.posts.length ? <InstagramSection feed={igFeed} settings={igSettings} /> : null}
 
       {/* 6. Prestasi FORNAS: gaya lembar hasil lomba */}
       <section className="relative overflow-hidden bg-foni-navy py-14 text-white sm:py-24">
