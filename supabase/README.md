@@ -62,6 +62,7 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 49 | `20261207004900_event_description.sql` | Deskripsi event: kolom `events.description` (teks, maks 5000 karakter; sudah ada di prod, diresmikan), tampil di halaman event publik |
 | 50 | `20261207005000_event_show_in_calendar.sql` | Pengaturan per event: kolom `events.show_in_calendar` (bawaan true); bila false event tidak dimasukkan ke Kalender Kegiatan di /events |
 | 51 | `20261207005100_kalender_event_link.sql` | Agenda Kalender bisa dikaitkan ke event: kolom `kalender_kegiatan.event_id` (FK ke events, ON DELETE SET NULL, unik); event yang sudah punya agenda terbit tidak tampil dua kali di kalender |
+| 52 | `20261207005200_integration_tokens.sql` | Token integrasi (Instagram): tabel `integration_tokens` privat (RLS tanpa policy, hanya service role); diperpanjang otomatis oleh cron `/api/cron/instagram` |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

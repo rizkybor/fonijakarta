@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_HERO, type HeroSettings } from "@/lib/validations/beranda";
 import { REGIONS } from "@/lib/regions";
 import { DEFAULT_KALENDER, normalizeKalender, type KalenderSettings } from "@/lib/kalender";
+import { DEFAULT_INSTAGRAM, normalizeInstagram, type InstagramSettings } from "@/lib/instagramTypes";
 
 /** Pengaturan hero beranda; kembali ke bawaan bila tabel belum ada atau nilai tidak lengkap. */
 export async function fetchHero(supabase: SupabaseClient): Promise<HeroSettings> {
@@ -32,4 +33,11 @@ export async function fetchKalenderSettings(supabase: SupabaseClient): Promise<K
   const { data, error } = await supabase.from("site_settings").select("value").eq("key", "kalender").maybeSingle();
   if (error || !data?.value) return DEFAULT_KALENDER;
   return normalizeKalender(data.value);
+}
+
+/** Pengaturan bagian Instagram di beranda. Kunci site_settings "instagram". */
+export async function fetchInstagramSettings(supabase: SupabaseClient): Promise<InstagramSettings> {
+  const { data, error } = await supabase.from("site_settings").select("value").eq("key", "instagram").maybeSingle();
+  if (error || !data?.value) return DEFAULT_INSTAGRAM;
+  return normalizeInstagram(data.value);
 }
