@@ -93,7 +93,7 @@ export default function PetaForm({
             <FormField label="Telepon / WhatsApp" htmlFor="contact_phone" error={fe.contact_phone}>
               <input id="contact_phone" name="contact_phone" className={inputClass} defaultValue={v("contact_phone")} placeholder="0812xxxx" />
             </FormField>
-            <FormField label="Email" htmlFor="contact_email" error={fe.contact_email}>
+            <FormField label="Email" htmlFor="contact_email" error={fe.contact_email} hint="Tujuan tombol Minta akses di situs. Kosongkan agar permintaan masuk ke fonijakarta@gmail.com.">
               <input id="contact_email" name="contact_email" type="email" className={inputClass} defaultValue={v("contact_email")} />
             </FormField>
             <FormField label="Instagram" htmlFor="contact_instagram" error={fe.contact_instagram}>

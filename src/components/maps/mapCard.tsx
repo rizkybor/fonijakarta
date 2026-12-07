@@ -3,14 +3,14 @@
 import Image from "next/image";
 import { useState } from "react";
 import {
-  Lock,
   X,
   ZoomIn,
   RefreshCw,
   PenTool,
   MapPin,
-  MessageCircle,
+  Mail,
 } from "lucide-react";
+import { ORG_EMAIL, SITE_URL } from "@/lib/site";
 import { fmtMapperDate, lastUpdate, mapFreshness, mappersOf, type Freshness } from "@/lib/peta";
 
 export type AppMap = {
@@ -36,6 +36,27 @@ export type AppMap = {
   mappers?: unknown;
   latest_year?: number | null;
 };
+
+/** mailto: permintaan akses peta ke email kontak peta, atau email FONI DKI bila kosong; subjek & isi sudah terisi. */
+function accessMailto(m: AppMap) {
+  const to = m.contact_email?.trim() || ORG_EMAIL;
+  const subject = `Permintaan akses peta: ${m.name}`;
+  const body = [
+    `Halo ${m.contact_email?.trim() && m.contact_name ? m.contact_name : "Tim FONI DKI Jakarta"},`,
+    "",
+    `Saya ingin meminta akses peta orienteering "${m.name}" (${m.region}, ${m.year}).`,
+    "",
+    "Nama:",
+    "Klub/instansi:",
+    "Keperluan (latihan / lomba / lainnya):",
+    "Tanggal penggunaan:",
+    "",
+    `Tautan peta: ${SITE_URL}/maps`,
+    "",
+    "Terima kasih.",
+  ].join("\n");
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 export default function MapCard({ mapItem, freshness }: { mapItem: AppMap; freshness?: Freshness }) {
   const [showModal, setShowModal] = useState(false);
@@ -120,16 +141,11 @@ export default function MapCard({ mapItem, freshness }: { mapItem: AppMap; fresh
               <button type="button" onClick={() => setShowModal(true)} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-2.5 text-[13px] font-bold text-slate-700 hover:bg-slate-50">
                 <ZoomIn className="h-4 w-4" /> Lihat peta
               </button>
-              {mapItem.contact_phone ? (
-                <a href={`https://wa.me/${mapItem.contact_phone.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-foni-navy py-2.5 text-[13px] font-bold text-white hover:bg-foni-navy/90">
-                  <MessageCircle className="h-4 w-4" /> Minta akses
-                </a>
-              ) : (
-                <span className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-lg bg-slate-100 py-2.5 text-[13px] font-bold text-slate-400" title="Kontak pemetaan belum tersedia">
-                  <Lock className="h-4 w-4" /> Akses tertutup
-                </span>
-              )}
+              <a href={accessMailto(mapItem)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-foni-navy py-2.5 text-[13px] font-bold text-white hover:bg-foni-navy/90"
+                title={`Kirim email permintaan akses ke ${mapItem.contact_email || ORG_EMAIL}`}>
+                <Mail className="h-4 w-4" /> Minta akses
+              </a>
             </div>
           </div>
         </div>

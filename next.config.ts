@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
     // Server action yang memanggil revalidatePath tetap mengosongkan cache ini, jadi data hasil aksi selalu terbaru.
     staleTimes: { dynamic: 30, static: 180 },
   },
+  // Matikan streaming metadata: tag <title>/og:* selalu dikirim di <head> untuk semua user agent.
+  // Tanpa ini, UA mirip browser (WhatsApp Web/Desktop, iMessage, Telegram, LINE) menerima meta di akhir <body>
+  // sehingga pratinjau tautan kosong (hanya nama domain, tanpa gambar).
+  htmlLimitedBots: /.*/,
   serverExternalPackages: ["sharp", "pdf-lib", "qrcode"],
   poweredByHeader: false,
   images: {

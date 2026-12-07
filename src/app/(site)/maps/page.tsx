@@ -1,5 +1,4 @@
 // src/app/maps/page.tsx
-import Link from "next/link";
 import type { Metadata } from "next";
 import { sectionMetadata } from "@/lib/pageMeta";
 import { ArrowRight } from "lucide-react";
@@ -8,6 +7,12 @@ import MapsBrowser from "@/components/maps/MapsBrowser";
 import type { AppMap } from "@/components/maps/mapCard";
 import { currentYearJakarta } from "@/lib/peta";
 import { fetchRegionSettings } from "@/lib/siteSettings";
+import { ORG_EMAIL } from "@/lib/site";
+
+/** Tombol "Hubungi Kami" Bidang Pemetaan: email (bukan WhatsApp) dengan subjek & isi terisi. */
+const PEMETAAN_MAILTO = `mailto:${ORG_EMAIL}?subject=${encodeURIComponent("Konsultasi pemetaan orienteering")}&body=${encodeURIComponent(
+  ["Halo Bidang Pemetaan FONI DKI Jakarta,", "", "Saya ingin berkonsultasi tentang pembuatan/pembaruan peta orienteering.", "", "Nama:", "Instansi/sekolah/klub:", "Lokasi area yang akan dipetakan:", "Perkiraan luas area:", "Keperluan (latihan / lomba / sekolah / lainnya):", "Nomor yang bisa dihubungi:", "", "Terima kasih."].join("\n"),
+)}`;
 
 export const metadata: Metadata = sectionMetadata("maps");
 
@@ -67,14 +72,13 @@ export default async function MapsPage() {
                 terupdate sebagai acuan penggunaan simbol simbol didalam peta.
               </p>
             </div>
-            <Link
-              href="https://wa.me/628567503492"
-              target="_blank"
-              rel="noopener noreferrer"
+            <a
+              href={PEMETAAN_MAILTO}
+              title={`Kirim email ke ${ORG_EMAIL}`}
               className="shrink-0 bg-white text-foni-navy px-8 py-4 rounded-xl font-bold text-sm tracking-widest uppercase hover:bg-slate-100 transition-colors flex items-center gap-3"
             >
               Hubungi Kami <ArrowRight className="w-4 h-4" />
-            </Link>
+            </a>
           </div>
         </div>
       </section>

@@ -12,25 +12,58 @@ import { whatsappHref, type EventContact } from "@/lib/validations/events";
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
 import { ogImageUrl } from "@/lib/ogImage";
+import { formatIndoRange } from "@/lib/dates";
 
 export const revalidate = 60;
+
+const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+/** "Minggu, 13 Desember 2026" (satu hari) atau teks rentang biasa. */
+function shareDate(startsAt: string | null, endsAt: string | null, fallback: string | null) {
+  if (!startsAt) return fallback;
+  const text = formatIndoRange(startsAt, endsAt);
+  if (endsAt && endsAt !== startsAt) return text;
+  const [y, m, d] = startsAt.split("-").map(Number);
+  return `${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${text}`;
+}
+/** Lokasi ringkas: bagian sebelum " - " atau dua bagian pertama alamat. */
+const shortPlace = (loc: string | null) => (loc ? (loc.includes(" - ") ? loc.split(" - ")[0] : loc.split(",").slice(0, 2).join(",")).trim() : null);
+/** Kalimat pembuka deskripsi: tanpa emoji, judul kapital, sapaan "Yth.", tagar, dan baris daftar. */
+function leadText(desc: string | null | undefined) {
+  if (!desc) return null;
+  const clean = (l: string) => l.replace(/[\p{Extended_Pictographic}\uFE0F\u20E3]/gu, "").replace(/\s+/g, " ").trim();
+  for (const para of desc.replace(/\r\n/g, "\n").split(/\n\s*\n/)) {
+    const line = clean(para.split("\n").filter((l) => !/^\s*[-•*]\s/.test(l)).join(" "));
+    const letters = line.replace(/[^\p{L}]/gu, "");
+    if (line.length < 40 || /^(yth|kepada|halo|hai|salam)\b/i.test(line) || line.startsWith("#") || (letters && letters === letters.toUpperCase())) continue;
+    return line;
+  }
+  return null;
+}
+const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, "")}…` : t);
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const { data: evt } = /^[0-9a-f-]{36}$/i.test(id) ? await supabase.from("events").select("*").eq("id", id).maybeSingle() : { data: null };
   if (!evt) return { title: "Event Tidak Ditemukan", robots: { index: false } };
-  const e = evt as { title: string; date: string | null; location: string | null; category: string | null; type: string | null; image: string | null; description?: string | null };
-  const summary = [e.date, e.location].filter(Boolean).join(" · ");
-  const desc = e.description?.replace(/\s+/g, " ").trim();
-  const description = desc ? `${summary ? `${summary}. ` : ""}${desc.length > 150 ? `${desc.slice(0, 147).replace(/\s+\S*$/, "")}…` : desc}` : [e.category === "Workshop" ? "Workshop" : "Event orienteering", e.date, e.location].filter(Boolean).join(" · ") + ". Info lengkap, pendaftaran, dan hasil dari FONI Pengprov DKI Jakarta.";
+  const e = evt as { title: string; date: string | null; starts_at: string | null; ends_at: string | null; location: string | null; category: string | null; type: string | null; status: string | null; image: string | null; description?: string | null };
+  // Baris fakta: status pendaftaran · tanggal · tempat · tipe, lalu kalimat pembuka deskripsi (±200 karakter total).
+  const facts = [
+    e.status === "registration_open" ? "Pendaftaran dibuka" : e.status === "ongoing" ? "Sedang berlangsung" : null,
+    shareDate(e.starts_at, e.ends_at, e.date),
+    shortPlace(e.location),
+    e.type,
+  ].filter(Boolean).join(" · ");
+  const lead = leadText(e.description) ?? `${e.category === "Workshop" ? "Workshop" : "Event orienteering"} FONI Pengprov DKI Jakarta. Info lengkap, pendaftaran, dan hasil lomba.`;
+  const description = clip(`${facts}. ${lead}`, 200);
   const url = `${SITE_URL}/events/${id}`;
   const image = ogImageUrl(e.image) ?? `${SITE_URL}/logo/LOGO_FONI_DKI.jpg`;
+  const shareTitle = `${e.title} | FONI DKI Jakarta`;
   return {
     title: e.title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "article", url, locale: "id_ID", siteName: "FONI Pengprov DKI Jakarta", title: `${e.title} | FONI DKI Jakarta`, description, images: [{ url: image, width: 1200, height: 630, alt: e.title }] },
-    twitter: { card: "summary_large_image", title: `${e.title} | FONI DKI Jakarta`, description, images: [image] },
+    openGraph: { type: "article", url, locale: "id_ID", siteName: "FONI Pengprov DKI Jakarta", title: shareTitle, description, images: [{ url: image, width: 1200, height: 630, alt: e.title }] },
+    twitter: { card: "summary_large_image", title: shareTitle, description, images: [image] },
   };
 }
 
