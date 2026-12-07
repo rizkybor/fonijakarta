@@ -12,7 +12,8 @@ import { Notice, Panel, Table, TableWrap, Th } from "@/components/admin/ui";
 import { REGIONS } from "@/lib/regions";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { fetchActivePointSystems } from "@/lib/points";
-import { fetchRecap, fetchRecapStats, recapScope, renderRecapRows, type AtletFilters } from "./data";
+import AtletClassBreakdown from "@/components/admin/AtletClassBreakdown";
+import { fetchClassCounts, fetchRecap, fetchRecapStats, recapScope, renderRecapRows, type AtletFilters } from "./data";
 import { loadMoreRecap } from "./actions";
 
 export const metadata: Metadata = { title: "Rekap Atlet" };
@@ -27,13 +28,14 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
   let error: string | null = null;
   let first = { rows: [] as Awaited<ReturnType<typeof fetchRecap>>["rows"], hasMore: false };
   let stats = { total: 0, male: 0, female: 0, active: 0, delegated: 0 };
+  let classCounts: Awaited<ReturnType<typeof fetchClassCounts>> = {};
   let klubs: { id: string; name: string; region: string }[] = [];
   let systems: Awaited<ReturnType<typeof fetchActivePointSystems>> = [];
   try {
     let kq = supabase.from("klub").select("id, name, region").order("region").order("name");
     if (scope.region) kq = kq.eq("region", scope.region);
-    const [r, s, k, sys] = await Promise.all([fetchRecap(filters, 1, session), fetchRecapStats(filters, session), showKlub ? kq : Promise.resolve({ data: [] }), fetchActivePointSystems(supabase)]);
-    first = r; stats = s; klubs = (k.data ?? []) as typeof klubs; systems = sys;
+    const [r, s, k, sys, cc] = await Promise.all([fetchRecap(filters, 1, session), fetchRecapStats(filters, session), showKlub ? kq : Promise.resolve({ data: [] }), fetchActivePointSystems(supabase), fetchClassCounts(filters, session)]);
+    first = r; stats = s; classCounts = cc; klubs = (k.data ?? []) as typeof klubs; systems = sys;
   } catch (e) { error = e instanceof Error ? e.message : "Gagal memuat"; }
 
   const fields: FilterField[] = [
@@ -81,6 +83,8 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
           </div>
         ))}
       </div>
+
+      {!error ? <AtletClassBreakdown counts={classCounts} params={filters as Record<string, string | undefined>} active={filters.class} /> : null}
 
       <Panel>
         <FilterBar fields={fields} />
