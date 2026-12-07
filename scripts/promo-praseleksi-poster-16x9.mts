@@ -42,10 +42,10 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
   ${t(M, 346, 21, GREY, "29 Agustus – 5 September 2027.", 500)}
 
   ${hr(384)}
-  ${cell(M, 420, "Tanggal", "Minggu, 13 Desember 2026")}${cell(C2, 420, "Waktu", "08.00–12.00 WIB")}
+  ${cell(M, 420, "Tanggal", "Minggu, 13 Desember 2026")}${cell(C2, 420, "Waktu", "06.00 WIB s.d. selesai")}
   ${vr(C2 - 22, 404, 70)}
   ${hr(494)}
-  ${cell(M, 530, "Lokasi", "GOR Soemantri Brodjonegoro (GMSB)", "Kuningan, Jakarta Selatan")}
+  ${cell(M, 530, "Lokasi", "GOR Ciracas", "Jl. Raya Bogor No. 25–26, Ciracas, Jakarta Timur 13750")}
   ${hr(620)}
   ${cell(M, 656, "Fasilitas", "1× makan · Sertifikat terbaik 1–3", "Untuk peserta terbaik di masing-masing kelas", 22)}
   ${cell(C2, 656, "Perlengkapan", "Kompas (jika ada) · Botol minum", "Dresscode pakaian olahraga & bersepatu", 22)}

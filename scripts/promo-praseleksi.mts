@@ -74,7 +74,7 @@ const ICON = {
 const icon = (k: keyof typeof ICON, x: number, y: number, col = NAVY, s = 1) =>
   `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</g>`;
 
-const EVENT = { hari: "Minggu", tgl: "13", bln: "Desember 2026", jam: "08.00–12.00 WIB", tempat: "GOR Soemantri Brodjonegoro", singkat: "(GMSB)", kota: "Kuningan, Jakarta Selatan" };
+const EVENT = { hari: "Minggu", tgl: "13", bln: "Desember 2026", jam: "06.00 WIB s.d. selesai", tempat: "GOR Ciracas", alamat: "Jl. Raya Bogor No. 25–26, Ciracas, Jakarta Timur 13750", kota: "Ciracas, Jakarta Timur" };
 
 // ---------- 1. Cover: foto Labyrinth-O sebagai latar ----------
 const photo = `data:image/jpeg;base64,${(await sharp("assets/promo/praseleksi-fornas/bg-labyrinth.jpg").resize(1080, 920, { fit: "cover", position: "centre" }).sharpen().modulate({ saturation: 1.08 }).jpeg({ quality: 88 }).toBuffer()).toString("base64")}`;
@@ -98,7 +98,7 @@ const s1 = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" v
   ${t(210, 1174, 22, "rgba(255,255,255,0.75)", EVENT.hari, 600, 'text-anchor="middle"')}
   ${icon("clock", 336, 1030, NAVY, 0.9)}${t(388, 1060, 32, TXT, EVENT.jam, 700)}
   <rect x="336" y="1088" width="624" height="2" fill="${LINE}"/>
-  ${icon("pin", 336, 1110, NAVY, 0.9)}${t(388, 1140, 29, TXT, `${EVENT.tempat} ${EVENT.singkat}`, 700)}${t(388, 1176, 22, SUB, `${EVENT.kota} · klub/komunitas terdaftar`, 500)}
+  ${icon("pin", 336, 1110, NAVY, 0.9)}${t(388, 1140, 29, TXT, EVENT.tempat, 700)}${t(388, 1176, 22, SUB, `${EVENT.kota} · klub/komunitas terdaftar`, 500)}
   ${t(72, 1290, 22, "rgba(255,255,255,0.85)", "FONI Pengprov DKI Jakarta", 600)}${t(1008, 1290, 22, "rgba(255,255,255,0.85)", "Geser ›", 600, 'text-anchor="end"')}
 </svg>`;
 
@@ -115,7 +115,7 @@ const s2 = slide({
     <rect x="150" y="736" width="780" height="2" fill="${LINE}"/>
     ${row(770, "clock", "Waktu", [EVENT.jam])}
     <rect x="150" y="876" width="780" height="2" fill="${LINE}"/>
-    ${row(910, "pin", "Lokasi", [`${EVENT.tempat} ${EVENT.singkat}`], EVENT.kota)}
+    ${row(910, "pin", "Lokasi", [EVENT.tempat], EVENT.alamat)}
     <rect x="150" y="1050" width="780" height="2" fill="${LINE}"/>
     ${row(1084, "trophy", "Menuju", ["FORNAS IX 2027, Sulawesi Tengah"], "29 Agustus – 5 September 2027")}`,
 });
@@ -162,7 +162,7 @@ const gear = (y: number, k: keyof typeof ICON, title: string, sub: string) =>
 const sGear = slide({
   page: 4, eyebrow: "Persiapan",
   title: ["Yang perlu", "kamu bawa."],
-  sub: ["Siapkan sebelum berangkat ke GMSB", "agar lomba berjalan nyaman."],
+  sub: ["Siapkan sebelum berangkat ke GOR Ciracas", "agar lomba berjalan nyaman."],
   body: `${card(110, 580, 860, 640)}
     ${gear(670, "compass", "Kompas", "Bawa bila punya (tidak wajib).")}
     <rect x="150" y="740" width="780" height="2" fill="${LINE}"/>
@@ -232,7 +232,7 @@ const s6 = slide({
 const s7 = slide({
   page: 8, logos: true, eyebrow: "Sampai jumpa",
   title: ["Sampai jumpa", "di garis start."],
-  sub: [`${EVENT.hari}, ${EVENT.tgl} ${EVENT.bln} · ${EVENT.jam}`, `${EVENT.tempat} ${EVENT.singkat}`],
+  sub: [`${EVENT.hari}, ${EVENT.tgl} ${EVENT.bln} · ${EVENT.jam}`, `${EVENT.tempat}, Jakarta Timur`],
   bg: contours([{ x: 540, y: 980, r: 560, rings: 10, seed: 11 }], 0.06),
   body: `${course([[250, 760], [400, 900], [680, 860], [820, 1010]], 26)}
     ${card(190, 1080, 700, 150, 32)}
