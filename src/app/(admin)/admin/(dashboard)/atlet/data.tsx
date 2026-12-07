@@ -91,6 +91,27 @@ export async function fetchRecapStats(filters: AtletFilters, session: AdminSessi
 }
 
 
+/** Jumlah atlet per kelas (cakupan & filter wilayah/klub seperti ringkasan), dipisah aktif/total. */
+export async function fetchClassCounts(filters: AtletFilters, session: AdminSession) {
+  const supabase = await createServerSupabase();
+  const scope = recapScope(session);
+  const counts: Record<string, { total: number; active: number; L: number; P: number }> = {};
+  for (let from = 0; ; from += 1000) {
+    let q = supabase.from("athlete_recap").select("class, status, gender").order("id").range(from, from + 999);
+    if (scope.region) q = q.eq("region", scope.region); else if (filters.region) q = q.eq("region", filters.region);
+    if (scope.klubId) q = q.eq("klub_id", scope.klubId); else if (filters.klub) q = q.eq("klub_id", filters.klub);
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    for (const r of (data ?? []) as { class: string | null; status: string; gender: string }[]) {
+      const k = (r.class ?? "").trim().toUpperCase() || "–";
+      const c = (counts[k] ??= { total: 0, active: 0, L: 0, P: 0 });
+      c.total++; if (r.status === "active") c.active++; if (r.gender === "L") c.L++; else if (r.gender === "P") c.P++;
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return counts;
+}
+
 export function renderRecapRows(rows: RecapRow[], page: number, systems: PointSystem[], showRegion: boolean, showKlub: boolean) {
   const offset = (page - 1) * PAGE_SIZE;
   return rows.map((row, i) => (
