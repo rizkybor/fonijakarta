@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
-import { Calendar, MapPin, Flag, User2Icon, ArrowLeft, MessageCircle, Info } from "lucide-react";
+import { Calendar, MapPin, Flag, User2Icon, ArrowLeft, MessageCircle, Info, Ticket } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import EventImageModal from "./EventImageModal";
 import ShareButtons from "./ShareButtons";
 import EventResultsSection from "./EventResultsSection";
+import EventStandings, { type Standing } from "./EventStandings";
 import EventDescription from "./EventDescription";
 import type { EventResult } from "@/lib/validations/results";
 import { whatsappHref, type EventContact } from "@/lib/validations/events";
@@ -13,6 +14,7 @@ import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
 import { ogImageUrl } from "@/lib/ogImage";
 import { formatIndoRange } from "@/lib/dates";
+import { publicClosed } from "./daftar/closed";
 
 export const revalidate = 60;
 
@@ -74,10 +76,13 @@ export default async function EventDetailPage({
 }) {
   const { id } = await params;
 
-  const [{ data: evt, error }, resultsRes] = await Promise.all([
+  const [{ data: evt, error }, resultsRes, standingsRes] = await Promise.all([
     supabase.from("events").select("*").eq("id", id).single(),
     supabase.from("event_results").select("*").eq("event_id", id).order("sort_order").order("created_at"),
+    supabase.rpc("event_results_public", { p_event_id: id }),
   ]);
+  // RPC belum ada (migrasi 6000) atau hasil belum terbit → tanpa tabel hasil.
+  const standings = (standingsRes.error ? [] : standingsRes.data ?? []) as Standing[];
 
   if (error || !evt) {
     notFound();
@@ -135,6 +140,11 @@ export default async function EventDetailPage({
                   <User2Icon className="w-4 h-4 text-slate-400" /> {evt.organizer}
                 </div>
               )}
+              {evt.is_paid && evt.fee_amount ? (
+                <div className="flex items-center gap-2 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100 text-sm font-medium text-slate-600">
+                  <Ticket className="w-4 h-4 text-slate-400" /> Biaya Rp{Number(evt.fee_amount).toLocaleString("id-ID")}
+                </div>
+              ) : null}
             </div>
 
             {typeof evt.description === "string" && evt.description.trim() ? <EventDescription text={evt.description} /> : null}
@@ -162,6 +172,17 @@ export default async function EventDetailPage({
               </div>
             ) : null}
 
+            {!publicClosed(evt) ? (
+              <div className="mb-6 flex flex-col items-center gap-4 rounded-2xl border border-foni-orange/40 bg-foni-orange/[0.08] p-6 sm:flex-row">
+                <div className="flex-1 text-center sm:text-left">
+                  <p className="font-bold text-slate-900">Pendaftaran dibuka untuk umum</p>
+                  <p className="text-sm text-slate-500">{evt.registration_deadline ? `Batas pendaftaran ${formatIndoRange(evt.registration_deadline)}. ` : ""}Isi formulir online; panitia akan mengonfirmasi pendaftaran Anda.</p>
+                </div>
+                <Link href={`/events/${evt.id}/daftar`} className="inline-flex items-center gap-2 rounded-xl bg-foni-navy px-8 py-4 text-sm font-bold text-white transition-colors hover:bg-slate-800">Isi formulir pendaftaran</Link>
+              </div>
+            ) : evt.status === "registration_open" && evt.registration_mode !== "umum" && !evt.registration_link ? (
+              <p className="mb-6 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-sm text-slate-600">Pendaftaran dibuka untuk atlet klub anggota FONI DKI Jakarta dan dilakukan oleh Pengurus Klub masing-masing.</p>
+            ) : null}
             {evt.status === "registration_open" && evt.registration_link && (
               <div className="bg-slate-50 border border-slate-100 rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">
                 {evt.registration_image && (
@@ -189,6 +210,11 @@ export default async function EventDetailPage({
                 </div>
               </div>
             )}
+            {standings.length ? (
+              <a href="#klasemen" className="mt-6 mr-3 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-foni-navy px-6 py-3 text-sm font-bold text-white transition-transform hover:-translate-y-0.5">
+                Lihat hasil per kelas
+              </a>
+            ) : null}
             {results.length ? (
               <a href="#hasil" className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-foni-orange px-6 py-3 text-sm font-bold text-foni-navy transition-transform hover:-translate-y-0.5">
                 Lihat hasil lomba ({results.length})
@@ -197,6 +223,7 @@ export default async function EventDetailPage({
           </div>
         </div>
 
+        <EventStandings rows={standings} />
         <EventResultsSection results={results} />
       </div>
     </div>

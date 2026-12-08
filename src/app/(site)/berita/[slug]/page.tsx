@@ -40,9 +40,16 @@ export async function generateMetadata({
   }
 
   const url = `${SITE_URL}/berita/${slug}`;
-  const title = article.title as string;
-  const description = ((article.meta_description as string | null)?.trim() || (article.excerpt as string)) || title;
+  const title = (article.title as string).trim();
+  // Judul saat dibagikan (WhatsApp, Facebook, X) ikut menyebut nama organisasi; <title> sudah diberi akhiran oleh layout.
+  const shareTitle = `${title} | FONI DKI Jakarta`;
+  // Deskripsi: meta description → ringkasan → paragraf pembuka isi berita; dipotong rapi ±200 karakter.
+  const description = clip(
+    plain(article.meta_description as string | null) || plain(article.excerpt as string | null) || leadFromHtml(article.content as string | null) || `Berita FONI Pengprov DKI Jakarta: ${title}`,
+    200,
+  );
   const image = ogImageUrl(article.image as string) ?? `${SITE_URL}/logo/LOGO_FONI_DKI.jpg`;
+  const category = (article.category as string | null)?.trim() || undefined;
 
   return {
     title,
@@ -51,27 +58,46 @@ export async function generateMetadata({
     openGraph: {
       type: "article",
       locale: "id_ID",
+      siteName: "FONI Pengprov DKI Jakarta",
       url,
-      title,
+      title: shareTitle,
       description,
-      images: [
-        {
-          url: image,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-      publishedTime: article.published_at as string,
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
+      publishedTime: (article.published_at as string | null) ?? undefined,
+      modifiedTime: (article.updated_at as string | null) ?? undefined,
+      section: category,
+      tags: category ? [category] : undefined,
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: shareTitle,
       description,
-      images: [image],
+      images: [{ url: image, alt: title }],
     },
   };
 }
+
+/** Teks polos satu baris: tanpa tag HTML, entitas umum, emoji berlebih, dan spasi ganda. */
+function plain(t: string | null | undefined) {
+  if (!t) return "";
+  return t
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Paragraf pembuka isi berita (minimal 60 karakter) untuk deskripsi bila ringkasan kosong. */
+function leadFromHtml(html: string | null | undefined) {
+  if (!html) return "";
+  for (const m of html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = plain(m[1]);
+    if (t.length >= 60) return t;
+  }
+  return plain(html);
+}
+
+const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, "")}…` : t);
 
 export default async function BeritaDetailPage({
   params,

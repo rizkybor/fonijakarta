@@ -28,12 +28,14 @@ const nextConfig: NextConfig = {
     // Halaman yang baru dibuka disimpan 30 detik di cache router klien: kembali ke menu sebelumnya terasa instan.
     // Server action yang memanggil revalidatePath tetap mengosongkan cache ini, jadi data hasil aksi selalu terbaru.
     staleTimes: { dynamic: 30, static: 180 },
+    // Bukti bayar pendaftaran event (maks 1,5 MB) dikirim lewat Server Action; bawaan Next hanya 1 MB.
+    serverActions: { bodySizeLimit: "2mb" },
   },
   // Matikan streaming metadata: tag <title>/og:* selalu dikirim di <head> untuk semua user agent.
   // Tanpa ini, UA mirip browser (WhatsApp Web/Desktop, iMessage, Telegram, LINE) menerima meta di akhir <body>
   // sehingga pratinjau tautan kosong (hanya nama domain, tanpa gambar).
   htmlLimitedBots: /.*/,
-  serverExternalPackages: ["sharp", "pdf-lib", "qrcode"],
+  serverExternalPackages: ["sharp", "pdf-lib", "@pdf-lib/fontkit", "qrcode", "nodemailer"],
   poweredByHeader: false,
   images: {
     unoptimized: true,
@@ -50,7 +52,14 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // Layar registrasi ulang memindai QR tiket dengan kamera HP petugas (hanya dari situs sendiri).
+      {
+        source: "/admin/peserta/:eventId/registrasi-ulang",
+        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" }],
+      },
+    ];
   },
 };
 
