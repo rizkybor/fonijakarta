@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, Pencil, Plus, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -11,8 +11,9 @@ import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { REGISTRATION_MODES } from "@/lib/validations/events";
 import { amountDue, memberNote, normName, originLabel, ORIGIN_TYPES, rupiah, type ParticipantRow } from "@/lib/participants";
 import { PAYMENT_METHODS } from "@/lib/validations/events";
-import { fetchParticipants, fetchPesertaEvent, migrationHint, requirePeserta } from "../data";
-import { autoAssignBibs, deleteParticipant, setParticipantStatus, setPaymentStatus } from "../actions";
+import { eventYear, fetchParticipants, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta } from "../data";
+import { autoAssignBibs, deleteParticipant, klubAthletes, participantForEdit, saveParticipantInline, setParticipantStatus, setPaymentStatus } from "../actions";
+import { AddParticipantButton, EditParticipantButton, ParticipantPanelProvider } from "@/components/admin/ParticipantPanel";
 import PaymentSelect from "../PaymentSelect";
 import StatusSelect from "../StatusSelect";
 import PendingRegistrations, { type PendingRow } from "@/components/admin/PendingRegistrations";
@@ -33,7 +34,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
   const f = await searchParams;
   const evt = await fetchPesertaEvent(eventId);
   if (!evt) notFound();
-  const [{ rows: all, error }, { rows: regs }] = await Promise.all([fetchParticipants(eventId), fetchParticipants(eventId, "registrations")]);
+  const [{ rows: all, error }, { rows: regs }, klubs] = await Promise.all([fetchParticipants(eventId), fetchParticipants(eventId, "registrations"), fetchScopedKlubs(session, evt)]);
   const pendingRows: PendingRow[] = regs.map((p) => ({
     id: p.id, name: p.name, gender: p.gender, birth_year: p.birth_year, class: p.class,
     origin: asalName(p), sub: p.klub ? p.klub.region : ORIGIN_TYPES[p.origin_type], contact: [p.phone, p.email].filter(Boolean).join(" · "),
@@ -87,7 +88,18 @@ export default async function PesertaEventPage({ params, searchParams }: { param
   const exportQs = new URLSearchParams(Object.entries({ q: f.q, klub: f.klub, class: f.class, status: f.status, note: f.note, pay: f.pay }).filter(([, v]) => v) as [string, string][]).toString();
 
   return (
-    <>
+    <ParticipantPanelProvider
+      subtitle={evt.title}
+      editHref={`/admin/peserta/${eventId}`}
+      action={saveParticipantInline.bind(null, eventId)}
+      loadParticipant={participantForEdit.bind(null, eventId)}
+      loadAthletes={klubAthletes.bind(null, eventId)}
+      klubs={klubs}
+      mode={evt.registration_mode}
+      eventYear={eventYear(evt)}
+      payment={evt.is_paid ? { fee: evt.fee_amount ?? 0 } : null}
+      isCabang={session.role === "cabang" && !session.organizer}
+    >
       <Link href="/admin/peserta" className="mb-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> Semua event</Link>
       <PageHeader
         title={evt.title}
@@ -95,7 +107,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
         actions={
           <div className="flex flex-wrap gap-2">
             {session.canCheckin ? <Link href={`/admin/peserta/${eventId}/registrasi-ulang`} className={buttonClass("primary", "md")}><ClipboardCheck className="h-4 w-4" /> Registrasi ulang</Link> : null}
-            <Link href={`/admin/peserta/${eventId}/tambah`} className={buttonClass("secondary", "md")}><Plus className="h-4 w-4" /> Tambah peserta</Link>
+            <AddParticipantButton />
             <Link href={`/admin/peserta/${eventId}/pilih`} className={buttonClass("secondary", "md")}><Users className="h-4 w-4" /> Pilih dari klub & atlet</Link>
             <Link href={`/admin/peserta/${eventId}/sinkron`} className={buttonClass("secondary", "md")}><RefreshCw className="h-4 w-4" /> Sinkronkan data</Link>
             <Link href={`/admin/peserta/${eventId}/tiket`} className={buttonClass("secondary", "md")}><Ticket className="h-4 w-4" /> Tiket</Link>
@@ -224,7 +236,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                   <tr key={p.id} className={trClass}>
                     <IndexTd n={i + 1} />
                     <Td>
-                      <Link href={`/admin/peserta/${eventId}/${p.id}`} className="font-medium text-slate-900 hover:text-foni-navy hover:underline">{p.name}</Link>
+                      <EditParticipantButton pid={p.id} variant="name">{p.name}</EditParticipantButton>
                       <div className="text-[11.5px] text-slate-400">{p.gender === "P" ? "Putri" : "Putra"}{p.birth_year ? ` · ${p.birth_year}` : ""}{p.source === "onsite" ? " · daftar di tempat" : p.source === "import" ? " · impor" : p.source === "sisdat" ? " · didaftarkan klub" : p.source === "public" ? " · formulir publik" : ""}</div>
                       {note ? <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${note.key === "unregistered" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{note.label}</span> : null}
                     </Td>
@@ -251,7 +263,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                       <div className="flex items-center justify-end gap-0.5">
                         {p.payment_proof ? <a href={`/admin/peserta/${eventId}/bukti/${p.id}`} target="_blank" rel="noopener" title="Bukti bayar" className={buttonClass("ghost", "sm", "px-2 text-emerald-600")}><FileText className="h-3.5 w-3.5" /></a> : null}
                         {p.athlete?.member_no ? null : <a href={`/admin/peserta/${eventId}/tiket/pdf?pid=${p.id}`} target="_blank" rel="noopener" title={p.ticket_sent_at ? `Tiket (sudah dikirim ke ${p.ticket_sent_to ?? "klub"})` : "Tiket PDF"} className={buttonClass("ghost", "sm", `px-2 ${p.ticket_sent_at ? "text-emerald-600" : ""}`)}><Ticket className="h-3.5 w-3.5" /></a>}
-                        <Link href={`/admin/peserta/${eventId}/${p.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+                        <EditParticipantButton pid={p.id} />
                         <DeleteButton label={`${p.name} dari daftar peserta`} action={deleteParticipant.bind(null, eventId, p.id)} />
                       </div>
                     </Td>
@@ -263,6 +275,6 @@ export default async function PesertaEventPage({ params, searchParams }: { param
         </TableWrap>
       </Panel>
       {session.role === "cabang" && !session.organizer ? <p className="mt-3 text-[12px] text-slate-400">Badge &quot;Belum terdaftar sebagai atlet&quot;: daftarkan atletnya di menu Klub &amp; atlet agar hasil lomba dan poinnya tercatat.</p> : null}
-    </>
+    </ParticipantPanelProvider>
   );
 }
