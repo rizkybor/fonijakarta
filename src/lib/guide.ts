@@ -251,7 +251,7 @@ export const GUIDE: GuideSection[] = [
       "Klik baris untuk membuka detail: IOF ID (tautan ke profil di IOF World Ranking), data diri, poin, riwayat delegasi beserta hasil, dan riwayat pengajuan.",
       "Tombol Ubah data (atau Ajukan perubahan untuk akun klub) membuka form atlet. Data diri hanya terlihat oleh pengurus yang berwenang.",
       "Centang beberapa atlet di daftar lalu pilih Unduh ZIP (PDF per orang, tersusun folder wilayah/klub dengan nama file otomatis \"<nomor> - <nama>.pdf\") atau Cetak 1 PDF (gabungan). Di halaman klub ada tombol FIDI semua untuk seluruh atlet klub.",
-      "Tombol FIDI (PDF) mengunduh kartu anggota FIDI (FONI DKI Identity) ukuran CR80 (depan & belakang) lengkap dengan nomor anggota dan kode QR verifikasi. Bisa diunduh oleh Pengurus Klub, Pengurus Cabang wilayahnya, atau Provinsi.",
+      "Tombol FIDI (PDF) mengunduh kartu anggota FIDI (FONI DKI Identity) ukuran CR80 (satu sisi) dengan kode QR besar di tengah untuk verifikasi dan registrasi ulang event, serta nomor anggota dan foto. Bisa diunduh oleh Pengurus Klub, Pengurus Cabang wilayahnya, atau Provinsi.",
     ],
     tips: ["Atlet berstatus Nonaktif tetap tercatat tetapi tidak tampil di situs publik.", "Nomor anggota FIDI-A-<wilayah>-xxxxx (P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu) diberikan otomatis per wilayah dan tidak berubah. FIDI diverifikasi publik di /verifikasi/<nomor>."],
   },
@@ -413,10 +413,10 @@ export const GUIDE: GuideSection[] = [
   },
   {
     id: "fidi", title: "FIDI, kartu anggota", roles: ["superadmin", "admin", "cabang", "klub"],
-    summary: "FIDI (FONI DKI Identity) adalah kartu anggota resmi untuk atlet dan tenaga ahli: ukuran kartu nama CR80 (54 × 85,6 mm), dua halaman (depan & belakang), berisi foto, nomor anggota, klub, wilayah, masa berlaku, dan kode QR verifikasi.",
+    summary: "FIDI (FONI DKI Identity) adalah kartu anggota resmi untuk atlet dan tenaga ahli: ukuran kartu nama CR80 (54 × 85,6 mm), satu sisi, berisi kode QR besar (verifikasi & registrasi ulang event), nama, klub, wilayah, nomor anggota, dan foto.",
     steps: [
       "Satu kartu: buka Detail atlet (menu Rekap atlet) atau halaman Ubah SDM, klik FIDI (PDF). Tombol FIDI juga ada di baris tabel atlet dan SDM.",
-      "Banyak kartu: centang baris di Rekap atlet atau SDM, lalu pilih Unduh ZIP (PDF per orang, tersusun folder Wilayah/Klub dengan nama file \"<nomor> - <nama>.pdf\") atau Cetak 1 PDF (gabungan, dua halaman per orang). Maksimal 200 kartu per unduhan.",
+      "Banyak kartu: centang baris di Rekap atlet atau SDM, lalu pilih Unduh ZIP (PDF per orang, tersusun folder Wilayah/Klub dengan nama file \"<nomor> - <nama>.pdf\") atau Cetak 1 PDF (gabungan, satu halaman per orang). Maksimal 200 kartu per unduhan.",
       "Seluruh atlet satu klub: tombol FIDI semua di halaman klub (Pengurus Cabang/Provinsi) atau di Klub saya (Pengurus Klub). Seluruh SDM satu wilayah: tombol FIDI semua di daftar SDM.",
       "Cetak pada kertas atau PVC ukuran CR80 dengan skala 100% (tanpa fit to page) agar ukurannya tepat; halaman 1 sisi depan, halaman 2 sisi belakang.",
       "Verifikasi: pindai QR, atau buka fonijakarta.web.id/verifikasi/<nomor anggota>. Halaman itu publik dan hanya menampilkan nama, jenis, klub, wilayah, dan status.",
@@ -424,7 +424,7 @@ export const GUIDE: GuideSection[] = [
     tips: [
       "Siapa yang boleh mengunduh: Pengurus Klub untuk atletnya, Pengurus Cabang untuk atlet dan SDM wilayahnya, Pengurus Provinsi untuk semua.",
       "Nomor anggota: FIDI-A-<wilayah>-<urut> untuk atlet dan FIDI-S-<wilayah>-<urut> untuk tenaga ahli; kode wilayah P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu. Diberikan otomatis saat data dibuat dan tidak berubah.",
-      "Lengkapi foto (persegi, wajah jelas) sebelum mencetak; tanpa foto kartu memakai siluet. Nama yang sangat panjang otomatis disingkat nama belakangnya pada sisi depan, sisi belakang tetap nama lengkap.",
+      "Lengkapi foto (persegi, wajah jelas) sebelum mencetak; tanpa foto kartu memakai siluet. Nama yang sangat panjang otomatis disingkat nama belakangnya; nama lengkap tetap tampil di halaman verifikasi saat QR dipindai.",
       "Masa berlaku tercetak sampai 31 Desember tahun berikutnya; unduh ulang untuk memperbarui. Atlet berstatus Nonaktif tetap bisa dicetak, tetapi halaman verifikasi menampilkan status nonaktif.",
     ],
   },
