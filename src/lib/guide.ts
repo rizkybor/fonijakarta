@@ -119,7 +119,7 @@ export const GUIDE: GuideSection[] = [
     tips: ["Event yang belum disetujui (draf, menunggu, ditolak) bisa dihapus penyelenggara. Event yang sudah tayang hanya bisa dihapus Pengurus Provinsi."],
   },
   {
-    id: "daftar-event", title: "Mendaftarkan atlet ke event", roles: ["klub"], href: "/admin/daftar-event",
+    id: "daftar-event", title: "Mendaftarkan atlet ke event", roles: ["klub"], perms: ["events.register"], href: "/admin/daftar-event",
     summary: "Pengurus Klub mendaftarkan atlet klubnya ke event yang sedang membuka pendaftaran. Pendaftaran dikonfirmasi oleh panitia event.",
     steps: [
       "Buka Daftar event, pilih event berlabel Pendaftaran dibuka, lalu klik Daftarkan atlet.",
@@ -142,7 +142,7 @@ export const GUIDE: GuideSection[] = [
     ],
   },
   {
-    id: "hasil-sertifikat", title: "Hasil lomba, poin & sertifikat", roles: ["superadmin", "admin", "cabang", "klub"], perms: ["events.manage", "peserta.manage", "events.own"], href: "/admin/peserta",
+    id: "hasil-sertifikat", title: "Hasil lomba, poin & sertifikat", roles: ["superadmin", "admin", "cabang", "klub"], perms: ["events.manage", "peserta.manage", "events.results"], href: "/admin/peserta",
     summary: "Opsional per event. Di form event pilih Sertifikat (tanpa / semua peserta hadir / hanya juara) dan, khusus Pengurus Provinsi, sistem poin yang dihitung. Hasil diisi Pengurus Provinsi atau penyelenggara event.",
     steps: [
       "Form event → Sertifikat & poin: pilih jenis sertifikat, isi penanda tangan (nama, jabatan, gambar tanda tangan opsional), centang sistem poin bila event dihitung poin.",
@@ -152,7 +152,7 @@ export const GUIDE: GuideSection[] = [
       "Unduh sertifikat (Semua sertifikat). Klub juga bisa mengunduh sertifikat atletnya di menu Daftar event. Setiap sertifikat punya QR verifikasi di situs.",
       "Salah input setelah terbit? Perbaiki lalu Simpan: poin atlet otomatis dikoreksi (hanya selisihnya). Tarik menyembunyikan hasil dan mengurangi kembali poinnya.",
     ],
-    tips: ["Sertifikat hanya untuk peserta yang sudah registrasi ulang (hadir). Mode Hanya juara: peringkat 1 sampai N per kelas dengan hasil OK."],
+    tips: ["Sertifikat hanya untuk peserta yang sudah registrasi ulang (hadir). Mode Hanya juara: peringkat 1 sampai N per kelas dengan hasil OK.", "Pengurus Provinsi bisa mengaktifkan/menonaktifkan fitur event untuk Pengurus Cabang & Klub di menu Peran & hak: Event sendiri, Persetujuan event, Hasil & sertifikat event sendiri, dan Daftar event (klub)."],
   },
   {
     id: "events-persetujuan", title: "Persetujuan event klub & cabang", roles: ["superadmin", "admin", "cabang"], perms: ["events.review"], href: "/admin/events?approval=pending",

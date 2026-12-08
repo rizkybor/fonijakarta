@@ -1,12 +1,11 @@
-import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { buildCertificatesPdf, certEventFrom, certFileName, type CertPerson } from "@/lib/certificates";
 import type { EventRow } from "@/lib/validations/events";
-import { fetchKlubRegistered, fetchMyRegistrations } from "../../data";
+import { fetchKlubRegistered, fetchMyRegistrations, requireKlubRegister } from "../../data";
 
 /** Sertifikat atlet klub saya: ?pid=<peserta> atau semua yang berhak. Data dari RPC klub_registrations (hanya klub sendiri). */
 export async function GET(request: Request, { params }: { params: Promise<{ eventId: string }> }) {
-  const session = await requireRole("klub");
+  const session = await requireKlubRegister();
   const { eventId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(eventId)) return new Response("Event tidak valid", { status: 400 });
   const supabase = await createServerSupabase();

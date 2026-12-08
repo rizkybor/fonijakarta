@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft, Trophy } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import ResultsEditor, { type ResultRow } from "@/components/admin/ResultsEditor";
@@ -9,16 +9,14 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { CERTIFICATE_MODES, type CertificateMode, type EventRow } from "@/lib/validations/events";
 import { originLabel } from "@/lib/participants";
-import { fetchParticipants, requirePeserta } from "../../data";
+import { fetchParticipants, requireResults } from "../../data";
 import { publishResults, saveResults, unpublishResults } from "../../resultActions";
 
 export const metadata: Metadata = { title: "Hasil & sertifikat" };
 
 export default async function HasilPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
-  const session = await requirePeserta("manage", eventId);
-  // Sama dengan can_manage_results(): Pengprov atau penyelenggara.
-  if (!(session.role === "superadmin" || session.role === "admin" || session.organizer)) redirect(`/admin/peserta/${eventId}`);
+  await requireResults(eventId);
   const supabase = await createServerSupabase();
   const { data } = await supabase.from("events").select("*").eq("id", eventId).maybeSingle();
   if (!data) notFound();

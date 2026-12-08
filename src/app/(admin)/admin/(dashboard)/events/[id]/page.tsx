@@ -14,7 +14,7 @@ import type { EventResult } from "@/lib/validations/results";
 import { REGISTRATION_MODES, type EventRow } from "@/lib/validations/events";
 import { rupiah } from "@/lib/participants";
 import { reviewEvent, updateEvent } from "../actions";
-import { canReviewEvent, ownsEvent, requireEventsAccess, reviewerOf } from "../access";
+import { canReviewEvent, canSetCertificate, ownsEvent, requireEventsAccess, reviewerOf } from "../access";
 import { ApprovalBadge, ownerLabel } from "../data";
 import AuditTrail from "@/components/admin/AuditTrail";
 import { fetchActivePointSystems } from "@/lib/points";
@@ -85,6 +85,7 @@ export default async function EditEventPage({ params, searchParams }: { params: 
         <EventForm action={updateEvent.bind(null, evt.id)} initial={evt}
           owner={owner && !access.full ? { name: ownerText, reviewer: reviewerOf(session.role) } : null}
           allowInternal={evt.owner_level === "klub"}
+          allowCertificate={canSetCertificate(session)}
           pointSystems={systems?.map((p) => ({ id: p.id, name: p.name, description: p.description ?? null })) ?? null} />
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

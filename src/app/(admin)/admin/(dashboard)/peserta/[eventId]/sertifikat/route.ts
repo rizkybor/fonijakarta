@@ -2,12 +2,12 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { buildCertificatesPdf, certEventFrom, certFileName, type CertPerson } from "@/lib/certificates";
 import { originLabel, type ParticipantRow } from "@/lib/participants";
 import type { EventRow } from "@/lib/validations/events";
-import { requirePeserta } from "../../data";
+import { requireResults } from "../../data";
 
 /** Unduh sertifikat (PDF): ?pid=<peserta> satu orang, tanpa parameter = semua yang berhak (maks 300). */
 export async function GET(request: Request, { params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
-  await requirePeserta("manage", eventId);
+  await requireResults(eventId);
   const supabase = await createServerSupabase();
   const { data: e } = await supabase.from("events").select("*").eq("id", eventId).maybeSingle();
   if (!e) return new Response("Event tidak ditemukan", { status: 404 });

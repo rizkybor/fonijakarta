@@ -49,4 +49,7 @@ export const ownerName = (s: AdminSession) =>
   s.role === "klub" ? (s.klubName ?? "Klub") : s.role === "cabang" ? `Pengurus Cabang FONI ${s.region ?? ""}`.trim() : null;
 
 /** Siapa yang menyetujui event milik peran ini (untuk teks bantuan). */
+/** Boleh mengatur sertifikat event: Pengprov, atau penyelenggara dengan hak events.results. */
+export const canSetCertificate = (s: AdminSession & { access: EventAccess }) => s.access.full || hasPermission(s, "events.results");
+
 export const reviewerOf = (role: string) => (role === "klub" ? "Pengurus Cabang wilayah Anda atau Pengurus Provinsi" : "Pengurus Provinsi");

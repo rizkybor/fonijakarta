@@ -2,8 +2,16 @@ import "server-only";
 
 import { createServerSupabase } from "@/lib/supabase/server";
 import { todayJakarta } from "@/lib/events";
-import type { AdminSession } from "@/lib/auth/admin";
+import { redirect } from "next/navigation";
+import { hasPermission, requireRole, type AdminSession } from "@/lib/auth/admin";
 import type { RegistrationMode } from "@/lib/validations/events";
+
+/** Akun klub dengan hak "Daftar event" (events.register, bisa dinonaktifkan Pengurus Provinsi di Peran & hak). */
+export async function requireKlubRegister(): Promise<AdminSession> {
+  const session = await requireRole("klub");
+  if (!hasPermission(session, "events.register")) redirect("/admin?forbidden=1");
+  return session;
+}
 
 export type OpenEvent = {
   id: string; title: string; date: string | null; starts_at: string | null; ends_at: string | null; location: string | null;

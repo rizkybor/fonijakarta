@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Award, Trash2 } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ActionButton from "@/components/admin/ActionButton";
@@ -12,7 +11,7 @@ import { REGISTRATION_MODES } from "@/lib/validations/events";
 import { PARTICIPANT_STATUSES, REG_STATUSES, rupiah, suggestClass } from "@/lib/participants";
 import { PROOF_ACCEPT_ATTR } from "@/lib/registrationProof";
 import { attachProof, cancelRegistration, registerAthletes } from "../actions";
-import { closedReason, fetchKlubRegistered, fetchMyRegistrations, type OpenEvent } from "../data";
+import { closedReason, fetchKlubRegistered, fetchMyRegistrations, type OpenEvent, requireKlubRegister } from "../data";
 
 export const metadata: Metadata = { title: "Daftarkan atlet" };
 
@@ -20,7 +19,7 @@ const STATUS: Record<string, { label: string; tone: "info" | "success" | "warnin
 const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 export default async function DaftarEventDetailPage({ params }: { params: Promise<{ eventId: string }> }) {
-  const session = await requireRole("klub");
+  const session = await requireKlubRegister();
   const { eventId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(eventId)) notFound();
   const supabase = await createServerSupabase();

@@ -1,14 +1,14 @@
 import type { Role } from "./roles";
 
 /**
- * Katalog hak akses. Kunci harus sama dengan seed di migrasi 1800/5300 (role_permissions).
+ * Katalog hak akses. Kunci harus sama dengan seed di migrasi 1800/5300/5800/6100 (role_permissions).
  * Superadmin selalu memiliki semua hak. Hak akun.manage & peran.manage hanya bisa diubah superadmin.
  */
 export type PermissionKey =
   | "berita.manage" | "events.manage" | "peta.manage" | "beranda.manage" | "menu.manage" | "galeri.manage"
   | "atlet.view" | "klub.manage" | "sdm.manage" | "persetujuan.review" | "pengajuan.review" | "akun_klub.review" | "laporan.review" | "delegasi.view" | "delegasi.manage" | "sistem_poin.manage"
   | "pengurus.manage" | "partner.manage" | "pengumuman.manage" | "arsip.manage" | "kas.manage" | "surat.manage"
-  | "akun.manage" | "peran.manage" | "peserta.manage" | "registrasi.checkin" | "events.own" | "events.review"
+  | "akun.manage" | "peran.manage" | "peserta.manage" | "registrasi.checkin" | "events.own" | "events.review" | "events.results" | "events.register"
   | "aktivitas.view" | "penyimpanan.view";
 
 export type Permission = { key: PermissionKey; label: string; group: string; description: string; href: string };
@@ -19,6 +19,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
   { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event, dokumen internal, dan hasil lomba yang tampil di situs." },
   { group: "Konten", key: "events.own", label: "Event sendiri", href: "/admin/events", description: "Pengurus Cabang/Klub membuat dan mengelola event milik sendiri, termasuk peserta & registrasi ulang. Event tayang di situs setelah disetujui." },
+  { group: "Konten", key: "events.results", label: "Hasil & sertifikat event sendiri", href: "/admin/peserta", description: "Penyelenggara (Pengurus Cabang/Klub) mengisi hasil lomba, menerbitkan hasil ke situs, dan mengunduh sertifikat untuk event miliknya. Butuh hak Event sendiri. Sistem poin tetap diatur Pengurus Provinsi." },
   { group: "Konten", key: "events.review", label: "Persetujuan event", href: "/admin/events?approval=pending", description: "Menyetujui atau menolak event yang diajukan: event klub (Pengurus Cabang wilayahnya atau Provinsi) dan event cabang (Provinsi). Cukup satu kali persetujuan." },
   { group: "Konten", key: "galeri.manage", label: "Galeri kegiatan", href: "/admin/galeri", description: "Mengelola album foto kegiatan (kejuaraan, latihan, workshop, mini event, lainnya) dan menandai album prestasi." },
   { group: "Konten", key: "peta.manage", label: "Galeri peta", href: "/admin/peta", description: "Mengelola peta orienteering. Pengurus Cabang terbatas pada wilayahnya." },
@@ -32,6 +33,7 @@ export const PERMISSIONS: Permission[] = [
   { group: "Keanggotaan", key: "delegasi.view", label: "Lihat delegasi", href: "/admin/delegasi", description: "Melihat kontingen dan hasil delegasi FONI DKI Jakarta." },
   { group: "Keanggotaan", key: "delegasi.manage", label: "Kelola delegasi", href: "/admin/delegasi", description: "Membuat delegasi, menyusun kategori, memilih atlet, dan mencatat hasil." },
   { group: "Keanggotaan", key: "peserta.manage", label: "Peserta event", href: "/admin/peserta", description: "Mengelola daftar peserta per event: tambah, impor, kelas otomatis, nomor dada, rekap, dan ekspor. Pengurus Cabang hanya peserta dari klub di wilayahnya." },
+  { group: "Keanggotaan", key: "events.register", label: "Daftar event (klub)", href: "/admin/daftar-event", description: "Pengurus Klub mendaftarkan atlet klubnya ke event yang membuka pendaftaran (menu Daftar event), mengunggah bukti bayar, serta melihat hasil dan mengunduh sertifikat atletnya." },
   { group: "Keanggotaan", key: "registrasi.checkin", label: "Registrasi ulang", href: "/admin/peserta", description: "Membuka layar registrasi ulang di hari acara dan menandai peserta hadir. Layar ini hanya menampilkan nama, klub/asal, kelas, dan nomor dada (tanpa WA dan tahun lahir)." },
   { group: "Keanggotaan", key: "sistem_poin.manage", label: "Sistem poin", href: "/admin/sistem-poin", description: "Mengaktifkan, menonaktifkan, dan menambah sistem poin atlet." },
   { group: "Organisasi", key: "pengurus.manage", label: "Pengurus", href: "/admin/pengurus", description: "Mengubah struktur kepengurusan di halaman Profil." },
@@ -58,22 +60,26 @@ export const SUPERADMIN_ONLY_KEYS: PermissionKey[] = ["akun.manage", "peran.mana
 
 /** Kombinasi yang tidak berlaku (ditolak juga oleh set_permission di database). */
 export const NOT_APPLICABLE: Partial<Record<ConfigurableRole, PermissionKey[]>> = {
-  admin: ["events.own"],
-  humas: ["events.own"],
-  bendahara: ["events.own"],
-  cabang: ["peran.manage", "events.manage"],
+  admin: ["events.own", "events.results", "events.register"],
+  humas: ["events.own", "events.results", "events.register"],
+  bendahara: ["events.own", "events.results", "events.register"],
+  cabang: ["peran.manage", "events.manage", "events.register"],
   klub: ["akun.manage", "peran.manage", "peserta.manage", "registrasi.checkin", "events.review", "events.manage"],
 };
 
 export const isPermissionKey = (v: string): v is PermissionKey => (PERMISSION_KEYS as string[]).includes(v);
 
-/** Bawaan sistem (sama dengan seed migrasi 1800). Dipakai tombol "Kembalikan bawaan". */
+/**
+ * Bawaan sistem (sama dengan seed migrasi 1800 s.d. 6100). Dipakai tombol "Kembalikan bawaan".
+ * Fitur event baru (Event sendiri, Persetujuan event, Hasil & sertifikat event sendiri, Daftar event, Peserta event,
+ * Registrasi ulang) bawaannya hanya aktif untuk Pengurus Provinsi; untuk Cabang & Klub dinyalakan manual oleh Pengprov.
+ */
 export const DEFAULT_PERMISSIONS: Record<ConfigurableRole, PermissionKey[]> = {
   admin: ["beranda.manage", "menu.manage", "berita.manage", "events.manage", "galeri.manage", "peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "akun_klub.review", "laporan.review", "delegasi.view", "delegasi.manage", "sistem_poin.manage", "surat.manage", "arsip.manage", "kas.manage", "pengurus.manage", "partner.manage", "pengumuman.manage", "akun.manage", "peran.manage", "peserta.manage", "registrasi.checkin", "events.review"],
   humas: ["beranda.manage", "berita.manage", "events.manage", "galeri.manage", "partner.manage", "pengumuman.manage", "delegasi.view"],
   bendahara: ["kas.manage"],
-  cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view", "akun.manage", "peserta.manage", "registrasi.checkin", "events.own", "events.review"],
-  klub: ["atlet.view", "delegasi.view", "events.own"],
+  cabang: ["peta.manage", "atlet.view", "klub.manage", "sdm.manage", "persetujuan.review", "pengajuan.review", "laporan.review", "delegasi.view", "akun.manage"],
+  klub: ["atlet.view", "delegasi.view"],
 };
 
 /** Hak tetap per peran yang tidak bisa diubah (ditampilkan sebagai keterangan). */

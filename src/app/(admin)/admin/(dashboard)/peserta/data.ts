@@ -7,7 +7,7 @@ import type { RegistrationMode } from "@/lib/validations/events";
 import type { ParticipantRow } from "@/lib/participants";
 import { eventAccess, ownsEvent } from "../events/access";
 
-export type PesertaSession = AdminSession & { canManage: boolean; canCheckin: boolean; organizer: boolean };
+export type PesertaSession = AdminSession & { canManage: boolean; canCheckin: boolean; organizer: boolean; canResults: boolean };
 
 /**
  * Akses menu Peserta event: hak peserta.manage (kelola) dan/atau registrasi.checkin (registrasi ulang).
@@ -27,7 +27,16 @@ export async function requirePeserta(need: "manage" | "checkin" | "any" = "any",
   const own = !eventId && eventAccess(session).own;
   const ok = need === "manage" ? canManage : need === "checkin" ? canCheckin : canManage || canCheckin || own;
   if (!ok) redirect("/admin?forbidden=1");
-  return { ...session, canManage, canCheckin, organizer };
+  // Hasil & sertifikat (sama dengan can_manage_results di database): Pengprov, atau penyelenggara dengan hak events.results.
+  const canResults = session.role === "superadmin" || session.role === "admin" || (organizer && hasPermission(session, "events.results"));
+  return { ...session, canManage, canCheckin, organizer, canResults };
+}
+
+/** Halaman/aksi hasil & sertifikat satu event. */
+export async function requireResults(eventId: string): Promise<PesertaSession> {
+  const session = await requirePeserta("manage", eventId);
+  if (!session.canResults) redirect(`/admin/peserta/${eventId}`);
+  return session;
 }
 
 export type PesertaEvent = {

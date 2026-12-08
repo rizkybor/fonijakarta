@@ -1,21 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, MapPin, UserPlus, Users } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import { Badge, EmptyState, Notice, Panel, buttonClass } from "@/components/admin/ui";
 import { REGISTRATION_MODES } from "@/lib/validations/events";
 import { rupiah } from "@/lib/participants";
 import { todayJakarta } from "@/lib/events";
-import { closedReason, fetchKlubRegistered, fetchMyRegistrations, type OpenEvent } from "./data";
+import { closedReason, fetchKlubRegistered, fetchMyRegistrations, type OpenEvent, requireKlubRegister } from "./data";
 
 export const metadata: Metadata = { title: "Daftar event" };
 
 const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
 export default async function DaftarEventPage() {
-  const session = await requireRole("klub");
+  const session = await requireKlubRegister();
   const supabase = await createServerSupabase();
   const today = todayJakarta();
   const [{ data, error }, { rows: mine, error: regErr }, klub] = await Promise.all([

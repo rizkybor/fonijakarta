@@ -17,8 +17,8 @@ import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import { fmtDate } from "@/lib/datetime";
 import type { PermissionKey } from "@/lib/auth/permissions";
 
-/** Tampil bila peran termasuk `roles` ATAU akun punya salah satu hak di `perms`. */
-type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles?: Role[]; perms?: PermissionKey[]; exact?: boolean; group: string };
+/** Tampil bila peran termasuk `roles` ATAU akun punya salah satu hak di `perms`; `need` = hak yang wajib dimiliki juga. */
+type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles?: Role[]; perms?: PermissionKey[]; need?: PermissionKey; exact?: boolean; group: string };
 
 /** Tick tiap menit untuk chip tanggal di topbar (tanpa setState di effect). */
 function subscribeMinute(cb: () => void) { const t = setInterval(cb, 60_000); return () => clearInterval(t); }
@@ -26,7 +26,7 @@ function subscribeMinute(cb: () => void) { const t = setInterval(cb, 60_000); re
 const NAV: Item[] = [
   { group: "Umum", href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["superadmin", "admin", "humas", "cabang"], exact: true },
   { group: "Umum", href: "/admin/klub-saya", label: "Klub saya", icon: Shield, roles: ["klub"] },
-  { group: "Umum", href: "/admin/daftar-event", label: "Daftar event", icon: CalendarCheck, roles: ["klub"] },
+  { group: "Umum", href: "/admin/daftar-event", label: "Daftar event", icon: CalendarCheck, roles: ["klub"], need: "events.register" },
   { group: "Umum", href: "/admin/notifikasi", label: "Notifikasi", icon: Bell, roles: ["superadmin", "admin", "humas", "bendahara", "cabang", "klub"] },
   { group: "Umum", href: "/admin/panduan", label: "Panduan", icon: BookOpen, roles: ["superadmin", "admin", "humas", "bendahara", "cabang", "klub"] },
   { group: "Konten", href: "/admin/beranda", label: "Beranda", icon: MonitorPlay, perms: ["beranda.manage"] },
@@ -89,7 +89,8 @@ export default function AdminShell({
 
   const canSearchAtlet = role === "superadmin" || permissions.includes("atlet.view");
   const canSearch = canSearchAtlet || permissions.includes("berita.manage");
-  const items = NAV.filter((i) => (i.roles?.includes(role) ?? false) || role === "superadmin" && Boolean(i.perms) || (i.perms?.some((p) => permissions.includes(p)) ?? false));
+  const items = NAV.filter((i) => ((i.roles?.includes(role) ?? false) || role === "superadmin" && Boolean(i.perms) || (i.perms?.some((p) => permissions.includes(p)) ?? false))
+    && (!i.need || permissions.includes(i.need)));
   const groups = Array.from(new Set(items.map((i) => i.group)));
   const current = items.find((i) => (i.exact ? pathname === i.href : pathname.startsWith(i.href)));
 

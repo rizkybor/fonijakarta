@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { hasPermission, requirePermission } from "@/lib/auth/admin";
-import { ownerName, ownsEvent, requireEventsAccess } from "./access";
+import { canSetCertificate, ownerName, ownsEvent, requireEventsAccess } from "./access";
 import { readSigners, removeSignatureFiles } from "@/lib/certSigners";
 import type { CertSigner } from "@/lib/validations/events";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -61,9 +61,11 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
   if (!data) return state;
 
   const row: Row = toRow(data);
-  const sig = await readSigners(formData, []);
+  const certOk = canSetCertificate(session);
+  if (!certOk) { row.certificate_mode = "none"; row.certificate_top = 3; }
+  const sig = certOk ? await readSigners(formData, []) : { signers: [], uploaded: [] as string[], error: undefined };
   if (sig.error) return { error: sig.error };
-  row.cert_signers = data.certificate_mode === "none" ? [] : sig.signers;
+  row.cert_signers = row.certificate_mode === "none" ? [] : sig.signers;
   if (access.full) row.point_system_ids = pointSystems(formData);
   if (!access.full) {
     // Pemilik & wilayah diisi trigger database dari akun yang login.
@@ -93,9 +95,12 @@ export async function updateEvent(id: string, _prev: EventFormState, formData: F
   const row: Row = toRow(data);
   if (row.registration_mode === "internal" && cur.owner_level !== "klub") row.registration_mode = "antar_klub";
   const oldSigners = (Array.isArray(cur.cert_signers) ? cur.cert_signers : []) as CertSigner[];
-  const sig = await readSigners(formData, oldSigners);
+  // Tanpa hak sertifikat (events.results dinonaktifkan): pengaturan sertifikat yang tersimpan tidak diubah.
+  const certOk = canSetCertificate(session);
+  if (!certOk) { row.certificate_mode = cur.certificate_mode ?? "none"; row.certificate_top = cur.certificate_top ?? 3; }
+  const sig = certOk ? await readSigners(formData, oldSigners) : { signers: oldSigners, uploaded: [] as string[], error: undefined };
   if (sig.error) return { error: sig.error };
-  row.cert_signers = data.certificate_mode === "none" ? oldSigners : sig.signers;
+  row.cert_signers = row.certificate_mode === "none" ? oldSigners : sig.signers;
   if (session.access.full) row.point_system_ids = pointSystems(formData);
   let submitted = false;
   if (owner && !session.access.full) {

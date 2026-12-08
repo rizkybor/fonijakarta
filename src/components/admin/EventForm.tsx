@@ -21,6 +21,7 @@ export default function EventForm({
   allowInternal = false,
   cancelHref = "/admin/events",
   pointSystems = null,
+  allowCertificate = true,
 }: {
   action: (prev: EventFormState, formData: FormData) => Promise<EventFormState>;
   initial?: EventRow;
@@ -29,6 +30,8 @@ export default function EventForm({
   cancelHref?: string;
   /** Sistem poin yang bisa dipilih (hanya Pengurus Provinsi); null = tidak boleh memilih. */
   pointSystems?: { id: string; name: string; description: string | null }[] | null;
+  /** false = hak "Hasil & sertifikat event sendiri" dinonaktifkan: bagian sertifikat disembunyikan (pengaturan lama dipertahankan server). */
+  allowCertificate?: boolean;
 }) {
   const approval: ApprovalStatus | null = initial ? (initial.approval_status ?? "approved") : null;
   const [state, formAction, pending] = useActionState<EventFormState, FormData>(action, undefined);
@@ -152,6 +155,14 @@ export default function EventForm({
             )}
           </div>
 
+          {!allowCertificate ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50/60 p-3 text-[12px] text-slate-500">
+              <input type="hidden" name="certificate_mode" value={initial?.certificate_mode ?? "none"} />
+              <input type="hidden" name="certificate_top" value={initial?.certificate_top ?? 3} />
+              <span className="text-[13px] font-medium text-slate-800">Sertifikat & poin</span>
+              <p className="mt-1">Fitur hasil & sertifikat untuk event sendiri sedang dinonaktifkan oleh Pengurus Provinsi.</p>
+            </div>
+          ) : (
           <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
             <span className="text-[13px] font-medium text-slate-800">Sertifikat & poin <span className="font-normal text-slate-400">(opsional)</span></span>
             <FormField label="Sertifikat" htmlFor="certificate_mode" error={fe.certificate_mode}>
@@ -201,6 +212,7 @@ export default function EventForm({
               <p className="text-[12px] text-slate-400">Poin atlet hanya bisa diaktifkan Pengurus Provinsi.</p>
             )}
           </div>
+          )}
 
           <label className="flex items-start gap-2.5 text-[13.5px] text-slate-700">
             <input type="checkbox" name="show_in_calendar" defaultChecked={initial?.show_in_calendar ?? true} className="mt-0.5 h-4 w-4 accent-foni-navy" />

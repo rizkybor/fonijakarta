@@ -97,7 +97,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
             {session.canCheckin ? <Link href={`/admin/peserta/${eventId}/registrasi-ulang`} className={buttonClass("primary", "md")}><ClipboardCheck className="h-4 w-4" /> Registrasi ulang</Link> : null}
             <Link href={`/admin/peserta/${eventId}/tambah`} className={buttonClass("secondary", "md")}><Plus className="h-4 w-4" /> Tambah peserta</Link>
             <Link href={`/admin/peserta/${eventId}/tiket`} className={buttonClass("secondary", "md")}><Ticket className="h-4 w-4" /> Tiket</Link>
-            {session.role === "superadmin" || session.role === "admin" || session.organizer ? <Link href={`/admin/peserta/${eventId}/hasil`} className={buttonClass("secondary", "md")}><Trophy className="h-4 w-4" /> Hasil & sertifikat</Link> : null}
+            {session.canResults ? <Link href={`/admin/peserta/${eventId}/hasil`} className={buttonClass("secondary", "md")}><Trophy className="h-4 w-4" /> Hasil & sertifikat</Link> : null}
             <Link href={`/admin/peserta/${eventId}/impor`} className={buttonClass("secondary", "md")}><FileSpreadsheet className="h-4 w-4" /> Impor</Link>
             <a href={`/admin/peserta/${eventId}/ekspor${exportQs ? `?${exportQs}` : ""}`} className={buttonClass("secondary", "md")}><Download className="h-4 w-4" /> Ekspor Excel</a>
           </div>
