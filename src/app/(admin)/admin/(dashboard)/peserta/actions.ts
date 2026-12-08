@@ -10,26 +10,11 @@ import {
   normalizeClass, normalizeGender, normKlub, normName, normPhone, parseBirthYear, parsePastedTable, suggestClass,
   type CheckinRow, type OriginType, type ParticipantStatus,
 } from "@/lib/participants";
-import { eventYear, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta, type PesertaEvent, type PesertaSession, type ScopedKlub } from "./data";
+import { computeSync, eventYear, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta, scopeError, type PesertaEvent, type PesertaSession, type ScopedKlub } from "./data";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const likeExact = (v: string) => v.replace(/[\\%_]/g, (m) => `\\${m}`);
 const revalidate = (eventId: string) => { revalidatePath(`/admin/peserta/${eventId}`); revalidatePath(`/admin/peserta/${eventId}/registrasi-ulang`); revalidatePath("/admin/peserta"); };
-
-/** Aturan jenis pendaftaran & cakupan wilayah untuk satu peserta. null = boleh. */
-function scopeError(evt: PesertaEvent, klub: ScopedKlub | null, session: PesertaSession): string | null {
-  // Penyelenggara (pemilik event) tidak dibatasi wilayah; aturan jenis pendaftaran tetap berlaku.
-  if (session.role === "cabang" && !session.organizer) {
-    if (!klub) return "Pengurus Cabang hanya dapat menambahkan peserta dari klub di wilayahnya.";
-    if (klub.region !== session.region) return `Klub ${klub.name} berada di luar wilayah Anda.`;
-  }
-  if (evt.registration_mode === "antar_klub") {
-    if (!klub) return "Event ini khusus klub FONI: pilih klub peserta.";
-    if (!klub.registered) return `Klub ${klub.name} belum berstatus terdaftar di FONI DKI Jakarta, sehingga tidak bisa mengikuti event ini.`;
-  }
-  if (evt.registration_mode === "internal" && (!klub || klub.id !== evt.owner_klub_id)) return "Event ini internal: hanya atlet klub penyelenggara.";
-  return null;
-}
 
 export type ParticipantFormState = (FormState<ParticipantInput> & { ok?: boolean }) | undefined;
 
@@ -221,6 +206,118 @@ export async function klubAthletes(eventId: string, klubId: string): Promise<{ a
       };
     }),
   };
+}
+
+// ---------- Pilih dari klub & atlet ----------
+
+export type BulkAddResult = { error?: string; added?: number; skipped?: { name: string; reason: string }[] };
+
+/**
+ * Tambah banyak atlet sekaligus dari daftar klub & atlet SISDAT. Semua aturan dicek ulang di server:
+ * cakupan wilayah, jenis pendaftaran, atlet aktif, jenis kelamin, dan belum terdaftar di event ini.
+ * classMode: "auto" = dari tahun lahir & jenis kelamin (cadangan: kelas di data atlet); "athlete" = kelas di data atlet dulu.
+ */
+export async function addFromAthletes(eventId: string, athleteIds: string[], classMode: "auto" | "athlete"): Promise<BulkAddResult> {
+  const session = await requirePeserta("manage", eventId);
+  const evt = await fetchPesertaEvent(eventId);
+  if (!evt) return { error: "Event tidak ditemukan." };
+  const ids = [...new Set(athleteIds.filter((v) => UUID.test(v)))];
+  if (!ids.length) return { error: "Pilih minimal satu atlet." };
+  if (ids.length > 1000) return { error: "Maksimal 1.000 atlet sekali tambah." };
+  const supabase = await createServerSupabase();
+  type A = { id: string; klub_id: string; name: string; gender: string | null; class: string | null; status: string | null };
+  const athletes: A[] = [];
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data, error } = await supabase.from("athletes").select("id, klub_id, name, gender, class, status").in("id", ids.slice(i, i + 300));
+    if (error) return { error: error.message };
+    athletes.push(...((data ?? []) as A[]));
+  }
+  const klubs = new Map((await fetchScopedKlubs(session, evt)).map((k) => [k.id, k]));
+  const birth = new Map<string, { year: number | null; phone: string | null }>();
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data } = await supabase.from("athlete_profiles").select("athlete_id, birth_date, phone").in("athlete_id", ids.slice(i, i + 300));
+    for (const p of data ?? []) birth.set(p.athlete_id as string, { year: p.birth_date ? Number(String(p.birth_date).slice(0, 4)) : null, phone: (p.phone as string) ?? null });
+  }
+  const takenSet = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data: taken } = await supabase.from("event_participants").select("athlete_id").eq("event_id", eventId).not("athlete_id", "is", null).order("id").range(from, from + 999);
+    for (const t of taken ?? []) takenSet.add(t.athlete_id as string);
+    if ((taken?.length ?? 0) < 1000) break;
+  }
+  const year = eventYear(evt);
+
+  const skipped: { name: string; reason: string }[] = [];
+  const rows: Record<string, unknown>[] = [];
+  for (const a of athletes.sort((x, y) => x.name.localeCompare(y.name, "id"))) {
+    const klub = klubs.get(a.klub_id) ?? null;
+    const denied = klub ? scopeError(evt, klub, session) : "Klub di luar cakupan Anda.";
+    if (denied) { skipped.push({ name: a.name, reason: denied }); continue; }
+    if (takenSet.has(a.id)) { skipped.push({ name: a.name, reason: "Sudah terdaftar di event ini." }); continue; }
+    if (a.status === "inactive") { skipped.push({ name: a.name, reason: "Atlet berstatus tidak aktif." }); continue; }
+    const gender = a.gender === "L" || a.gender === "P" ? a.gender : null;
+    if (!gender) { skipped.push({ name: a.name, reason: "Jenis kelamin atlet belum diisi." }); continue; }
+    const prof = birth.get(a.id);
+    const auto = suggestClass(gender, prof?.year ?? null, year), own = normalizeClass(a.class);
+    rows.push({
+      event_id: eventId, klub_id: klub!.id, athlete_id: a.id, origin_type: "klub", name: a.name.replace(/\s+/g, " "), gender,
+      birth_year: prof?.year ?? null, phone: normPhone(prof?.phone ?? null), class: classMode === "athlete" ? own ?? auto : auto ?? own,
+      source: "sisdat",
+    });
+    takenSet.add(a.id);
+  }
+  if (athletes.length < ids.length) skipped.push({ name: `${ids.length - athletes.length} atlet`, reason: "Tidak ditemukan atau di luar cakupan Anda." });
+  for (let i = 0; i < rows.length; i += 200) {
+    const batch = rows.slice(i, i + 200);
+    const { error } = await supabase.from("event_participants").insert(batch);
+    if (error) {
+      if (/row-level security/i.test(error.message)) return { error: "Anda tidak berwenang menambahkan sebagian peserta ini.", added: i, skipped };
+      return { error: `Gagal menyimpan: ${migrationHint(error.message)}`, added: i, skipped };
+    }
+  }
+  if (rows.length) revalidate(eventId);
+  revalidatePath(`/admin/peserta/${eventId}/pilih`);
+  return { added: rows.length, skipped };
+}
+
+// ---------- Sinkronkan data ----------
+
+export type SyncResult = { error?: string; added?: number; updated?: number; skipped?: { name: string; reason: string }[] };
+
+/**
+ * Terapkan sinkronisasi yang dipilih: tambah atlet baru (aturan sama dengan addFromAthletes) dan perbarui data peserta
+ * dari data atlet. Daftar perubahan dihitung ulang di server; id dari klien hanya dipakai sebagai pilihan.
+ */
+export async function applySync(eventId: string, addIds: string[], updateIds: string[], classMode: "auto" | "athlete"): Promise<SyncResult> {
+  const session = await requirePeserta("manage", eventId);
+  const evt = await fetchPesertaEvent(eventId);
+  if (!evt) return { error: "Event tidak ditemukan." };
+  if (!addIds.length && !updateIds.length) return { error: "Pilih minimal satu perubahan." };
+
+  let added = 0;
+  const skipped: { name: string; reason: string }[] = [];
+  if (addIds.length) {
+    const r = await addFromAthletes(eventId, addIds, classMode);
+    if (r.error) return { error: r.error, added: r.added, skipped: r.skipped };
+    added = r.added ?? 0;
+    skipped.push(...(r.skipped ?? []));
+  }
+
+  let updated = 0;
+  if (updateIds.length) {
+    const want = new Set(updateIds.filter((v) => UUID.test(v)));
+    const plan = await computeSync(session, evt, classMode);
+    const supabase = await createServerSupabase();
+    for (const u of plan.updates.filter((x) => want.has(x.id))) {
+      const patch: Record<string, unknown> = {};
+      for (const c of u.changes) patch[c.field] = c.field === "birth_year" ? (c.to ? Number(c.to) : null) : c.to;
+      const { error } = await supabase.from("event_participants").update(patch).eq("id", u.id).eq("event_id", eventId);
+      if (error) skipped.push({ name: u.name, reason: /row-level security/i.test(error.message) ? "Anda tidak berwenang mengubah peserta ini." : `Gagal diperbarui: ${error.message}` });
+      else updated++;
+    }
+  }
+  if (added || updated) revalidate(eventId);
+  revalidatePath(`/admin/peserta/${eventId}/sinkron`);
+  return { added, updated, skipped };
 }
 
 // ---------- Impor ----------

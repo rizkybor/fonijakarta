@@ -2,6 +2,7 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 import { hasPermission, requireAdmin, type AdminSession } from "@/lib/auth/admin";
+import { normalizeClass, suggestClass } from "@/lib/participants";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { RegistrationMode } from "@/lib/validations/events";
 import type { ParticipantRow } from "@/lib/participants";
@@ -75,6 +76,21 @@ export async function fetchScopedKlubs(session: PesertaSession, evt?: Pick<Peser
   return ((data ?? []) as ScopedKlub[]).map((k) => ({ ...k, registered: Boolean(k.registered) }));
 }
 
+/** Aturan jenis pendaftaran & cakupan wilayah untuk satu peserta. null = boleh. */
+export function scopeError(evt: PesertaEvent, klub: ScopedKlub | null, session: PesertaSession): string | null {
+  // Penyelenggara (pemilik event) tidak dibatasi wilayah; aturan jenis pendaftaran tetap berlaku.
+  if (session.role === "cabang" && !session.organizer) {
+    if (!klub) return "Pengurus Cabang hanya dapat menambahkan peserta dari klub di wilayahnya.";
+    if (klub.region !== session.region) return `Klub ${klub.name} berada di luar wilayah Anda.`;
+  }
+  if (evt.registration_mode === "antar_klub") {
+    if (!klub) return "Event ini khusus klub FONI: pilih klub peserta.";
+    if (!klub.registered) return `Klub ${klub.name} belum berstatus terdaftar di FONI DKI Jakarta, sehingga tidak bisa mengikuti event ini.`;
+  }
+  if (evt.registration_mode === "internal" && (!klub || klub.id !== evt.owner_klub_id)) return "Event ini internal: hanya atlet klub penyelenggara.";
+  return null;
+}
+
 /**
  * Peserta event sesuai cakupan (RLS: cabang hanya klub di wilayahnya).
  * Bawaan tanpa pendaftaran yang menunggu konfirmasi/ditolak (migrasi 5900); `registrations` = hanya keduanya.
@@ -94,3 +110,153 @@ export const migrationHint = (msg: string | null) =>
   msg && /event_participants|registration_mode|checkin_|schema cache|does not exist/i.test(msg)
     ? `${msg}. Jalankan migrasi 20261208005500_event_participants.sql terlebih dahulu.`
     : msg;
+
+export type PickerAthlete = {
+  id: string; name: string; member_no: string | null; gender: "L" | "P" | null; birth_year: number | null;
+  /** Kelas dihitung dari tahun lahir & jenis kelamin (tahun event) dan kelas tercatat di data atlet. */
+  auto_class: string | null; athlete_class: string | null;
+  inactive: boolean; registered: boolean;
+};
+export type PickerKlub = ScopedKlub & { blocked: string | null; athletes: PickerAthlete[] };
+
+/** Data halaman "Pilih dari klub & atlet": klub dalam cakupan + atletnya + tanda yang sudah terdaftar di event. */
+export async function fetchPickerData(session: PesertaSession, evt: PesertaEvent): Promise<PickerKlub[]> {
+  const supabase = await createServerSupabase();
+  const klubs = await fetchScopedKlubs(session, evt);
+  const ids = klubs.map((k) => k.id);
+  type A = { id: string; klub_id: string; name: string; gender: string | null; class: string | null; member_no: string | null; status: string | null };
+  const athletes: A[] = [];
+  // Batas 1000 baris per permintaan (PostgREST): ambil per halaman.
+  const PAGE = 1000;
+  for (let i = 0; i < ids.length; i += 150) {
+    for (let from = 0; ; from += PAGE) {
+      const { data } = await supabase.from("athletes").select("id, klub_id, name, gender, class, member_no, status")
+        .in("klub_id", ids.slice(i, i + 150)).order("name").order("id").range(from, from + PAGE - 1);
+      athletes.push(...((data ?? []) as A[]));
+      if ((data?.length ?? 0) < PAGE) break;
+    }
+  }
+  const birth = new Map<string, number>();
+  const aIds = athletes.map((a) => a.id);
+  for (let i = 0; i < aIds.length; i += 300) {
+    const { data } = await supabase.from("athlete_profiles").select("athlete_id, birth_date").in("athlete_id", aIds.slice(i, i + 300));
+    for (const p of data ?? []) if (p.birth_date) birth.set(p.athlete_id as string, Number(String(p.birth_date).slice(0, 4)));
+  }
+  const takenSet = new Set<string>();
+  for (let from = 0; ; from += PAGE) {
+    const { data: taken } = await supabase.from("event_participants").select("athlete_id").eq("event_id", evt.id).not("athlete_id", "is", null).order("id").range(from, from + PAGE - 1);
+    for (const t of taken ?? []) takenSet.add(t.athlete_id as string);
+    if ((taken?.length ?? 0) < PAGE) break;
+  }
+  const year = eventYear(evt);
+  const byKlub = new Map<string, PickerAthlete[]>();
+  for (const a of athletes) {
+    const gender = a.gender === "L" || a.gender === "P" ? a.gender : null;
+    const by = birth.get(a.id) ?? null;
+    const row: PickerAthlete = {
+      id: a.id, name: a.name, member_no: a.member_no, gender, birth_year: by,
+      auto_class: suggestClass(gender, by, year), athlete_class: normalizeClass(a.class),
+      inactive: a.status === "inactive", registered: takenSet.has(a.id),
+    };
+    byKlub.set(a.klub_id, [...(byKlub.get(a.klub_id) ?? []), row]);
+  }
+  return klubs.map((k) => ({ ...k, blocked: scopeError(evt, k, session), athletes: byKlub.get(k.id) ?? [] }));
+}
+
+// ---------- Sinkronkan data peserta dengan data klub & atlet ----------
+
+export type SyncAdd = PickerAthlete & { klub_id: string; klub_name: string; class_preview: string | null };
+export type SyncChange = { field: "name" | "gender" | "birth_year" | "class"; label: string; from: string | null; to: string | null };
+export type SyncUpdate = { id: string; name: string; klub_name: string | null; changes: SyncChange[]; locked: string | null };
+export type SyncReview = { id: string; name: string; klub_name: string | null; reason: string };
+export type SyncPlan = { addJoined: SyncAdd[]; addNew: SyncAdd[]; updates: SyncUpdate[]; review: SyncReview[] };
+
+type SyncParticipant = {
+  id: string; athlete_id: string | null; klub_id: string | null; name: string; gender: "L" | "P"; birth_year: number | null;
+  class: string | null; status: string; rank: number | null; result_status: string | null;
+};
+
+const squash = (v: string) => v.replace(/\s+/g, " ").trim();
+
+/**
+ * Bandingkan peserta event dengan data klub & atlet terbaru (sesuai cakupan sesi):
+ * - addJoined: atlet baru yang memenuhi syarat dari klub yang sudah punya peserta di event;
+ * - addNew: atlet dari klub yang belum punya peserta;
+ * - updates: peserta tertaut atlet yang nama/jenis kelamin/tahun lahirnya berubah. Kelas ikut diperbarui hanya bila
+ *   kelas peserta masih sama dengan kelas otomatis lama (tidak diubah manual). Peserta yang sudah punya hasil tidak
+ *   diubah jenis kelamin/kelasnya;
+ * - review: peserta yang atletnya nonaktif, pindah klub, atau datanya terhapus (tidak diubah otomatis).
+ */
+export async function computeSync(session: PesertaSession, evt: PesertaEvent, classMode: "auto" | "athlete" = "auto"): Promise<SyncPlan> {
+  const supabase = await createServerSupabase();
+  const PAGE = 1000;
+  const parts: SyncParticipant[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data } = await supabase.from("event_participants")
+      .select("id, athlete_id, klub_id, name, gender, birth_year, class, status, rank, result_status, source")
+      .eq("event_id", evt.id).not("status", "in", "(pending,rejected,cancelled)").order("id").range(from, from + PAGE - 1);
+    parts.push(...((data ?? []) as SyncParticipant[]));
+    if ((data?.length ?? 0) < PAGE) break;
+  }
+  const klubs = await fetchPickerData(session, evt);
+  const klubName = new Map(klubs.map((k) => [k.id, k.name]));
+  const joined = new Set(parts.map((p) => p.klub_id).filter(Boolean) as string[]);
+  const year = eventYear(evt);
+
+  // Tambahan
+  const addJoined: SyncAdd[] = [], addNew: SyncAdd[] = [];
+  for (const k of klubs) {
+    if (k.blocked) continue;
+    for (const a of k.athletes) {
+      if (a.registered || a.inactive || !a.gender) continue;
+      const row: SyncAdd = { ...a, klub_id: k.id, klub_name: k.name, class_preview: classMode === "athlete" ? a.athlete_class ?? a.auto_class : a.auto_class ?? a.athlete_class };
+      (joined.has(k.id) ? addJoined : addNew).push(row);
+    }
+  }
+
+  // Perubahan data atlet
+  type A = { id: string; klub_id: string; name: string; gender: string | null; status: string | null };
+  const ids = [...new Set(parts.map((p) => p.athlete_id).filter(Boolean) as string[])];
+  const athletes = new Map<string, A>(), birth = new Map<string, number | null>();
+  for (let i = 0; i < ids.length; i += 300) {
+    const chunk = ids.slice(i, i + 300);
+    const [{ data: as }, { data: ps }] = await Promise.all([
+      supabase.from("athletes").select("id, klub_id, name, gender, status").in("id", chunk),
+      supabase.from("athlete_profiles").select("athlete_id, birth_date").in("athlete_id", chunk),
+    ]);
+    for (const a of (as ?? []) as A[]) athletes.set(a.id, a);
+    for (const p of ps ?? []) birth.set(p.athlete_id as string, p.birth_date ? Number(String(p.birth_date).slice(0, 4)) : null);
+  }
+
+  const updates: SyncUpdate[] = [], review: SyncReview[] = [];
+  for (const p of parts.sort((x, y) => x.name.localeCompare(y.name, "id"))) {
+    if (!p.athlete_id) continue;
+    const kn = p.klub_id ? klubName.get(p.klub_id) ?? null : null;
+    const a = athletes.get(p.athlete_id);
+    if (!a) { review.push({ id: p.id, name: p.name, klub_name: kn, reason: "Data atlet tidak ditemukan (dihapus atau di luar cakupan Anda)." }); continue; }
+    if (a.klub_id !== p.klub_id) review.push({ id: p.id, name: p.name, klub_name: kn, reason: `Atlet kini tercatat di klub ${klubName.get(a.klub_id) ?? "lain"}.` });
+    else if (a.status === "inactive") review.push({ id: p.id, name: p.name, klub_name: kn, reason: "Atlet berstatus tidak aktif." });
+
+    const hasResult = p.rank != null || p.result_status != null;
+    const changes: SyncChange[] = [];
+    const name = squash(a.name);
+    if (name.length >= 2 && name !== squash(p.name)) changes.push({ field: "name", label: "Nama", from: p.name, to: name });
+    const gender = a.gender === "L" || a.gender === "P" ? a.gender : null;
+    const by = birth.has(a.id) ? birth.get(a.id)! : p.birth_year;
+    let locked: string | null = null;
+    const genderChanged = Boolean(gender && gender !== p.gender);
+    const byChanged = (by ?? null) !== (p.birth_year ?? null);
+    if (genderChanged || byChanged) {
+      if (genderChanged && hasResult) locked = "Sudah punya hasil: jenis kelamin & kelas tidak diubah.";
+      else if (genderChanged) changes.push({ field: "gender", label: "Jenis kelamin", from: p.gender, to: gender });
+      if (byChanged) changes.push({ field: "birth_year", label: "Tahun lahir", from: p.birth_year?.toString() ?? null, to: by?.toString() ?? null });
+      // Kelas hanya ikut berubah bila sebelumnya sama dengan kelas otomatis (bukan diubah manual).
+      const oldAuto = suggestClass(p.gender, p.birth_year, year);
+      const newAuto = suggestClass(genderChanged && !locked ? gender : p.gender, by, year);
+      if (!hasResult && newAuto && newAuto !== p.class && (!p.class || p.class === oldAuto)) changes.push({ field: "class", label: "Kelas", from: p.class, to: newAuto });
+      else if (hasResult && byChanged && !locked) locked = "Sudah punya hasil: kelas tidak diubah.";
+    }
+    if (changes.length) updates.push({ id: p.id, name: p.name, klub_name: kn, changes, locked });
+  }
+  return { addJoined, addNew, updates, review };
+}

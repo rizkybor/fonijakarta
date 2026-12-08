@@ -168,7 +168,8 @@ export const GUIDE: GuideSection[] = [
     summary: "Daftar peserta per event dan layar registrasi ulang di hari H untuk mencatat siapa yang benar-benar hadir. Peserta tanpa klub atau belum punya FIDI tetap bisa didaftarkan dengan catatan.",
     steps: [
       "Di menu Events, atur Jenis pendaftaran peserta: Antar klub (hanya klub berstatus terdaftar) atau Umum (boleh sekolah, instansi, komunitas, perorangan).",
-      "Buka Peserta event → pilih event → Tambah peserta (satu per satu) atau Impor (salin tabel dari Excel/Google Sheets termasuk baris judul, tempel, Periksa data, lalu Impor).",
+      "Buka Peserta event → pilih event → Pilih dari klub & atlet (centang klub untuk memilih semua atlet aktifnya, atau buka klub untuk memilih atlet satu per satu; kelas dihitung otomatis), Tambah peserta (satu per satu), atau Impor (salin tabel dari Excel/Google Sheets termasuk baris judul, tempel, Periksa data, lalu Impor).",
+      "Ada klub atau atlet baru, atau data atlet berubah setelah didaftarkan? Klik Sinkronkan data: periksa atlet baru yang bisa ditambahkan serta perubahan nama/jenis kelamin/tahun lahir, hapus centang yang tidak diinginkan, lalu Terapkan. Nomor dada, kehadiran, pembayaran, dan hasil tidak diubah.",
       "Pilih atlet SISDAT bila sudah terdaftar agar datanya terisi otomatis. Bila belum, isi manual: peserta tetap ikut dengan catatan Belum terdaftar sebagai atlet.",
       "Kelas dihitung otomatis dari jenis kelamin dan umur di tahun event bila dikosongkan. Klik Nomor dada otomatis untuk membagi nomor per kelas.",
       "Hari H: buka Registrasi ulang di HP, cari nama/nomor dada/klub/kode tiket, lalu tekan Hadir. Peserta yang belum terdaftar bisa didaftarkan di tempat dan langsung tercatat hadir.",
