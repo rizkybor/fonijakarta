@@ -2,23 +2,45 @@
 
 import { useActionState, useState } from "react";
 import FormField, { inputClass } from "@/components/admin/FormField";
+import { Loader2, Save, Send } from "lucide-react";
 import SubmitRow from "@/components/admin/SubmitRow";
-import { selectClass, textareaClass } from "@/components/admin/ui";
+import { Button, ButtonLink, Notice, selectClass, textareaClass } from "@/components/admin/ui";
 import ImageUpload from "@/components/admin/ImageUpload";
 import EventContactsField from "@/components/admin/EventContactsField";
-import { EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, type EventRow } from "@/lib/validations/events";
+import { CERTIFICATE_MODES, EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, REGISTRATION_MODES, type ApprovalStatus, type EventRow } from "@/lib/validations/events";
 import type { EventFormState } from "@/app/(admin)/admin/(dashboard)/events/actions";
 
+/**
+ * owner: diisi bila yang mengisi Pengurus Cabang/Klub (event miliknya; perlu persetujuan).
+ * allowInternal: pilihan "Internal klub penyelenggara" hanya untuk event milik klub.
+ */
 export default function EventForm({
   action,
   initial,
+  owner,
+  allowInternal = false,
+  cancelHref = "/admin/events",
+  pointSystems = null,
+  allowCertificate = true,
 }: {
   action: (prev: EventFormState, formData: FormData) => Promise<EventFormState>;
   initial?: EventRow;
+  owner?: { name: string | null; reviewer: string } | null;
+  allowInternal?: boolean;
+  cancelHref?: string;
+  /** Sistem poin yang bisa dipilih (hanya Pengurus Provinsi); null = tidak boleh memilih. */
+  pointSystems?: { id: string; name: string; description: string | null }[] | null;
+  /** false = hak "Hasil & sertifikat event sendiri" dinonaktifkan: bagian sertifikat disembunyikan (pengaturan lama dipertahankan server). */
+  allowCertificate?: boolean;
 }) {
+  const approval: ApprovalStatus | null = initial ? (initial.approval_status ?? "approved") : null;
   const [state, formAction, pending] = useActionState<EventFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
   const [descLen, setDescLen] = useState(initial?.description?.length ?? 0);
+  const [paid, setPaid] = useState(Boolean(initial?.is_paid));
+  const [cert, setCert] = useState<string>(initial?.certificate_mode ?? "none");
+  const signers = initial?.cert_signers ?? [];
+  const chosenSystems = new Set(initial?.point_system_ids ?? []);
 
   return (
     <form action={formAction} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -46,7 +68,7 @@ export default function EventForm({
             <datalist id="event-types">{EVENT_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
           </FormField>
           <FormField label="Penyelenggara" htmlFor="organizer" error={fe.organizer}>
-            <input id="organizer" name="organizer" className={inputClass} defaultValue={initial?.organizer ?? ""} />
+            <input id="organizer" name="organizer" className={inputClass} defaultValue={initial ? (initial.organizer ?? "") : (owner?.name ?? "")} />
           </FormField>
         </div>
 
@@ -84,13 +106,145 @@ export default function EventForm({
             </select>
           </FormField>
 
+          <FormField label="Jenis pendaftaran peserta" htmlFor="registration_mode" hint="Dipakai menu Peserta event & registrasi ulang.">
+            <select id="registration_mode" name="registration_mode" className={selectClass} defaultValue={initial?.registration_mode ?? (allowInternal ? "internal" : "antar_klub")}>
+              {REGISTRATION_MODES.filter((m) => m.value !== "internal" || allowInternal).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </FormField>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Batas pendaftaran" htmlFor="registration_deadline" error={fe.registration_deadline} hint="Opsional (tanggal terakhir).">
+              <input id="registration_deadline" name="registration_deadline" type="date" className={inputClass} defaultValue={initial?.registration_deadline ?? ""} />
+            </FormField>
+            <FormField label="Kuota peserta" htmlFor="quota" error={fe.quota} hint="Kosong = tanpa batas.">
+              <input id="quota" name="quota" inputMode="numeric" className={inputClass} defaultValue={initial?.quota ?? ""} placeholder="mis. 150" />
+            </FormField>
+          </div>
+          <p className="-mt-2 text-[12px] text-slate-400">Saat status Pendaftaran dibuka, klub bisa mendaftarkan atletnya lewat akun klub, dan event &quot;Terbuka untuk umum&quot; mendapat formulir daftar di situs. Semua pendaftaran menunggu konfirmasi panitia.</p>
+
+          <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
+            <div>
+              <span className="text-[13px] font-medium text-slate-800">Biaya pendaftaran</span>
+              <input type="hidden" name="is_paid" value={paid ? "1" : "0"} />
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Biaya pendaftaran">
+                {[[false, "Gratis"], [true, "Berbayar"]].map(([v, l]) => (
+                  <button key={String(v)} type="button" role="radio" aria-checked={paid === v} onClick={() => setPaid(v as boolean)}
+                    className={`h-9 rounded-md border text-[13px] font-semibold ${paid === v ? "border-foni-navy bg-foni-navy text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}>{l as string}</button>
+                ))}
+              </div>
+            </div>
+            {paid ? (
+              <>
+                <FormField required label="Biaya per peserta (Rp)" htmlFor="fee_amount" error={fe.fee_amount} hint="Bisa diubah per peserta (mis. potongan) di menu Peserta event.">
+                  <input id="fee_amount" name="fee_amount" inputMode="numeric" className={inputClass} defaultValue={initial?.fee_amount ? initial.fee_amount.toLocaleString("id-ID") : ""} placeholder="mis. 50.000" required />
+                </FormField>
+                <FormField label="Info pembayaran" htmlFor="payment_info" error={fe.payment_info} hint="Rekening tujuan, batas waktu, konfirmasi. Dikirim ke klub bersama daftar peserta.">
+                  <textarea id="payment_info" name="payment_info" rows={3} maxLength={1000} className={textareaClass} defaultValue={initial?.payment_info ?? ""}
+                    placeholder={"Transfer ke BCA 123456789 a.n. FONI DKI Jakarta\nPaling lambat H-3, kirim bukti ke WhatsApp panitia."} />
+                </FormField>
+                <label className="flex items-start gap-2.5 text-[13px] text-slate-700">
+                  <input type="checkbox" name="onsite_payment" defaultChecked={initial?.onsite_payment ?? true} className="mt-0.5 h-4 w-4 accent-foni-navy" />
+                  <span>Terima pembayaran di tempat<span className="block text-[12px] text-slate-400">Petugas registrasi ulang bisa mencatat pembayaran tunai/QRIS lalu langsung menandai hadir.</span></span>
+                </label>
+              </>
+            ) : (
+              <>
+                <input type="hidden" name="onsite_payment" value="true" />
+                <p className="text-[12px] text-slate-500">Peserta tidak dipungut biaya; registrasi ulang cukup tandai hadir.</p>
+              </>
+            )}
+          </div>
+
+          {!allowCertificate ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50/60 p-3 text-[12px] text-slate-500">
+              <input type="hidden" name="certificate_mode" value={initial?.certificate_mode ?? "none"} />
+              <input type="hidden" name="certificate_top" value={initial?.certificate_top ?? 3} />
+              <span className="text-[13px] font-medium text-slate-800">Sertifikat & poin</span>
+              <p className="mt-1">Fitur hasil & sertifikat untuk event sendiri sedang dinonaktifkan oleh Pengurus Provinsi.</p>
+            </div>
+          ) : (
+          <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
+            <span className="text-[13px] font-medium text-slate-800">Sertifikat & poin <span className="font-normal text-slate-400">(opsional)</span></span>
+            <FormField label="Sertifikat" htmlFor="certificate_mode" error={fe.certificate_mode}>
+              <select id="certificate_mode" name="certificate_mode" className={selectClass} value={cert} onChange={(e) => setCert(e.target.value)}>
+                {CERTIFICATE_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </FormField>
+            {cert === "winners" ? (
+              <FormField label="Juara yang mendapat sertifikat" htmlFor="certificate_top" error={fe.certificate_top} hint="Peringkat 1 sampai N per kelas.">
+                <input id="certificate_top" name="certificate_top" type="number" min={1} max={10} className={inputClass} defaultValue={initial?.certificate_top ?? 3} />
+              </FormField>
+            ) : <input type="hidden" name="certificate_top" value={initial?.certificate_top ?? 3} />}
+            {cert !== "none" ? (
+              <div className="space-y-2.5">
+                <p className="text-[12px] text-slate-500">Penanda tangan (maks 2). Gambar tanda tangan opsional: PNG/JPG latar putih atau transparan, maks 1 MB; tidak pernah ditampilkan publik selain di sertifikat.</p>
+                {[0, 1].map((i) => (
+                  <div key={i} className="space-y-1.5 rounded-md border border-slate-200 bg-white p-2.5">
+                    <input name={`cert_signer_name_${i}`} className={inputClass} placeholder={i === 0 ? "Nama, mis. Ketua Umum" : "Nama, mis. Ketua Panitia"} defaultValue={signers[i]?.name ?? ""} maxLength={80} aria-label={`Nama penanda tangan ${i + 1}`} />
+                    <input name={`cert_signer_title_${i}`} className={inputClass} placeholder={i === 0 ? "Jabatan, mis. Ketua Umum FONI DKI Jakarta" : "Jabatan, mis. Ketua Panitia"} defaultValue={signers[i]?.title ?? ""} maxLength={100} aria-label={`Jabatan penanda tangan ${i + 1}`} />
+                    {signers[i]?.signature ? (
+                      <label className="flex items-center gap-2 text-[12px] text-slate-600">
+                        <input type="hidden" name={`cert_signer_sig_keep_${i}`} value={signers[i]!.signature!} />
+                        <input type="checkbox" name={`cert_signer_sig_remove_${i}`} className="h-3.5 w-3.5 accent-foni-navy" /> Hapus tanda tangan tersimpan
+                      </label>
+                    ) : null}
+                    <input type="file" name={`cert_signer_sig_${i}`} accept="image/png,image/jpeg" className="block w-full text-[12px]" aria-label={`Gambar tanda tangan ${i + 1}`} />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {pointSystems ? (
+              <div>
+                <span className="text-[13px] font-medium text-slate-800">Poin atlet</span>
+                <p className="text-[12px] text-slate-500">Centang sistem poin yang dihitung dari event ini. Kosongkan bila event tidak menghasilkan poin.</p>
+                <div className="mt-1.5 space-y-1">
+                  {pointSystems.length ? pointSystems.map((ps) => (
+                    <label key={ps.id} className="flex items-center gap-2 text-[13px] text-slate-700">
+                      <input type="checkbox" name="point_system_ids" value={ps.id} defaultChecked={chosenSystems.has(ps.id)} className="h-4 w-4 accent-foni-navy" />
+                      <span><b>{ps.name}</b>{ps.description ? <span className="text-slate-400"> · {ps.description}</span> : null}</span>
+                    </label>
+                  )) : <p className="text-[12px] text-slate-400">Belum ada sistem poin aktif.</p>}
+                </div>
+              </div>
+            ) : chosenSystems.size ? (
+              <p className="text-[12px] text-slate-500">Event ini menghitung poin atlet ({chosenSystems.size} sistem), diatur Pengurus Provinsi.</p>
+            ) : (
+              <p className="text-[12px] text-slate-400">Poin atlet hanya bisa diaktifkan Pengurus Provinsi.</p>
+            )}
+          </div>
+          )}
+
           <label className="flex items-start gap-2.5 text-[13.5px] text-slate-700">
             <input type="checkbox" name="show_in_calendar" defaultChecked={initial?.show_in_calendar ?? true} className="mt-0.5 h-4 w-4 accent-foni-navy" />
             <span>Tampilkan di Kalender Kegiatan<span className="block text-[12px] text-slate-400">Jika tidak dicentang, event tetap tampil di daftar event tetapi tidak muncul di kalender.</span></span>
           </label>
         </div>
 
-        <SubmitRow pending={pending} cancelHref="/admin/events" error={state?.error} />
+        {owner ? (
+          <div className="space-y-3">
+            {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
+            {approval === "approved" ? (
+              <Notice tone="warning">Event ini sudah tayang. Mengubah judul, tanggal, lokasi, deskripsi, poster, penyelenggara, jenis pendaftaran, atau biaya membuat event <b>kembali menunggu persetujuan</b> {owner.reviewer} dan sementara tidak tampil di situs. Status, kontak, dan kalender bisa diubah tanpa persetujuan ulang.</Notice>
+            ) : approval === "pending" ? (
+              <Notice tone="info">Sedang menunggu persetujuan {owner.reviewer}. Perubahan tetap bisa disimpan.</Notice>
+            ) : (
+              <p className="text-[12.5px] text-slate-500">Event tampil di situs setelah disetujui {owner.reviewer}. Simpan sebagai draf bila belum siap diajukan.</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {approval === "approved" || approval === "pending" ? (
+                <Button type="submit" disabled={pending}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Simpan</Button>
+              ) : (
+                <>
+                  <Button type="submit" name="intent" value="submit" disabled={pending}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {approval === "rejected" ? "Ajukan ulang" : "Ajukan persetujuan"}</Button>
+                  <Button type="submit" name="intent" value="draft" variant="secondary" disabled={pending}><Save className="h-4 w-4" /> Simpan draf</Button>
+                </>
+              )}
+              <ButtonLink href={cancelHref} variant="ghost">Batal</ButtonLink>
+            </div>
+          </div>
+        ) : (
+          <SubmitRow pending={pending} cancelHref={cancelHref} error={state?.error} />
+        )}
       </div>
     </form>
   );

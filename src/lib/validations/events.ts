@@ -37,6 +37,50 @@ export function whatsappHref(value: string): string | null {
 
 export const EVENT_DESCRIPTION_MAX = 5000;
 
+/** Sertifikat (migrasi 6000): opsional per event; bawaan tanpa sertifikat. */
+export const CERTIFICATE_MODES = [
+  { value: "none", label: "Tanpa sertifikat" },
+  { value: "attendees", label: "Semua peserta yang hadir" },
+  { value: "winners", label: "Hanya juara" },
+] as const;
+export type CertificateMode = (typeof CERTIFICATE_MODES)[number]["value"];
+export type CertSigner = { name: string; title: string; signature: string | null };
+export const RESULT_STATUSES = { ok: "OK", dnf: "DNF (tidak finis)", dsq: "DSQ (diskualifikasi)", mp: "MP (pos terlewat)", dns: "DNS (tidak start)" } as const;
+export type ResultStatus = keyof typeof RESULT_STATUSES;
+
+/** Persetujuan event milik Cabang/Klub (migrasi 5800). Event Pengprov selalu "approved". */
+export const APPROVAL_STATUSES = {
+  draft: { label: "Draf", tone: "neutral" },
+  pending: { label: "Menunggu persetujuan", tone: "warning" },
+  approved: { label: "Disetujui", tone: "success" },
+  rejected: { label: "Ditolak", tone: "danger" },
+} as const;
+export type ApprovalStatus = keyof typeof APPROVAL_STATUSES;
+
+/** Jenis pendaftaran peserta (migrasi 5500). "internal" hanya untuk event milik klub. */
+export const REGISTRATION_MODES = [
+  { value: "antar_klub", label: "Antar klub FONI", hint: "Peserta wajib dari klub FONI berstatus terdaftar. Atlet yang belum terdaftar di SISDAT tetap boleh, dengan catatan." },
+  { value: "umum", label: "Terbuka untuk umum", hint: "Siapa saja boleh ikut: klub, sekolah/Sispala, instansi, komunitas, atau perorangan. Klub dan FIDI tidak wajib." },
+  { value: "internal", label: "Internal klub penyelenggara", hint: "Hanya atlet klub penyelenggara (untuk event milik klub)." },
+] as const;
+export type RegistrationMode = (typeof REGISTRATION_MODES)[number]["value"];
+
+/** Nominal rupiah opsional: "50.000", "Rp 50.000", "50000" → 50000; kosong → null. */
+export const optionalAmount = () =>
+  z.preprocess(
+    (v) => { if (typeof v !== "string") return v ?? null; const d = v.replace(/[^\d]/g, ""); return d ? Number(d) : null; },
+    z.number().int().min(0).max(100_000_000, "Nominal terlalu besar.").nullable(),
+  );
+
+export const PAYMENT_STATUSES = {
+  unpaid: { label: "Belum bayar", tone: "danger" },
+  paid: { label: "Lunas", tone: "success" },
+  waived: { label: "Dibebaskan", tone: "neutral" },
+} as const;
+export type PaymentStatus = keyof typeof PAYMENT_STATUSES;
+export const PAYMENT_METHODS = { tunai: "Tunai", transfer: "Transfer", qris: "QRIS", lainnya: "Lainnya" } as const;
+export type PaymentMethod = keyof typeof PAYMENT_METHODS;
+
 const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid.");
 
 export const eventSchema = z
@@ -54,7 +98,19 @@ export const eventSchema = z
     description: optionalText(EVENT_DESCRIPTION_MAX),
     contacts: contactsSchema,
     show_in_calendar: checkbox(),
+    registration_mode: z.enum(["antar_klub", "umum", "internal"]).default("antar_klub"),
+    is_paid: z.preprocess((v) => v === "1" || v === "true" || v === true, z.boolean()),
+    fee_amount: optionalAmount(),
+    payment_info: optionalText(1000),
+    onsite_payment: checkbox(),
+    registration_deadline: z.preprocess((v) => (v === "" || v == null ? null : v), isoDate.nullable()),
+    certificate_mode: z.enum(["none", "attendees", "winners"]).default("none"),
+    certificate_top: z.preprocess((v) => (v === "" || v == null ? 3 : Number(v)), z.number().int().min(1, "Minimal juara 1.").max(10, "Maksimal 10.")),
+    quota: z.preprocess((v) => { if (typeof v !== "string") return v ?? null; const d = v.replace(/[^\d]/g, ""); return d ? Number(d) : null; },
+      z.number().int().min(1, "Kuota minimal 1.").max(100_000, "Kuota terlalu besar.").nullable()),
   })
+  .refine((d) => !d.is_paid || (d.fee_amount ?? 0) > 0, { path: ["fee_amount"], message: "Isi biaya pendaftaran per peserta." })
+  .refine((d) => !d.registration_deadline || d.registration_deadline <= (d.ends_at ?? d.starts_at), { path: ["registration_deadline"], message: "Batas pendaftaran tidak boleh setelah event selesai." })
   .refine((d) => !d.ends_at || d.ends_at >= d.starts_at, {
     path: ["ends_at"],
     message: "Tanggal selesai harus setelah tanggal mulai.",
@@ -78,6 +134,25 @@ export type EventRow = {
   description: string | null;
   contacts: EventContact[] | null;
   show_in_calendar?: boolean | null;
+  registration_mode?: RegistrationMode | null;
+  owner_level?: "provinsi" | "cabang" | "klub" | null;
+  owner_region?: string | null;
+  owner_klub_id?: string | null;
+  approval_status?: ApprovalStatus | null;
+  submitted_at?: string | null;
+  reviewed_at?: string | null;
+  review_note?: string | null;
+  is_paid?: boolean | null;
+  fee_amount?: number | null;
+  payment_info?: string | null;
+  onsite_payment?: boolean | null;
+  registration_deadline?: string | null;
+  quota?: number | null;
+  certificate_mode?: CertificateMode | null;
+  certificate_top?: number | null;
+  cert_signers?: CertSigner[] | null;
+  point_system_ids?: string[] | null;
+  results_published_at?: string | null;
   is_past: boolean;
   created_at: string;
   updated_at: string;

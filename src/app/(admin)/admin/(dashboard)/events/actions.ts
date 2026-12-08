@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/auth/admin";
+import { hasPermission, requirePermission } from "@/lib/auth/admin";
+import { canSetCertificate, ownerName, ownsEvent, requireEventsAccess } from "./access";
+import { readSigners, removeSignatureFiles } from "@/lib/certSigners";
+import type { CertSigner } from "@/lib/validations/events";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatIndoRange } from "@/lib/dates";
 import { eventSchema, type EventInput } from "@/lib/validations/events";
@@ -15,14 +18,17 @@ function revalidateEvents(...ids: string[]) {
   revalidatePath("/events");
   for (const id of ids) revalidatePath(`/events/${id}`);
   revalidatePath("/admin/events");
+  revalidatePath("/admin/peserta");
 }
 
 /** Kolom `date` (teks) masih dibaca halaman publik, jadi dihasilkan dari starts_at/ends_at. */
 function toRow(data: EventInput) {
-  return { ...data, date: formatIndoRange(data.starts_at, data.ends_at) };
+  // Event gratis: kosongkan biaya & info pembayaran.
+  const pay = data.is_paid ? {} : { fee_amount: null, payment_info: null };
+  return { ...data, ...pay, date: formatIndoRange(data.starts_at, data.ends_at) };
 }
-/** Kolom dari migrasi terbaru (4800 contacts, 5000 show_in_calendar); bila belum dijalankan, simpan tanpa kolom itu agar form tetap berfungsi. */
-const OPTIONAL_COLS = ["contacts", "show_in_calendar"] as const;
+/** Kolom dari migrasi terbaru (4800 contacts, 5000 show_in_calendar, 5500 registration_mode, 5700 biaya, 5800 persetujuan, 5900 batas & kuota pendaftaran, 6000 sertifikat & poin); bila belum dijalankan, simpan tanpa kolom itu agar form tetap berfungsi. */
+const OPTIONAL_COLS = ["contacts", "show_in_calendar", "registration_mode", "is_paid", "fee_amount", "payment_info", "onsite_payment", "approval_status", "registration_deadline", "quota", "certificate_mode", "certificate_top", "cert_signers", "point_system_ids"] as const;
 const missingCol = (e: { message?: string } | null) =>
   e?.message && /column|schema cache/i.test(e.message) ? OPTIONAL_COLS.find((c) => e.message!.includes(c)) ?? null : null;
 type Row = Record<string, unknown>;
@@ -37,49 +43,112 @@ async function withFallback<T>(row: Row, run: (r: Row) => PromiseLike<{ data: T;
   return res;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Sistem poin yang dihitung event ini (hanya Pengurus Provinsi; untuk penyelenggara cabang/klub diabaikan juga oleh trigger). */
+const pointSystems = (formData: FormData) => [...new Set(formData.getAll("point_system_ids").map(String).filter((v) => UUID_RE.test(v)))];
+
+/** Event baru/ubahan Pengurus Cabang/Klub: tombol "Simpan draf" (intent=draft) atau "Ajukan persetujuan" (intent=submit). */
+const intentStatus = (formData: FormData) => {
+  const v = formData.get("intent");
+  return v === "draft" ? "draft" : v === "submit" ? "pending" : null;
+};
+
 export async function createEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
-  await requirePermission("events.manage");
+  const session = await requireEventsAccess();
+  const { access } = session;
+  if (!access.full && !access.own) return { error: "Anda tidak berwenang membuat event." };
   const { data, state } = parseForm(eventSchema, formData);
   if (!data) return state;
 
-  const supabase = await createServerSupabase();
-  const { data: row, error } = await withFallback(toRow(data), (r) => supabase.from("events").insert(r).select("id").single());
-  if (error || !row) return { error: `Gagal menyimpan: ${error?.message ?? "tidak ada data."}` };
+  const row: Row = toRow(data);
+  const certOk = canSetCertificate(session);
+  if (!certOk) { row.certificate_mode = "none"; row.certificate_top = 3; }
+  const sig = certOk ? await readSigners(formData, []) : { signers: [], uploaded: [] as string[], error: undefined };
+  if (sig.error) return { error: sig.error };
+  row.cert_signers = row.certificate_mode === "none" ? [] : sig.signers;
+  if (access.full) row.point_system_ids = pointSystems(formData);
+  if (!access.full) {
+    // Pemilik & wilayah diisi trigger database dari akun yang login.
+    row.approval_status = intentStatus(formData) ?? "pending";
+    if (!row.organizer) row.organizer = ownerName(session);
+    if (session.role !== "klub" && row.registration_mode === "internal") row.registration_mode = "antar_klub";
+  } else if (row.registration_mode === "internal") row.registration_mode = "antar_klub";
 
-  revalidateEvents(row.id);
-  redirect("/admin/events?saved=1");
+  const supabase = await createServerSupabase();
+  const { data: saved, error } = await withFallback(row, (r) => supabase.from("events").insert(r).select("id, approval_status").single());
+  if (error || !saved) { await removeSignatureFiles(sig.uploaded); return { error: `Gagal menyimpan: ${error?.message ?? "tidak ada data."}` }; }
+
+  revalidateEvents(saved.id);
+  redirect(access.full ? "/admin/events?saved=1" : `/admin/events/${saved.id}?saved=${saved.approval_status === "pending" ? "submitted" : "1"}`);
 }
 
 export async function updateEvent(id: string, _prev: EventFormState, formData: FormData): Promise<EventFormState> {
-  await requirePermission("events.manage");
+  const session = await requireEventsAccess();
+  const supabase = await createServerSupabase();
+  const { data: cur } = await supabase.from("events").select("*").eq("id", id).maybeSingle(); // "*": tetap jalan sebelum migrasi 5800
+  if (!cur) return { error: "Event tidak ditemukan." };
+  const owner = ownsEvent(session, cur);
+  if (!session.access.full && !owner) return { error: "Anda tidak berwenang mengubah event ini." };
   const { data, state } = parseForm(eventSchema, formData);
   if (!data) return state;
 
-  const supabase = await createServerSupabase();
-  const { data: row, error } = await withFallback(toRow(data), (r) => supabase.from("events").update(r).eq("id", id).select("id").maybeSingle());
-  if (error) return { error: `Gagal menyimpan: ${error.message}` };
-  if (!row) return { error: "Event tidak ditemukan." };
+  const row: Row = toRow(data);
+  if (row.registration_mode === "internal" && cur.owner_level !== "klub") row.registration_mode = "antar_klub";
+  const oldSigners = (Array.isArray(cur.cert_signers) ? cur.cert_signers : []) as CertSigner[];
+  // Tanpa hak sertifikat (events.results dinonaktifkan): pengaturan sertifikat yang tersimpan tidak diubah.
+  const certOk = canSetCertificate(session);
+  if (!certOk) { row.certificate_mode = cur.certificate_mode ?? "none"; row.certificate_top = cur.certificate_top ?? 3; }
+  const sig = certOk ? await readSigners(formData, oldSigners) : { signers: oldSigners, uploaded: [] as string[], error: undefined };
+  if (sig.error) return { error: sig.error };
+  row.cert_signers = row.certificate_mode === "none" ? oldSigners : sig.signers;
+  if (session.access.full) row.point_system_ids = pointSystems(formData);
+  let submitted = false;
+  if (owner && !session.access.full) {
+    const want = intentStatus(formData);
+    // Event yang sudah tayang tidak bisa ditarik ke draf; perubahan isi inti otomatis diajukan ulang oleh trigger.
+    if (want === "pending" && cur.approval_status !== "approved") { row.approval_status = "pending"; submitted = cur.approval_status !== "pending"; }
+    if (want === "draft" && cur.approval_status !== "approved") row.approval_status = "draft";
+  }
+  const { data: saved, error } = await withFallback(row, (r) => supabase.from("events").update(r).eq("id", id).select("id, approval_status").maybeSingle());
+  if (error || !saved) { await removeSignatureFiles(sig.uploaded); return { error: error ? `Gagal menyimpan: ${error.message}` : "Event tidak ditemukan." }; }
+  // Tanda tangan lama yang diganti/dihapus tidak dipakai lagi.
+  const kept = new Set((row.cert_signers as CertSigner[]).map((x) => x.signature));
+  await removeSignatureFiles(oldSigners.map((x) => x.signature).filter((p) => !kept.has(p)));
 
   revalidateEvents(id);
-  redirect("/admin/events?saved=1");
+  if (session.access.full) redirect("/admin/events?saved=1");
+  const resubmitted = cur.approval_status === "approved" && saved.approval_status === "pending";
+  redirect(`/admin/events/${id}?saved=${submitted || resubmitted ? "submitted" : "1"}`);
 }
 
 export async function deleteEvent(id: string): Promise<{ error?: string }> {
-  await requirePermission("events.manage");
+  await requireEventsAccess();
   const supabase = await createServerSupabase();
+  // RLS: Pengprov (events.manage) semua; pemilik hanya event yang belum disetujui.
   const { data: row, error } = await supabase.from("events").delete().eq("id", id).select("id").maybeSingle();
   if (error) return { error: `Gagal menghapus: ${error.message}` };
-  if (!row) return { error: "Event tidak ditemukan." };
+  if (!row) return { error: "Event tidak ditemukan atau sudah disetujui (hubungi penyetuju untuk menghapusnya)." };
 
   revalidateEvents(id);
   return {};
 }
 
+/** Setujui / tolak event milik Cabang/Klub (RPC review_event; notifikasi ke pemilik). */
+export async function reviewEvent(id: string, approve: boolean, note: string): Promise<{ error?: string }> {
+  await requirePermission("events.review");
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("review_event", { p_id: id, p_approve: approve, p_note: note.trim() || null });
+  if (error) return { error: /review_event/.test(error.message) ? "Fitur persetujuan belum aktif: jalankan migrasi 5800." : error.message };
+  revalidateEvents(id);
+  revalidatePath(`/admin/events/${id}`);
+  return {};
+}
+
 export async function loadMoreEvents(filters: import("./data").EventFilters, page: number) {
-  await requirePermission("events.manage");
+  const session = await requireEventsAccess();
   const { fetchEvents, renderEventRows } = await import("./data");
-  const { rows, hasMore } = await fetchEvents(filters, page);
-  return { rows: renderEventRows(rows, page), hasMore };
+  const { rows, hasMore } = await fetchEvents(session, filters, page);
+  return { rows: renderEventRows(session, rows, page, hasPermission(session, "peserta.manage")), hasMore };
 }
 
 // ---------- Dokumen event (bucket privat dokumen, folder events/<id>/) ----------

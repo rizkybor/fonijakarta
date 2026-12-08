@@ -5,8 +5,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
+  CalendarCheck,
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, MonitorPlay, MapPinned, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X, Images, CalendarRange, PanelTop, Wallet, Mail
+  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, MonitorPlay, MapPinned, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X, Images, CalendarRange, PanelTop, Wallet, Mail, ClipboardList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
@@ -16,8 +17,8 @@ import { ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import { fmtDate } from "@/lib/datetime";
 import type { PermissionKey } from "@/lib/auth/permissions";
 
-/** Tampil bila peran termasuk `roles` ATAU akun punya salah satu hak di `perms`. */
-type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles?: Role[]; perms?: PermissionKey[]; exact?: boolean; group: string };
+/** Tampil bila peran termasuk `roles` ATAU akun punya salah satu hak di `perms`; `need` = hak yang wajib dimiliki juga. */
+type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles?: Role[]; perms?: PermissionKey[]; need?: PermissionKey; exact?: boolean; group: string };
 
 /** Tick tiap menit untuk chip tanggal di topbar (tanpa setState di effect). */
 function subscribeMinute(cb: () => void) { const t = setInterval(cb, 60_000); return () => clearInterval(t); }
@@ -25,19 +26,21 @@ function subscribeMinute(cb: () => void) { const t = setInterval(cb, 60_000); re
 const NAV: Item[] = [
   { group: "Umum", href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["superadmin", "admin", "humas", "cabang"], exact: true },
   { group: "Umum", href: "/admin/klub-saya", label: "Klub saya", icon: Shield, roles: ["klub"] },
+  { group: "Umum", href: "/admin/daftar-event", label: "Daftar event", icon: CalendarCheck, roles: ["klub"], need: "events.register" },
   { group: "Umum", href: "/admin/notifikasi", label: "Notifikasi", icon: Bell, roles: ["superadmin", "admin", "humas", "bendahara", "cabang", "klub"] },
   { group: "Umum", href: "/admin/panduan", label: "Panduan", icon: BookOpen, roles: ["superadmin", "admin", "humas", "bendahara", "cabang", "klub"] },
   { group: "Konten", href: "/admin/beranda", label: "Beranda", icon: MonitorPlay, perms: ["beranda.manage"] },
   { group: "Konten", href: "/admin/wilayah", label: "Wilayah di situs", icon: MapPinned, perms: ["beranda.manage"] },
   { group: "Konten", href: "/admin/menu", label: "Menu & maintenance", icon: PanelTop, perms: ["menu.manage"] },
   { group: "Konten", href: "/admin/berita", label: "Berita", icon: Newspaper, perms: ["berita.manage"] },
-  { group: "Konten", href: "/admin/events", label: "Events", icon: CalendarDays, perms: ["events.manage"] },
+  { group: "Konten", href: "/admin/events", label: "Events", icon: CalendarDays, perms: ["events.manage", "events.own", "events.review"] },
   { group: "Konten", href: "/admin/kalender", label: "Kalender", icon: CalendarRange, perms: ["events.manage"] },
   { group: "Konten", href: "/admin/galeri", label: "Galeri kegiatan", icon: Images, perms: ["galeri.manage"] },
   { group: "Konten", href: "/admin/peta", label: "Galeri peta", icon: Map, perms: ["peta.manage"] },
   { group: "Keanggotaan", href: "/admin/klub", label: "Klub & atlet", icon: Users, perms: ["klub.manage"] },
   { group: "Keanggotaan", href: "/admin/atlet", label: "Rekap atlet", icon: UserRound, perms: ["atlet.view"] },
   { group: "Keanggotaan", href: "/admin/sdm", label: "Tenaga ahli", icon: BadgeCheck, perms: ["sdm.manage"] },
+  { group: "Keanggotaan", href: "/admin/peserta", label: "Peserta event", icon: ClipboardList, perms: ["peserta.manage", "registrasi.checkin", "events.own"] },
   { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan atlet", icon: ClipboardCheck, perms: ["persetujuan.review"] },
   { group: "Keanggotaan", href: "/admin/pengajuan", label: "Pengajuan", icon: FileText, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Keanggotaan", href: "/admin/laporan", label: "Laporan", icon: FileBarChart2, roles: ["superadmin", "admin", "cabang"] },
@@ -86,7 +89,8 @@ export default function AdminShell({
 
   const canSearchAtlet = role === "superadmin" || permissions.includes("atlet.view");
   const canSearch = canSearchAtlet || permissions.includes("berita.manage");
-  const items = NAV.filter((i) => (i.roles?.includes(role) ?? false) || role === "superadmin" && Boolean(i.perms) || (i.perms?.some((p) => permissions.includes(p)) ?? false));
+  const items = NAV.filter((i) => ((i.roles?.includes(role) ?? false) || role === "superadmin" && Boolean(i.perms) || (i.perms?.some((p) => permissions.includes(p)) ?? false))
+    && (!i.need || permissions.includes(i.need)));
   const groups = Array.from(new Set(items.map((i) => i.group)));
   const current = items.find((i) => (i.exact ? pathname === i.href : pathname.startsWith(i.href)));
 

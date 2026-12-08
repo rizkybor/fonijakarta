@@ -6,7 +6,7 @@ import { Check, Loader2, Lock, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS } from "@/lib/auth/roles";
 import { CONFIGURABLE_ROLES, DEFAULT_PERMISSIONS, NOT_APPLICABLE, PERMISSIONS, PERMISSION_GROUPS, SUPERADMIN_ONLY_KEYS, type ConfigurableRole, type PermissionKey } from "@/lib/auth/permissions";
-import { Badge, Table, TableWrap, Td, Th, buttonClass } from "@/components/admin/ui";
+import { Badge, Table, TableWrap, Td, Th } from "@/components/admin/ui";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 import { resetRolePermissions, setPermission } from "./actions";
 
