@@ -49,8 +49,8 @@ const NAV: Item[] = [
   { group: "Organisasi", href: "/admin/pengurus", label: "Pengurus", icon: Network, perms: ["pengurus.manage"] },
   { group: "Organisasi", href: "/admin/partner", label: "Mitra & sponsor", icon: Handshake, perms: ["partner.manage"] },
   { group: "Organisasi", href: "/admin/pengumuman", label: "Pengumuman", icon: Megaphone, perms: ["pengumuman.manage"] },
-  { group: "Organisasi", href: "/admin/akun", label: "Akun", icon: KeyRound, roles: ["superadmin"] },
-  { group: "Organisasi", href: "/admin/peran", label: "Peran & hak", icon: ShieldCheck, roles: ["superadmin"] },
+  { group: "Organisasi", href: "/admin/akun", label: "Akun", icon: KeyRound, perms: ["akun.manage"] },
+  { group: "Organisasi", href: "/admin/peran", label: "Peran & hak", icon: ShieldCheck, perms: ["peran.manage"] },
   { group: "Sistem", href: "/admin/aktivitas", label: "Riwayat aktivitas", icon: History, perms: ["aktivitas.view"] },
   { group: "Sistem", href: "/admin/penyimpanan", label: "Penyimpanan", icon: HardDrive, perms: ["penyimpanan.view"] },
 ];

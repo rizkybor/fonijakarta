@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth/admin";
+import { requireAccountScope } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import RoleForm from "@/components/admin/RoleForm";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Ubah Peran Akun" };
 type Account = { user_id: string; email: string; role: Role; region: string | null; klub_id: string | null };
 
 export default async function EditAkunPage({ params }: { params: Promise<{ userId: string }> }) {
-  const session = await requireRole("superadmin");
+  const session = await requireAccountScope(true);
   const { userId } = await params;
   const supabase = await createServerSupabase();
   const [{ data: accounts }, { data: klubs }] = await Promise.all([

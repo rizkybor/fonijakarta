@@ -97,6 +97,33 @@ export async function requirePermission(...keys: PermissionKey[]): Promise<Admin
 
 export const isProv = (s: AdminSession) => s.role === "superadmin" || s.role === "admin";
 
+/**
+ * Cakupan menu Akun (sama dengan can_manage_accounts()/list_admin_accounts() di migrasi 5300):
+ *  "all"    = superadmin, atau Pengurus Provinsi dengan hak akun.manage (semua akun kecuali superadmin)
+ *  "region" = Pengurus Cabang dengan hak akun.manage (hanya akun Pengurus Klub di wilayahnya: buat, reset sandi, cabut, hapus; tanpa ubah peran)
+ *  null     = tidak berwenang
+ */
+export type AccountScope = "all" | "region" | null;
+export function accountScope(s: AdminSession): AccountScope {
+  if (s.role === "superadmin") return "all";
+  if (!s.permissions.includes("akun.manage")) return null;
+  if (s.role === "admin" || s.role === "humas" || s.role === "bendahara") return "all";
+  if (s.role === "cabang" && s.region) return "region";
+  return null;
+}
+
+/** Wajib boleh membuka menu Akun; `full` = hanya cakupan "all" (mis. ubah peran). */
+export async function requireAccountScope(full = false): Promise<AdminSession & { accountScope: "all" | "region" }> {
+  const session = await requireAdmin();
+  const scope = accountScope(session);
+  if (!scope || (full && scope !== "all")) redirect("/admin?forbidden=1");
+  return { ...session, accountScope: scope };
+}
+
+/** Boleh membuka menu Peran & hak: superadmin, atau Pengurus Provinsi dengan hak peran.manage. */
+export const canManageRoles = (s: AdminSession) =>
+  s.role === "superadmin" || ((s.role === "admin" || s.role === "humas" || s.role === "bendahara") && s.permissions.includes("peran.manage"));
+
 /** Wilayah yang boleh dikelola; null = semua wilayah. */
 export const regionScope = (s: AdminSession): string | null => (s.role === "cabang" ? s.region : null);
 

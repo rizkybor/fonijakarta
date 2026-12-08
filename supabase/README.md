@@ -63,6 +63,8 @@ Supabase CLI belum dipakai di proyek ini, jadi jalankan manual lewat **Dashboard
 | 50 | `20261207005000_event_show_in_calendar.sql` | Pengaturan per event: kolom `events.show_in_calendar` (bawaan true); bila false event tidak dimasukkan ke Kalender Kegiatan di /events |
 | 51 | `20261207005100_kalender_event_link.sql` | Agenda Kalender bisa dikaitkan ke event: kolom `kalender_kegiatan.event_id` (FK ke events, ON DELETE SET NULL, unik); event yang sudah punya agenda terbit tidak tampil dua kali di kalender |
 | 52 | `20261207005200_integration_tokens.sql` | Token integrasi (Instagram): tabel `integration_tokens` privat (RLS tanpa policy, hanya service role); diperpanjang otomatis oleh cron `/api/cron/instagram` |
+| 53 | `20261208005300_akun_peran_delegasi.sql` | Hak baru `akun.manage` & `peran.manage`: Admin Provinsi mendapat seluruh menu Organisasi (Surat, Arsip, Kas Pengprov, Pengurus, Mitra & sponsor, Pengumuman, Akun, Peran & hak); Pengurus Cabang mendapat menu Akun terbatas akun klub di wilayahnya (`can_manage_account`, `list_admin_accounts`). Akun superadmin & hak akun/peran hanya bisa diubah superadmin |
+| 54 | `20261208005400_akun_klub_oleh_cabang.sql` | Pengurus Cabang (hak `akun.manage`) bisa membuat, mereset sandi, mencabut, dan menghapus akun Pengurus Klub HANYA untuk klub di wilayahnya; tidak bisa mengubah peran (hanya email yang belum punya peran). `assign_admin_role` & `remove_admin_role` diperbarui. Butuh migrasi 53 |
 
 Atau sekaligus via psql (connection string ada di Dashboard → Project Settings → Database):
 

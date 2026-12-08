@@ -15,11 +15,11 @@ export type GuideSection = {
 };
 
 export const ROLE_INTRO: Record<Role, { title: string; body: string }> = {
-  superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Hanya superadmin yang bisa membuat akun dan mengatur hak setiap peran di menu Peran & hak; bawaan: struktur pengurus dan mitra hanya superadmin." },
-  admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang. Tidak mengelola akun; hak lain (misalnya pengurus dan mitra) mengikuti pengaturan superadmin di Peran & hak." },
+  superadmin: { title: "Superadmin, Pengurus Provinsi", body: "Akses penuh ke seluruh konten situs, keanggotaan, persetujuan, pengaturan organisasi, dan akun. Satu-satunya yang bisa memberi atau mencabut hak Akun dan Peran & hak, serta mengubah akun superadmin." },
+  admin: { title: "Admin, Pengurus Provinsi", body: "Mengelola seluruh konten situs dan keanggotaan semua wilayah, meninjau pengajuan dari cabang, serta seluruh menu Organisasi: Surat, Arsip, Kas Pengprov, Pengurus, Mitra & sponsor, Pengumuman, Akun (semua akun kecuali superadmin), dan Peran & hak (kecuali hak Akun dan Peran & hak)." },
   humas: { title: "Humas, Pengurus Provinsi", body: "Mengelola komunikasi publik FONI DKI Jakarta: berita, events dan kalender kegiatan, galeri kegiatan, tampilan beranda, mitra & sponsor, serta pengumuman. Dapat melihat delegasi sebagai bahan berita hasil lomba. Tidak mengakses data keanggotaan (klub, atlet, tenaga ahli), persetujuan, laporan, arsip, maupun akun." },
   bendahara: { title: "Bendahara, Pengurus Provinsi", body: "Mengelola buku kas FONI DKI Jakarta: mencatat pemasukan dan pengeluaran, mengunggah bukti/nota, dan menjaga sinkron dua arah dengan spreadsheet TABLE KAS - FONI DKI. Akun ini hanya mengakses menu Kas Pengprov, tanpa konten situs maupun data keanggotaan." },
-  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet (termasuk IOF ID), tenaga ahli, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda." },
+  cabang: { title: "Pengurus Cabang", body: "Mengelola klub, atlet (termasuk IOF ID), tenaga ahli, dan peta di wilayah Anda (mengubah dan menghapus hanya untuk data yang Anda buat sendiri). Meninjau pengajuan dari akun klub di wilayah Anda, mengajukan usulan dan laporan ke Pengurus Provinsi, serta mencetak kartu anggota FIDI untuk atlet dan tenaga ahli di wilayah Anda. Menu Akun untuk akun Pengurus Klub di wilayah Anda: membuat akun, mereset sandi, mencabut akses, dan menghapus akun (peran akun tidak bisa diubah)." },
   klub: { title: "Pengurus Klub", body: "Melihat data klub dan atlet Anda, mengajukan perubahan profil klub (nama, logo, banner, kontak, susunan pengurus) dan data atlet termasuk IOF ID, mengirim pengajuan ke Pengurus Cabang, serta mencetak kartu anggota FIDI untuk atlet klub. Setiap perubahan data berlaku setelah disetujui. Laporan tingkat klub dirangkum oleh Pengurus Cabang." },
 };
 
@@ -255,7 +255,7 @@ export const GUIDE: GuideSection[] = [
       "Menghapus baris di spreadsheet akan menghapus transaksinya di SISDAT pada sinkron berikutnya. Pengaman: bila spreadsheet terbaca kosong, tidak ada yang dihapus.",
       "Hindari mengedit transaksi yang sama di SISDAT dan spreadsheet bersamaan; perubahan yang terakhir disimpan yang berlaku.",
       "Tautan di kolom Link Nota / Bukti (hyperlink atau chip berkas Drive) ikut tersinkron dua arah. Bila tautan lama hilang, gunakan Pulihkan tautan nota dari salinan spreadsheet di halaman Kas Pengprov.",
-      "Hanya Superadmin dan akun Bendahara Pengurus Provinsi yang bisa membuka menu ini.",
+      "Bawaan: Superadmin, Admin, dan Bendahara Pengurus Provinsi yang bisa membuka menu ini (diatur di Peran & hak).",
     ],
   },
   {
@@ -290,14 +290,14 @@ export const GUIDE: GuideSection[] = [
     steps: ["Pilih jenis Pendukung (logo wajib) atau Sponsor (tingkat platinum, gold, silver).", "Gunakan Tampilkan di situs untuk menyembunyikan sementara tanpa menghapus."],
   },
   {
-    id: "akun", title: "Akun", roles: ["superadmin"], href: "/admin/akun",
+    id: "akun", title: "Akun", roles: ["superadmin"], perms: ["akun.manage"], href: "/admin/akun",
     summary: "Membuat akun, menetapkan peran, mereset kata sandi, mencabut, atau menghapus akun.",
     steps: [
       "Isi email dan peran. Untuk Pengurus Cabang pilih wilayah; untuk Pengurus Klub pilih klubnya (satu akun per klub).",
       "Kosongkan kata sandi agar dibuat otomatis. Setelah disimpan, salin email dan sandi yang tampil, lalu kirim ke pemiliknya; sandi tidak ditampilkan lagi.",
       "Reset sandi dari tombol di baris akun. Ubah peran membuka halaman tersendiri. Cabut melepas akses tanpa menghapus user; Hapus menghapus user sepenuhnya.",
     ],
-    tips: ["Satu wilayah hanya satu akun Pengurus Cabang dan satu klub hanya satu akun Pengurus Klub; pilihan yang sudah terpakai dinonaktifkan di form. Cabut akun lama dulu bila ingin mengganti pemegangnya.", "Superadmin tidak bisa dibuat dari halaman ini.", "Jika seseorang melihat pesan 'belum terdaftar sebagai admin' saat login, tetapkan perannya di sini lalu minta login kembali."],
+    tips: ["Satu wilayah hanya satu akun Pengurus Cabang dan satu klub hanya satu akun Pengurus Klub; pilihan yang sudah terpakai dinonaktifkan di form. Cabut akun lama dulu bila ingin mengganti pemegangnya.", "Superadmin tidak bisa dibuat dari halaman ini, dan akun superadmin hanya bisa diubah oleh superadmin.", "Pengurus Cabang hanya mengelola akun Pengurus Klub yang klubnya di wilayahnya: buat akun, reset sandi, cabut, dan hapus. Pengurus Cabang tidak bisa mengubah peran akun, dan email yang sudah dipakai akun lain tidak bisa digunakan. Klub yang belum punya akun tampil di bagian Klub tanpa akun dengan tombol Buat akun.", "Jika seseorang melihat pesan 'belum terdaftar sebagai admin' saat login, tetapkan perannya di sini lalu minta login kembali."],
   },
   {
     id: "pengumuman", title: "Pengumuman", roles: PROV, perms: ["pengumuman.manage"], href: "/admin/pengumuman",
@@ -305,14 +305,14 @@ export const GUIDE: GuideSection[] = [
     steps: ["Klik Buat pengumuman, isi judul dan isi singkat, pilih jenis (informasi, kabar baik, perhatian, penting).", "Centang penerima dan atur jadwal bila perlu; gambar banner opsional.", "Gunakan Nonaktifkan untuk menyembunyikan tanpa menghapus."],
   },
   {
-    id: "peran", title: "Peran & hak akses", roles: ["superadmin"], href: "/admin/peran",
-    summary: "Matriks menu dan tindakan per peran (Admin, Pengurus Cabang, Pengurus Klub). Superadmin selalu memiliki semua hak dan tidak bisa diubah.",
+    id: "peran", title: "Peran & hak akses", roles: ["superadmin"], perms: ["peran.manage"], href: "/admin/peran",
+    summary: "Matriks menu dan tindakan per peran (Admin, Humas, Bendahara, Pengurus Cabang, Pengurus Klub). Superadmin selalu memiliki semua hak dan tidak bisa diubah.",
     steps: [
       "Klik sakelar pada baris hak dan kolom peran. Perubahan tersimpan seketika dan langsung berlaku untuk semua akun peran itu, termasuk pembatasan di database.",
       "Tanda Diubah berarti berbeda dari bawaan sistem. Klik Kembalikan bawaan di kepala kolom untuk mengembalikan seluruh hak peran tersebut.",
       "Hak Pengurus Cabang tetap dibatasi ke wilayahnya sendiri meski diberi hak kelola.",
     ],
-    tips: ["Hak kelola akun dan peran hanya untuk superadmin dan tidak bisa didelegasikan.", "Untuk memberi hak berbeda pada satu orang, ubah perannya di menu Akun."],
+    tips: ["Hak Akun dan Peran & hak hanya bisa diubah superadmin (sakelarnya terkunci untuk akun lain).", "Untuk memberi hak berbeda pada satu orang, ubah perannya di menu Akun."],
   },
   {
     id: "aktivitas", title: "Riwayat aktivitas", roles: ["superadmin"], perms: ["aktivitas.view"], href: "/admin/aktivitas",

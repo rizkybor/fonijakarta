@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
-import { regionScope, requirePermission } from "@/lib/auth/admin";
+import { accountScope, regionScope, requirePermission } from "@/lib/auth/admin";
 import PageHeader from "@/components/admin/PageHeader";
 import ExportButtons from "@/components/admin/ExportButtons";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -56,7 +56,7 @@ export default async function AdminKlubPage({
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-slate-600">
         <KeyRound className="h-4 w-4 text-foni-orange" />
         <span><b className="text-foni-navy">{withAccount}</b> dari <b className="text-foni-navy">{totalKlub}</b> klub sudah punya akun Pengurus Klub{totalKlub - withAccount > 0 ? `, ${totalKlub - withAccount} belum` : ""}.</span>
-        {session.role === "cabang" && totalKlub - withAccount > 0 ? <span className="text-slate-400">Klik Ajukan akun pada klub yang belum punya; akun dibuat setelah disetujui Pengurus Provinsi.</span> : null}
+        {session.role === "cabang" && totalKlub - withAccount > 0 ? <span className="text-slate-400">{accountScope(session) ? "Klik Buat akun pada klub yang belum punya akun." : "Klik Ajukan akun pada klub yang belum punya; akun dibuat setelah disetujui Pengurus Provinsi."}</span> : null}
         {totalKlub - withAccount > 0 ? <Link href="/admin/klub?account=0" className="font-semibold text-foni-navy hover:underline">Lihat yang belum</Link> : null}
       </div>
 
@@ -77,7 +77,7 @@ export default async function AdminKlubPage({
             </thead>
             <InfiniteTable
               key={JSON.stringify(filters)}
-              initial={{ rows: renderKlubRows(first.rows, 1, accounts, session.role, session.userId), hasMore: first.hasMore }}
+              initial={{ rows: renderKlubRows(first.rows, 1, accounts, session.role, session.userId, accountScope(session) !== null), hasMore: first.hasMore }}
               loadMore={loadMoreKlub.bind(null, filters)}
               colSpan={7}
               empty={<ListEmpty filtered={Object.values(filters).some(Boolean)} resetHref="/admin/klub" noun="klub" createHref="/admin/klub/new" createLabel="Tambah klub" />}

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { regionScope, assertRegion, requirePermission, assertOwner, type AdminSession } from "@/lib/auth/admin";
+import { accountScope, regionScope, assertRegion, requirePermission, assertOwner, type AdminSession } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { iofIdTaken, athleteSaveError } from "@/lib/athleteIof";
 import { athleteFormSchema, klubSchema, splitAthleteInput, splitKlubInput, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
@@ -202,5 +202,5 @@ export async function loadMoreKlub(filters: import("./data").KlubFilters, page: 
   const { fetchKlub, fetchKlubAccounts, renderKlubRows } = await import("./data");
   const accounts = await fetchKlubAccounts();
   const { rows, hasMore } = await fetchKlub(filters, page, regionScope(session), accounts);
-  return { rows: renderKlubRows(rows, page, accounts, session.role, session.userId), hasMore };
+  return { rows: renderKlubRows(rows, page, accounts, session.role, session.userId, accountScope(session) !== null), hasMore };
 }

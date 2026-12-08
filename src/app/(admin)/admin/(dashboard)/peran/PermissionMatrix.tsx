@@ -5,22 +5,27 @@ import { useRouter } from "next/navigation";
 import { Check, Loader2, Lock, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS } from "@/lib/auth/roles";
-import { CONFIGURABLE_ROLES, DEFAULT_PERMISSIONS, PERMISSIONS, PERMISSION_GROUPS, type ConfigurableRole, type PermissionKey } from "@/lib/auth/permissions";
+import { CONFIGURABLE_ROLES, DEFAULT_PERMISSIONS, NOT_APPLICABLE, PERMISSIONS, PERMISSION_GROUPS, SUPERADMIN_ONLY_KEYS, type ConfigurableRole, type PermissionKey } from "@/lib/auth/permissions";
 import { Badge, Table, TableWrap, Td, Th, buttonClass } from "@/components/admin/ui";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 import { resetRolePermissions, setPermission } from "./actions";
 
 type Grants = Record<ConfigurableRole, PermissionKey[]>;
-const ROLE_SHORT: Record<string, string> = { superadmin: "Superadmin", admin: "Admin", cabang: "Pengurus Cabang", klub: "Pengurus Klub" };
+const ROLE_SHORT: Record<string, string> = { superadmin: "Superadmin", admin: "Admin", humas: "Humas", bendahara: "Bendahara", cabang: "Pengurus Cabang", klub: "Pengurus Klub" };
 
-export default function PermissionMatrix({ grants }: { grants: Grants }) {
+export default function PermissionMatrix({ grants, isSuperadmin }: { grants: Grants; isSuperadmin: boolean }) {
   const router = useRouter();
   const ask = useConfirm();
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [optimistic, apply] = useOptimistic(grants, (state: Grants, u: { role: ConfigurableRole; key: PermissionKey; allowed: boolean } | { role: ConfigurableRole; reset: true }) => {
-    if ("reset" in u) return { ...state, [u.role]: [...DEFAULT_PERMISSIONS[u.role]] };
+    if ("reset" in u) {
+      // Non-superadmin: hak akun/peran tidak ikut dikembalikan (dikunci).
+      const keep = isSuperadmin ? [] : state[u.role].filter((k) => SUPERADMIN_ONLY_KEYS.includes(k));
+      const base = DEFAULT_PERMISSIONS[u.role].filter((k) => isSuperadmin || !SUPERADMIN_ONLY_KEYS.includes(k));
+      return { ...state, [u.role]: [...base, ...keep] };
+    }
     const cur = state[u.role].filter((k) => k !== u.key);
     return { ...state, [u.role]: u.allowed ? [...cur, u.key] : cur };
   });
@@ -78,7 +83,7 @@ export default function PermissionMatrix({ grants }: { grants: Grants }) {
           </thead>
           <tbody>
             {PERMISSION_GROUPS.map((g) => (
-              <GroupRows key={g} group={g} has={has} toggle={toggle} busy={busy} pending={pending} />
+              <GroupRows key={g} group={g} has={has} toggle={toggle} busy={busy} pending={pending} isSuperadmin={isSuperadmin} />
             ))}
           </tbody>
         </Table>
@@ -87,7 +92,7 @@ export default function PermissionMatrix({ grants }: { grants: Grants }) {
   );
 }
 
-function GroupRows({ group, has, toggle, busy, pending }: { group: string; has: (r: ConfigurableRole, k: PermissionKey) => boolean; toggle: (r: ConfigurableRole, k: PermissionKey) => void; busy: string | null; pending: boolean }) {
+function GroupRows({ group, has, toggle, busy, pending, isSuperadmin }: { group: string; has: (r: ConfigurableRole, k: PermissionKey) => boolean; toggle: (r: ConfigurableRole, k: PermissionKey) => void; busy: string | null; pending: boolean; isSuperadmin: boolean }) {
   return (
     <>
       <tr className="bg-slate-50/80"><td colSpan={2 + CONFIGURABLE_ROLES.length} className="px-4 py-1.5 text-[10.5px] font-bold uppercase tracking-widest text-slate-400">{group}</td></tr>
@@ -100,6 +105,8 @@ function GroupRows({ group, has, toggle, busy, pending }: { group: string; has: 
           <Td align="center"><span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-foni-navy text-white"><Check className="h-3.5 w-3.5" /></span></Td>
           {CONFIGURABLE_ROLES.map((r) => {
             const on = has(r, p.key), isDefault = DEFAULT_PERMISSIONS[r].includes(p.key), loading = busy === `${r}:${p.key}`;
+            if (NOT_APPLICABLE[r]?.includes(p.key) && !on) return <Td key={r} align="center"><span className="text-[12px] text-slate-300" title="Tidak berlaku untuk peran ini">–</span></Td>;
+            const locked = !isSuperadmin && SUPERADMIN_ONLY_KEYS.includes(p.key);
             return (
               <Td key={r} align="center">
                 <button
@@ -107,13 +114,14 @@ function GroupRows({ group, has, toggle, busy, pending }: { group: string; has: 
                   role="switch"
                   aria-checked={on}
                   aria-label={`${p.label} untuk ${ROLE_SHORT[r]}`}
-                  disabled={pending}
+                  disabled={pending || locked}
                   onClick={() => toggle(r, p.key)}
                   className={cn(
                     "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-foni-orange/60 disabled:cursor-wait",
+                    locked && "cursor-not-allowed! opacity-60",
                     on ? "bg-foni-navy" : "bg-slate-200 hover:bg-slate-300",
                   )}
-                  title={isDefault !== on ? "Berbeda dari bawaan" : undefined}
+                  title={locked ? "Hanya superadmin yang bisa mengubah hak ini" : isDefault !== on ? "Berbeda dari bawaan" : undefined}
                 >
                   <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded-full bg-white shadow transition-transform", on ? "translate-x-5" : "translate-x-0.5")}>
                     {loading ? <Loader2 className="h-3 w-3 animate-spin text-slate-400" /> : null}
