@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
@@ -8,7 +8,7 @@ import { participantSchema, type ParticipantInput } from "@/lib/validations/part
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import {
   normalizeClass, normalizeGender, normKlub, normName, normPhone, parseBirthYear, parsePastedTable, suggestClass,
-  type CheckinRow, type OriginType, type ParticipantStatus,
+  type CheckinRow, type OriginType, type ParticipantRow, type ParticipantStatus,
 } from "@/lib/participants";
 import { computeSync, eventYear, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta, scopeError, type PesertaEvent, type PesertaSession, type ScopedKlub } from "./data";
 
@@ -16,10 +16,50 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const likeExact = (v: string) => v.replace(/[\\%_]/g, (m) => `\\${m}`);
 const revalidate = (eventId: string) => { revalidatePath(`/admin/peserta/${eventId}`); revalidatePath(`/admin/peserta/${eventId}/registrasi-ulang`); revalidatePath("/admin/peserta"); };
 
-export type ParticipantFormState = (FormState<ParticipantInput> & { ok?: boolean }) | undefined;
+export type ParticipantFormState = (FormState<ParticipantInput> & { ok?: boolean; saved?: string; at?: number }) | undefined;
 
 /** Tambah / ubah peserta. onsite = daftar di tempat (langsung berstatus Hadir, kembali ke layar registrasi ulang). */
 export async function saveParticipant(eventId: string, pid: string | null, onsite: boolean, _prev: ParticipantFormState, formData: FormData): Promise<ParticipantFormState> {
+  const r = await persistParticipant(eventId, pid, onsite, formData);
+  if (!r?.ok) return r;
+  if (onsite && !pid) redirect(`/admin/peserta/${eventId}/registrasi-ulang?added=${encodeURIComponent(r.saved ?? "")}`);
+  redirect(`/admin/peserta/${eventId}?saved=1`);
+}
+
+/**
+ * Tambah / ubah peserta dari panel samping di halaman peserta: tanpa pindah halaman, daftar diperbarui lewat refresh().
+ * Ubah: id peserta dikirim di field _pid (diperiksa ulang lewat event_id + RLS).
+ */
+export async function saveParticipantInline(eventId: string, _prev: ParticipantFormState, formData: FormData): Promise<ParticipantFormState> {
+  const raw = String(formData.get("_pid") ?? "");
+  if (raw && !UUID.test(raw)) return { error: "Peserta tidak valid." };
+  const r = await persistParticipant(eventId, raw || null, false, formData);
+  if (r?.ok) refresh();
+  return r;
+}
+
+/** Data satu peserta untuk panel Ubah (klub peserta ikut dikirim bila tidak ada di daftar klub sesi). */
+export async function participantForEdit(eventId: string, pid: string): Promise<{ row?: ParticipantRow; klub?: ScopedKlub | null; error?: string }> {
+  const session = await requirePeserta("manage", eventId);
+  if (!UUID.test(pid)) return { error: "Peserta tidak valid." };
+  const evt = await fetchPesertaEvent(eventId);
+  if (!evt) return { error: "Event tidak ditemukan." };
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.from("event_participants").select("*").eq("id", pid).eq("event_id", eventId).maybeSingle();
+  if (!data) return { error: "Peserta tidak ditemukan atau di luar cakupan Anda." };
+  const row = data as ParticipantRow;
+  let klub: ScopedKlub | null = null;
+  if (row.klub_id) {
+    const scoped = await fetchScopedKlubs(session, evt);
+    if (!scoped.some((k) => k.id === row.klub_id)) {
+      const { data: k } = await supabase.from("klub").select("id, name, region, registered").eq("id", row.klub_id).maybeSingle();
+      if (k) klub = { ...(k as ScopedKlub), registered: Boolean(k.registered) };
+    }
+  }
+  return { row, klub };
+}
+
+async function persistParticipant(eventId: string, pid: string | null, onsite: boolean, formData: FormData): Promise<ParticipantFormState> {
   const session = await requirePeserta("manage", eventId);
   const evt = await fetchPesertaEvent(eventId);
   if (!evt) return { error: "Event tidak ditemukan." };
@@ -105,8 +145,7 @@ export async function saveParticipant(eventId: string, pid: string | null, onsit
     return { error: migrationHint(error.message) ?? "Gagal menyimpan." };
   }
   revalidate(eventId);
-  if (onsite && !pid) redirect(`/admin/peserta/${eventId}/registrasi-ulang?added=${encodeURIComponent(row.name)}`);
-  redirect(`/admin/peserta/${eventId}?saved=1`);
+  return { ok: true, saved: row.name, at: Date.now() };
 }
 
 export async function deleteParticipant(eventId: string, pid: string): Promise<{ error?: string }> {

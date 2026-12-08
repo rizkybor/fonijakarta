@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
-import { AlertTriangle, BadgeCheck, Loader2 } from "lucide-react";
+import { useActionState, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { AlertTriangle, BadgeCheck, Loader2, Plus } from "lucide-react";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import SubmitRow from "@/components/admin/SubmitRow";
-import { Notice, selectClass, textareaClass } from "@/components/admin/ui";
+import { Notice, buttonClass, selectClass, textareaClass } from "@/components/admin/ui";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { ORIGIN_TYPES, PARTICIPANT_STATUSES, rupiah, suggestClass, type OriginType, type ParticipantRow, type ParticipantStatus } from "@/lib/participants";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type RegistrationMode } from "@/lib/validations/events";
@@ -13,7 +13,7 @@ import type { KlubAthlete, ParticipantFormState } from "@/app/(admin)/admin/(das
 type Klub = { id: string; name: string; region: string; registered: boolean };
 
 export default function ParticipantForm({
-  action, loadAthletes, klubs, mode, eventYear, initial, onsite = false, isCabang = false, cancelHref, payment = null,
+  action, loadAthletes, klubs, mode, eventYear, initial, onsite = false, isCabang = false, cancelHref, payment = null, inline, defaultKlubId,
 }: {
   action: (prev: ParticipantFormState, formData: FormData) => Promise<ParticipantFormState>;
   loadAthletes: (klubId: string) => Promise<{ athletes: KlubAthlete[]; error?: string }>;
@@ -26,12 +26,17 @@ export default function ParticipantForm({
   cancelHref: string;
   /** Event berbayar: biaya default per peserta. null = event gratis. */
   payment?: { fee: number } | null;
+  /** Mode panel samping: tidak pindah halaman; onSaved dipanggil setelah tersimpan (again = "Simpan & tambah lagi"). */
+  inline?: { onSaved: (name: string, again: boolean, klubId: string) => void; onCancel: () => void };
+  /** Klub terpilih awal (mis. sama dengan peserta sebelumnya saat "tambah lagi"). */
+  defaultKlubId?: string;
 }) {
   const [state, formAction, pending] = useActionState<ParticipantFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
   const klubOnly = mode !== "umum" || isCabang;
   const [origin, setOrigin] = useState<OriginType>(initial?.origin_type ?? (klubOnly ? "klub" : "klub"));
-  const [klubId, setKlubId] = useState(initial?.klub_id ?? "");
+  const [klubId, setKlubId] = useState(initial?.klub_id ?? defaultKlubId ?? "");
+  const again = useRef(false);
   const [athleteId, setAthleteId] = useState(initial?.athlete_id ?? "");
   const [athletes, setAthletes] = useState<KlubAthlete[] | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -44,6 +49,12 @@ export default function ParticipantForm({
   const [payStatus, setPayStatus] = useState<PaymentStatus>(initial?.payment_status ?? "unpaid");
   const [feeText, setFeeText] = useState(initial?.fee_amount != null ? String(initial.fee_amount) : "");
   const due = Number(feeText.replace(/\D/g, "")) || payment?.fee || 0;
+
+  useEffect(() => {
+    if (state?.ok && inline) inline.onSaved(state.saved ?? "", again.current, klubId);
+    // Hanya saat hasil simpan baru (state.at) masuk.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.at]);
 
   useEffect(() => {
     if (!klubId) return;
@@ -71,9 +82,11 @@ export default function ParticipantForm({
   const selectableKlubs = klubs.filter((k) => mode === "umum" || k.registered || k.id === initial?.klub_id);
 
   return (
-    <form action={formAction} className="max-w-3xl space-y-5">
+    <form action={formAction} className={inline ? "flex min-h-full flex-col" : "max-w-3xl space-y-5"}>
+      <Body inline={Boolean(inline)}>
       <input type="hidden" name="origin_type" value={useKlub ? "klub" : origin} />
       <input type="hidden" name="athlete_id" value={useKlub ? athleteId : ""} />
+      {inline && initial ? <input type="hidden" name="_pid" value={initial.id} /> : null}
 
       <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="text-[14px] font-semibold text-slate-900">Asal peserta</h2>
@@ -225,7 +238,28 @@ export default function ParticipantForm({
         </section>
       ) : null}
 
-      <SubmitRow pending={pending} cancelHref={cancelHref} error={state?.error} />
+      </Body>
+      {inline ? (
+        <div className="sticky bottom-0 z-10 space-y-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-5">
+          {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button type="button" onClick={inline.onCancel} className={`${buttonClass("ghost", "md")} mr-auto`}>Batal</button>
+            {initial ? null : (
+              <button type="submit" disabled={pending} onClick={() => { again.current = true; }} className={buttonClass("secondary", "md")}>
+                <Plus className="h-4 w-4" /> <span className="hidden sm:inline">Simpan &amp;</span> tambah lagi
+              </button>
+            )}
+            <button type="submit" disabled={pending} onClick={() => { again.current = false; }} className={buttonClass("primary", "md")}>
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Simpan
+            </button>
+          </div>
+        </div>
+      ) : <SubmitRow pending={pending} cancelHref={cancelHref} error={state?.error} />}
     </form>
   );
+}
+
+/** Panel samping: isi form bisa di-scroll, tombol simpan menempel di bawah. */
+function Body({ inline, children }: { inline: boolean; children: ReactNode }) {
+  return inline ? <div className="flex-1 space-y-4 p-4 sm:p-5 [&>section]:p-4">{children}</div> : <>{children}</>;
 }
