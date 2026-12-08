@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { AlertTriangle, Check, CloudOff, Loader2, RefreshCw, ScanLine, Search, UserPlus, Undo2, Wallet, X } from "lucide-react";
+import ParticipantForm from "@/components/admin/ParticipantForm";
 import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
@@ -15,6 +15,13 @@ const QrScanner = dynamic(() => import("@/components/admin/QrScanner"), { ssr: f
 type SetResult = { error?: string; status?: ParticipantStatus; checked_in_at?: string | null; already?: boolean };
 type Pending = { id: string; status: "checked_in" | "registered"; at: string };
 type Tab = "semua" | "belum" | "hadir" | "bayar";
+type Side = "scan" | "add" | null;
+export type OnsiteForm = Omit<ComponentProps<typeof ParticipantForm>, "inline" | "defaultKlubId" | "defaultName" | "cancelHref" | "initial" | "onsite">;
+
+/** ≥ lg (1024px): panel samping di kanan; di bawahnya pemindai layar penuh & form dari bawah. */
+const DESKTOP = "(min-width: 1024px)";
+const subscribeMq = (cb: () => void) => { const m = window.matchMedia(DESKTOP); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); };
+const useDesktop = () => useSyncExternalStore(subscribeMq, () => window.matchMedia(DESKTOP).matches, () => false);
 
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) : "");
 
@@ -23,18 +30,22 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("id
  * disegarkan berkala agar beberapa meja saling melihat. Bila sinyal putus, tanda hadir disimpan di perangkat
  * dan dikirim otomatis saat koneksi kembali.
  */
-export default function CheckinBoard({ eventId, initial, loadError, loadRows, setStatus, canAdd, added, payment = null, pay }: {
+export default function CheckinBoard({ eventId, initial, loadError, loadRows, setStatus, added, payment = null, pay, header, addForm }: {
   eventId: string;
   initial: CheckinRow[];
   loadError?: string;
   loadRows: () => Promise<{ rows: CheckinRow[]; error?: string }>;
   setStatus: (pid: string, status: "checked_in" | "registered" | "no_show") => Promise<SetResult>;
-  canAdd: boolean;
   added?: string;
   /** Event berbayar: { onsite } (boleh bayar di tempat). null = gratis. */
   payment?: { onsite: boolean } | null;
   pay?: (pid: string, method: PayMethod, amount: number, checkin: boolean) => Promise<CheckinPayResult>;
+  /** Judul halaman (ikut melebar saat panel samping terbuka). */
+  header?: ReactNode;
+  /** Daftar di tempat (hak kelola peserta); tanpa ini tombolnya disembunyikan. */
+  addForm?: OnsiteForm;
 }) {
+  const canAdd = Boolean(addForm);
   const ask = useConfirm();
   const storeKey = `foni-checkin-queue:${eventId}`;
   const [rows, setRows] = useState(initial);
@@ -46,7 +57,12 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
   const [offline, setOffline] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncErr, setSyncErr] = useState(loadError ?? null);
-  const [scanning, setScanning] = useState(false);
+  const [side, setSide] = useState<Side>(null);
+  const scanning = side === "scan";
+  const desktop = useDesktop();
+  const [formKey, setFormKey] = useState(0);
+  const [addName, setAddName] = useState("");
+  const [lastKlub, setLastKlub] = useState("");
   const [payFor, setPayFor] = useState<CheckinRow | null>(null);
   const [paying, setPaying] = useState(false);
   const isPaidEvent = Boolean(payment);
@@ -78,20 +94,22 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
     setOffline(left.length > 0);
   }, [setStatus, applyLocal, saveQueue]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<CheckinRow[] | null> => {
     setSyncing(true);
     try {
       const r = await loadRows();
-      if (r.error) { setSyncErr(r.error); return; }
+      if (r.error) { setSyncErr(r.error); return null; }
       setSyncErr(null); setOffline(false);
       const pend = new Map(queueRef.current.map((p) => [p.id, p]));
-      setRows(r.rows.map((x) => { const p = pend.get(x.id); return p ? { ...x, status: p.status, checked_in_at: p.status === "checked_in" ? p.at : null } : x; }));
-    } catch { setOffline(true); } finally { setSyncing(false); }
+      const next = r.rows.map((x) => { const p = pend.get(x.id); return p ? { ...x, status: p.status, checked_in_at: p.status === "checked_in" ? p.at : null } : x; });
+      setRows(next);
+      return next;
+    } catch { setOffline(true); return null; } finally { setSyncing(false); }
   }, [loadRows]);
 
   // Pulihkan antrean dari perangkat, lalu sinkron berkala (15 dtk) + saat koneksi kembali.
   useEffect(() => {
-    const tick = () => { void flush().then(refresh); };
+    const tick = () => { void flush().then(() => refresh()); };
     // Antrean tersimpan (mis. halaman dimuat ulang saat offline): tampilkan lalu langsung coba kirim.
     const restore = setTimeout(() => {
       try {
@@ -138,6 +156,19 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
   const attend = (r: CheckinRow, fromScan = false) => {
     if (unpaid(r)) { setFlash({ id: r.id, tone: "warn", text: `${r.name} belum bayar (${rupiah(r.amount_due)}).` }); setPayFor(r); return; }
     void mark(r, "checked_in", fromScan);
+  };
+
+  const openAdd = (name = "") => {
+    setAddName(name); setFormKey((k) => k + 1); setSide("add");
+  };
+  /** Daftar di tempat tersimpan: muat ulang daftar, sorot peserta baru, kosongkan form bila "tambah lagi". */
+  const onAdded = async (name: string, again: boolean, klubId: string) => {
+    setFlash({ tone: "ok", text: `${name} ditambahkan dan langsung tercatat hadir.` });
+    setQ("");
+    if (again) { setLastKlub(klubId); setAddName(""); setFormKey((k) => k + 1); } else setSide(null);
+    const next = await refresh();
+    const row = next?.filter((r) => r.name === name && r.status === "checked_in").sort((a, b) => (b.checked_in_at ?? "").localeCompare(a.checked_in_at ?? ""))[0];
+    if (row) setFlash({ id: row.id, tone: "ok", text: `${name}${row.class ? ` · ${row.class}` : ""} ditambahkan dan langsung tercatat hadir.` });
   };
 
   const doPay = async (r: CheckinRow, method: PayMethod, amount: number) => {
@@ -194,9 +225,18 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
   }, [rows, q, tab]);
   const LIMIT = 80;
 
+  const split = desktop && side !== null;
+  const onsiteForm = addForm ? (
+    <ParticipantForm key={formKey} {...addForm} onsite cancelHref="#" defaultName={addName || undefined} defaultKlubId={lastKlub || undefined}
+      inline={{ onSaved: (n, again, k) => void onAdded(n, again, k), onCancel: () => setSide(null) }} />
+  ) : null;
+
   return (
-    <div className="mx-auto max-w-3xl">
-      {scanning ? <QrScanner onCode={onScan} onClose={() => setScanning(false)} feedback={flash} /> : null}
+    <div className={cn("mx-auto transition-[max-width] duration-200", split ? "max-w-6xl" : "max-w-3xl")}>
+      {header}
+      <div className={cn(split && "grid grid-cols-[minmax(0,1fr)_minmax(360px,420px)] items-start gap-5")}>
+      <div className="min-w-0">
+      {scanning && !desktop ? <QrScanner onCode={onScan} onClose={() => setSide(null)} feedback={flash} /> : null}
       {payFor ? (
         <CheckinPayDialog row={payFor} onsite={Boolean(payment?.onsite)} busy={paying}
           onPay={(m, a) => void doPay(payFor, m, a)}
@@ -215,11 +255,17 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
             {offline || queue.length ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-800"><CloudOff className="h-3.5 w-3.5" />{queue.length ? `${queue.length} belum tersinkron` : "Offline"}</span>
             ) : null}
-            <button type="button" onClick={() => void flush().then(refresh)} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-foni-navy" title="Segarkan" aria-label="Segarkan data">
+            <button type="button" onClick={() => void flush().then(() => refresh())} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-foni-navy" title="Segarkan" aria-label="Segarkan data">
               <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
             </button>
-            <button type="button" onClick={() => { setFlash(null); setScanning(true); }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-[12.5px] font-semibold text-white hover:bg-emerald-700"><ScanLine className="h-4 w-4" /> Scan QR</button>
-            {canAdd ? <Link href={`/admin/peserta/${eventId}/tambah?onsite=1`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foni-navy px-3 text-[12.5px] font-semibold text-white hover:bg-foni-navy/90"><UserPlus className="h-4 w-4" /><span className="hidden sm:inline">Daftar di tempat</span></Link> : null}
+            <button type="button" aria-pressed={scanning} onClick={() => { setFlash(null); setSide(scanning ? null : "scan"); }}
+              className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold text-white", scanning ? "bg-emerald-800 ring-2 ring-emerald-300" : "bg-emerald-600 hover:bg-emerald-700")}><ScanLine className="h-4 w-4" /> Scan QR</button>
+            {canAdd ? (
+              <button type="button" aria-pressed={side === "add"} onClick={() => (side === "add" ? setSide(null) : openAdd())}
+                className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold text-white", side === "add" ? "bg-foni-navy/80 ring-2 ring-foni-orange/60" : "bg-foni-navy hover:bg-foni-navy/90")}>
+                <UserPlus className="h-4 w-4" /><span className="hidden sm:inline">Daftar di tempat</span>
+              </button>
+            ) : null}
           </div>
         </div>
         <div className="relative">
@@ -250,7 +296,7 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
       <ul className="mt-3 space-y-2 pb-10">
         {shown.length === 0 ? (
           <li className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-[13.5px] text-slate-500">
-            {q ? <>Tidak ada peserta cocok dengan &quot;{q}&quot;.{canAdd ? <> Belum terdaftar? <Link href={`/admin/peserta/${eventId}/tambah?onsite=1`} className="font-semibold text-foni-navy underline">Daftar di tempat</Link>.</> : null}</> : tab === "hadir" ? "Belum ada peserta yang hadir." : "Tidak ada peserta."}
+            {q ? <>Tidak ada peserta cocok dengan &quot;{q}&quot;.{canAdd ? <> Belum terdaftar? <button type="button" onClick={() => openAdd(q.trim())} className="font-semibold text-foni-navy underline">Daftar di tempat</button>.</> : null}</> : tab === "hadir" ? "Belum ada peserta yang hadir." : "Tidak ada peserta."}
           </li>
         ) : shown.slice(0, LIMIT).map((r) => {
           const note = memberNote({ klub_name: r.klub_name, has_athlete: r.has_athlete, has_fidi: r.has_fidi });
@@ -305,6 +351,51 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
         })}
         {shown.length > LIMIT ? <li className="py-2 text-center text-[12.5px] text-slate-400">Menampilkan {LIMIT} dari {shown.length}. Ketik nama untuk mempersempit.</li> : null}
       </ul>
+      </div>
+
+      {/* Panel kanan (desktop): pemindai QR atau daftar di tempat, daftar tetap terlihat di kiri. */}
+      {split ? (
+        <aside className="sticky top-[4.5rem] max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-xl">
+          {scanning ? (
+            <div className="space-y-2">
+              <QrScanner variant="panel" onCode={onScan} onClose={() => setSide(null)} feedback={flash} />
+              <p className="px-1 text-[12px] text-slate-500">Hasil pindai langsung tercatat di daftar sebelah kiri. Peserta belum bayar akan dimintai pembayaran dulu.</p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
+              <PanelHead title="Daftar di tempat" onClose={() => setSide(null)} />
+              {onsiteForm}
+            </div>
+          )}
+        </aside>
+      ) : null}
+      </div>
+
+      {/* HP/tablet: form daftar di tempat sebagai lembar dari bawah. */}
+      {side === "add" && !desktop ? (
+        <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Daftar di tempat">
+          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setSide(null)} />
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[94dvh] flex-col overflow-y-auto overscroll-contain rounded-t-2xl bg-slate-50 shadow-2xl">
+            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur">
+              <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300" aria-hidden />
+              <PanelHead title="Daftar di tempat" onClose={() => setSide(null)} />
+            </div>
+            {onsiteForm}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PanelHead({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
+      <div>
+        <h2 className="text-[14.5px] font-semibold text-slate-900">{title}</h2>
+        <p className="text-[11.5px] text-slate-500">Peserta langsung tercatat hadir setelah disimpan.</p>
+      </div>
+      <button type="button" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-slate-400 hover:bg-slate-100" aria-label="Tutup"><X className="h-4 w-4" /></button>
     </div>
   );
 }

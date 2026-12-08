@@ -9,10 +9,12 @@ type DetectorCtor = { new (o: { formats: string[] }): Detector; getSupportedForm
 export type ScanFeedback = { tone: "ok" | "warn" | "err"; text: string } | null;
 
 /**
- * Pemindai QR layar penuh memakai kamera belakang HP. Memakai BarcodeDetector bawaan peramban bila ada
+ * Pemindai QR memakai kamera belakang HP (variant "full": layar penuh) atau kamera laptop/tablet di panel samping
+ * (variant "panel"). Memakai BarcodeDetector bawaan peramban bila ada
  * (Chrome Android), selain itu jsQR (Safari iPhone). Kode yang sama diabaikan selama 3 detik agar tidak dobel.
  */
-export default function QrScanner({ onCode, onClose, feedback }: { onCode: (code: string) => void; onClose: () => void; feedback: ScanFeedback }) {
+export default function QrScanner({ onCode, onClose, feedback, variant = "full" }: { onCode: (code: string) => void; onClose: () => void; feedback: ScanFeedback; variant?: "full" | "panel" }) {
+  const panel = variant === "panel";
   const videoRef = useRef<HTMLVideoElement>(null);
   const cb = useRef(onCode);
   const [error, setError] = useState<string | null>(null);
@@ -81,12 +83,13 @@ export default function QrScanner({ onCode, onClose, feedback }: { onCode: (code
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label="Pindai QR kartu FIDI atau tiket">
-      <div className="flex items-center justify-between px-4 py-3">
+    <div className={panel ? "flex flex-col overflow-hidden rounded-xl bg-black text-white shadow-lg" : "fixed inset-0 z-[60] flex flex-col bg-black text-white"}
+      role={panel ? "region" : "dialog"} aria-modal={panel ? undefined : true} aria-label="Pindai QR kartu FIDI atau tiket">
+      <div className={cn("flex items-center justify-between px-4", panel ? "py-2.5" : "py-3")}>
         <span className="text-[14px] font-semibold">Pindai QR FIDI / tiket</span>
-        <button type="button" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Tutup pemindai"><X className="h-5 w-5" /></button>
+        <button type="button" onClick={onClose} className={cn("grid place-items-center rounded-full bg-white/10 hover:bg-white/20", panel ? "h-8 w-8" : "h-10 w-10")} aria-label="Tutup pemindai"><X className={panel ? "h-4 w-4" : "h-5 w-5"} /></button>
       </div>
-      <div className="relative flex-1 overflow-hidden">
+      <div className={cn("relative overflow-hidden", panel ? "aspect-[4/3]" : "flex-1")}>
         <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
         {ready ? (
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -96,7 +99,7 @@ export default function QrScanner({ onCode, onClose, feedback }: { onCode: (code
         {error ? <div className="absolute inset-x-4 top-1/3 rounded-xl bg-red-600/90 px-4 py-3 text-center text-[14px] font-medium">{error}</div> : null}
         {!ready && !error ? <div className="absolute inset-0 grid place-items-center text-[13px] text-white/70">Membuka kamera…</div> : null}
       </div>
-      <div className="px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-3">
+      <div className={panel ? "px-3 pb-3 pt-3" : "px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-3"}>
         {feedback ? (
           <div className={cn("flex items-start gap-2 rounded-xl px-4 py-3 text-[15px] font-semibold",
             feedback.tone === "ok" ? "bg-emerald-600" : feedback.tone === "warn" ? "bg-amber-500 text-slate-900" : "bg-red-600")}>
