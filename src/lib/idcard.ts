@@ -2,15 +2,17 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type PDFImage } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, moveTo, appendBezierCurve, closePath, clip, endPath, type PDFFont, type PDFPage, type PDFImage } from "pdf-lib";
 import QRCode from "qrcode";
 import sharp from "sharp";
 import { zipSync } from "fflate";
+import { topoLines } from "@/lib/topo";
 import { WORDMARK_DOTS, WORDMARK_H, WORDMARK_PATHS, WORDMARK_W } from "@/lib/fidiWordmark";
 import { fmtDate, todayJakartaIso } from "@/lib/datetime";
 
 /**
- * FIDI (FONI DKI Identity), kartu anggota FONI DKI Jakarta: CR80 portrait (54 × 85,6 mm), 2 halaman.
+ * FIDI (FONI DKI Identity), kartu anggota FONI DKI Jakarta: CR80 portrait (54 × 85,6 mm), satu sisi.
+ * QR besar di tengah (verifikasi & registrasi ulang event), foto kecil bulat di kanan bawah.
  * Gaya: minimal dan tenang; putih, tipografi ringan, garis rambut, foto bersudut lembut, aksen oranye kecil.
  * Font standar PDF (tanpa embed) agar file kecil.
  */
@@ -37,7 +39,6 @@ const ORANGE = rgb(250 / 255, 174 / 255, 71 / 255);
 const INK = rgb(17 / 255, 24 / 255, 39 / 255);
 const GREY = rgb(107 / 255, 114 / 255, 128 / 255);
 const LIGHT = rgb(156 / 255, 163 / 255, 175 / 255);
-const HAIR = rgb(229 / 255, 231 / 255, 235 / 255);
 const WHITE = rgb(1, 1, 1);
 const W = 153.07, H = 242.65, M = 11; // pt; M = margin
 
@@ -69,6 +70,22 @@ async function photoJpeg(url: string | null | undefined): Promise<Buffer | null>
     console.error("[idcard] foto gagal diproses:", e instanceof Error ? e.message : e);
     return null;
   }
+}
+
+/** Gambar dipotong lingkaran sungguhan (clipping path), jadi tidak ada sudut putih di atas latar bersemburat. */
+function drawImageInCircle(page: PDFPage, img: PDFImage, cx: number, cy: number, r: number) {
+  const k = 0.5523 * r; // kurva Bézier pendekatan lingkaran
+  page.pushOperators(
+    pushGraphicsState(),
+    moveTo(cx + r, cy),
+    appendBezierCurve(cx + r, cy + k, cx + k, cy + r, cx, cy + r),
+    appendBezierCurve(cx - k, cy + r, cx - r, cy + k, cx - r, cy),
+    appendBezierCurve(cx - r, cy - k, cx - k, cy - r, cx, cy - r),
+    appendBezierCurve(cx + k, cy - r, cx + r, cy - k, cx + r, cy),
+    closePath(), clip(), endPath(),
+  );
+  page.drawImage(img, { x: cx - r, y: cy - r, width: r * 2, height: r * 2 });
+  page.pushOperators(popGraphicsState());
 }
 
 /** Wordmark "fidi" dengan tinggi `h` pt; (x, yBottom) = pojok kiri-bawah. */
@@ -112,23 +129,50 @@ function eyebrow(page: PDFPage, font: PDFFont, text: string, x: number, y: numbe
   for (const ch of t) { page.drawText(ch, { x: cx, y, size, font, color }); cx += font.widthOfTextAtSize(ch, size) + size * 0.22; }
   return cx - x;
 }
-function hairline(page: PDFPage, y: number, x1 = M, x2 = W - M) {
-  page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness: 0.35, color: HAIR });
-}
-/**
- * Latar tipis (Opsi B): geometri bendera kontrol diperbesar hingga keluar kartu;
- * satu garis diagonal halus dan separuh kartu bersemburat oranye sangat tipis.
- * `flip` membalik arah agar depan & belakang saling bercermin.
- */
-function sweep(page: PDFPage, flip = false) {
-  const tri = flip ? `M 0 0 L ${W} ${H} L 0 ${H} Z` : `M 0 ${H} L ${W} 0 L ${W} ${H} Z`;
-  page.drawSvgPath(tri, { x: 0, y: H, color: ORANGE, opacity: 0.045 });
-  page.drawLine({ start: { x: 0, y: flip ? H : 0 }, end: { x: W, y: flip ? 0 : H }, thickness: 0.6, color: NAVY, opacity: 0.07 });
-}
 /** Bendera kontrol mini penuh warna sebagai "tanda tangan" kecil. (x, y) = pojok kiri-bawah. */
 function miniFlag(page: PDFPage, x: number, y: number, s = 7) {
-  page.drawRectangle({ x, y, width: s, height: s, color: WHITE, borderColor: NAVY, borderWidth: 0.5, borderOpacity: 0.5 });
+  page.drawRectangle({ x, y, width: s, height: s, color: WHITE, borderColor: WHITE, borderWidth: 0.4 });
   page.drawSvgPath(`M 0 ${s} L ${s} 0 L ${s} ${s} Z`, { x, y: y + s, color: ORANGE });
+}
+/** Persegi panjang bersudut bulat. (x, y) = pojok kiri-bawah. */
+function roundRect(page: PDFPage, x: number, y: number, w: number, h: number, r: number, o: { color?: ReturnType<typeof rgb>; borderColor?: ReturnType<typeof rgb>; borderWidth?: number; opacity?: number }) {
+  const d = `M ${r} 0 H ${w - r} Q ${w} 0 ${w} ${r} V ${h - r} Q ${w} ${h} ${w - r} ${h} H ${r} Q 0 ${h} 0 ${h - r} V ${r} Q 0 0 ${r} 0 Z`;
+  page.drawSvgPath(d, { x, y: y + h, ...o });
+}
+
+/** Tinggi pita kaki (pt) & skala render bitmap-nya. */
+const BAND = 46, BAND_SCALE = 5;
+let bandCache: Buffer | null = null;
+/** Pita kaki: navy bergradasi + pendar + kontur peta samar (senada dengan sertifikat), JPEG sekali per proses. */
+async function bandJpeg(): Promise<Buffer> {
+  if (bandCache) return bandCache;
+  const w = W, h = BAND;
+  const lines = topoLines(w, h, [
+    { x: w * 0.12, y: h * 1.25, r: 70, rings: 6, seed: 3 },
+    { x: w * 1.02, y: h * -0.3, r: 60, rings: 5, seed: 9 },
+  ], { levels: 6, indexEvery: 3 });
+  const paths = lines.map((l) => `<path d="${l.d}" fill="none" stroke="#ffffff" stroke-opacity="${l.index ? 0.16 : 0.09}" stroke-width="${l.index ? 0.45 : 0.3}"/>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * BAND_SCALE}" height="${h * BAND_SCALE}" viewBox="0 0 ${w} ${h}">
+  <defs>
+    <linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11117d"/><stop offset="0.55" stop-color="#080859"/><stop offset="1" stop-color="#04043a"/></linearGradient>
+    <radialGradient id="g" cx="0.95" cy="0.1" r="0.8"><stop offset="0" stop-color="#3a3ab8" stop-opacity="0.45"/><stop offset="1" stop-color="#3a3ab8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="o" cx="0.02" cy="1" r="0.7"><stop offset="0" stop-color="#faae47" stop-opacity="0.14"/><stop offset="1" stop-color="#faae47" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="${w}" height="${h}" fill="url(#n)"/><rect width="${w}" height="${h}" fill="url(#g)"/><rect width="${w}" height="${h}" fill="url(#o)"/>
+  ${paths}
+</svg>`;
+  bandCache = await sharp(Buffer.from(svg)).jpeg({ quality: 88, chromaSubsampling: "4:4:4" }).toBuffer();
+  return bandCache;
+}
+
+/** Teks kapital berjarak lebar, rata tengah pada cx; mengecil bila melebihi maxW. Mengembalikan lebar. */
+function spacedCenter(page: PDFPage, font: PDFFont, text: string, cx: number, y: number, size: number, color: ReturnType<typeof rgb>, maxW: number, track = 0.16) {
+  const t = text.toUpperCase();
+  const width = (s: number) => [...t].reduce((n, ch) => n + font.widthOfTextAtSize(ch, s) + s * track, 0) - size * track;
+  let s = size; while (s > 3 && width(s) > maxW) s -= 0.2;
+  const tw = width(s); let x = cx - tw / 2;
+  for (const ch of t) { page.drawText(ch, { x, y, size: s, font, color }); x += font.widthOfTextAtSize(ch, s) + s * track; }
+  return tw;
 }
 
 export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
@@ -140,96 +184,77 @@ export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const reg = await pdf.embedFont(StandardFonts.Helvetica);
   const logo = await pdf.embedPng(await logoPng());
-  const qr = await pdf.embedPng(await QRCode.toBuffer(p.verifyUrl, { type: "png", errorCorrectionLevel: "M", margin: 0, scale: 3, color: { dark: "#111827", light: "#ffffff" } }));
+  const band = await pdf.embedJpg(await bandJpeg());
+  // Resolusi tinggi agar tajam saat dicetak besar (dipindai di registrasi ulang).
+  const qr = await pdf.embedPng(await QRCode.toBuffer(p.verifyUrl, { type: "png", errorCorrectionLevel: "M", margin: 0, scale: 10, color: { dark: "#0b0b3b", light: "#ffffff" } }));
   const photoBuf = await photoJpeg(p.photo);
   const photo: PDFImage | null = photoBuf ? await pdf.embedJpg(photoBuf) : null;
-  const kindLabel = p.kind === "atlet" ? "Atlet" : "Tenaga ahli";
 
-  // ---------- DEPAN ----------
   const f = pdf.addPage([W, H]);
   f.drawRectangle({ x: 0, y: 0, width: W, height: H, color: WHITE });
-  sweep(f);
-  // kepala: wordmark kiri, logo FONI kanan
-  const wmH = 11;
-  drawWordmark(f, M, H - M - wmH, wmH);
-  eyebrow(f, reg, CARD_FULL_NAME, M + 0.5, H - M - wmH - 6.5, 3.4, LIGHT);
-  // logo FONI: tinggi ruang kosong di-trim, pusat vertikal disejajarkan dengan pusat wordmark
-  const lw = 30, lr = logo.scale(lw / logo.width), wmCenter = H - M - wmH / 2;
-  f.drawImage(logo, { x: W - M - lr.width, y: wmCenter - lr.height / 2, width: lr.width, height: lr.height });
 
-  // foto bulat dengan bingkai dua lingkaran (simbol finish orienteering)
-  const pd = 74, pr = pd / 2, cx = W / 2, cy = H - 54 - pr;
-  f.drawCircle({ x: cx, y: cy, size: pr + 6.5, borderColor: NAVY, borderWidth: 1.1 });
-  f.drawCircle({ x: cx, y: cy, size: pr + 2.6, borderColor: ORANGE, borderWidth: 0.9 });
-  f.drawCircle({ x: cx, y: cy, size: pr, color: rgb(0.95, 0.95, 0.96) });
-  if (photo) f.drawImage(photo, { x: cx - pr, y: cy - pr, width: pd, height: pd });
-  else {
-    f.drawCircle({ x: cx, y: cy + pr * 0.22, size: 11, color: rgb(0.86, 0.87, 0.9) });
-    f.drawEllipse({ x: cx, y: cy - pr * 0.5, xScale: 20, yScale: 12, color: rgb(0.86, 0.87, 0.9) });
-  }
-  const py = cy - pr - 8.5;
+  // ---- kepala: strip navy tipis + aksen oranye, wordmark kiri, logo FONI kanan ----
+  f.drawRectangle({ x: 0, y: H - 3, width: W, height: 3, color: NAVY });
+  f.drawRectangle({ x: W - M - 20, y: H - 3, width: 20, height: 3, color: ORANGE });
+  const wmH = 10.5, wmY = H - 3 - 9 - wmH;
+  drawWordmark(f, M, wmY, wmH);
+  eyebrow(f, reg, CARD_FULL_NAME, M + 0.5, wmY - 6.5, 3.3, LIGHT);
+  const lw = 29, lr = logo.scale(lw / logo.width);
+  f.drawImage(logo, { x: W - M - lr.width, y: wmY + wmH / 2 - lr.height / 2, width: lr.width, height: lr.height });
 
-  // identitas
-  let y = py - 10;
-  const NAME_SIZE = 9;
-  centered(f, bold, displayName(bold, p.name, NAME_SIZE, W - 2 * M), y, NAME_SIZE, INK);
-  y -= 8.5; centered(f, reg, p.title, y, 5.4, GREY);
-  y -= 9; centered(f, reg, p.klub, y, 5.8, INK);
-  y -= 6.5; centered(f, reg, p.region, y, 4.8, LIGHT);
-
-  // kaki: nomor anggota + QR
-  hairline(f, 40);
-  eyebrow(f, reg, "No. anggota", M, 30, 3.6);
-  f.drawText(p.memberNo, { x: M, y: 19.5, size: 7.6, font: bold, color: INK });
-  f.drawText(`Berlaku s.d. ${p.validUntil}`, { x: M, y: 11.5, size: 4.2, font: reg, color: LIGHT });
-  const qs = 24;
-  f.drawImage(qr, { x: W - M - qs, y: 11, width: qs, height: qs });
-  miniFlag(f, M, 3.2, 6.5);
-  f.drawRectangle({ x: M + 9.5, y: 5.9, width: 12, height: 1.1, color: ORANGE });
-
-  // ---------- BELAKANG ----------
-  const b = pdf.addPage([W, H]);
-  b.drawRectangle({ x: 0, y: 0, width: W, height: H, color: WHITE });
-  sweep(b, true);
-  const w2 = drawWordmark(b, M, H - M - 8, 8);
-  const tag = fitText(reg, `${CARD_FULL_NAME} · ${kindLabel}`, 4.2, W - 2 * M - w2 - 8);
-  b.drawText(tag.text, { x: W - M - reg.widthOfTextAtSize(tag.text, tag.size), y: H - M - 6, size: tag.size, font: reg, color: LIGHT });
-  void w2;
-  hairline(b, H - M - 14);
-
-  // Daftar data: dua kolom untuk nilai pendek, satu kolom untuk nilai panjang
-  const rows: [string, string][] = [["No. anggota", p.memberNo], ["Keanggotaan", kindLabel], ["Nama", p.name], ...p.details, ["Klub", p.klub], ["Wilayah", p.region]].filter(([, v]) => Boolean(v)) as [string, string][];
-  const half = (W - 2 * M - 6) / 2, full = W - 2 * M;
-  const isShort = (v: string) => reg.widthOfTextAtSize(v, 5.9) <= half;
-  let yy = H - M - 26, i = 0;
-  const cell = (k: string, v: string, x: number, maxW: number) => {
-    eyebrow(b, reg, k, x, yy, 3.5);
-    const fv = fitText(reg, v, 5.9, maxW);
-    b.drawText(fv.text, { x, y: yy - 7.5, size: fv.size, font: reg, color: INK });
+  // ---- QR di tengah: panel abu sangat muda, ubin putih (quiet zone), sudut bidik ----
+  const qs = 72, quiet = 6, tile = qs + 2 * quiet;
+  const panelW = tile + 16, panelH = tile + 20;
+  const panelX = (W - panelW) / 2, panelTop = wmY - 13, panelY = panelTop - panelH;
+  roundRect(f, panelX, panelY, panelW, panelH, 7, { color: rgb(0.955, 0.96, 0.975) });
+  const tx = (W - tile) / 2, ty = panelTop - 8 - tile;
+  roundRect(f, tx, ty, tile, tile, 3.5, { color: WHITE, borderColor: rgb(0.88, 0.9, 0.94), borderWidth: 0.4 });
+  f.drawImage(qr, { x: tx + quiet, y: ty + quiet, width: qs, height: qs });
+  const arm = 9, g = 3.2, cb = (x: number, y: number, dx: number, dy: number, c: ReturnType<typeof rgb>) => {
+    f.drawLine({ start: { x, y }, end: { x: x + dx * arm, y }, thickness: 1.2, color: c, lineCap: 1 });
+    f.drawLine({ start: { x, y }, end: { x, y: y + dy * arm }, thickness: 1.2, color: c, lineCap: 1 });
   };
-  while (i < rows.length && yy > 78) {
-    const [k, v] = rows[i];
-    if (isShort(v) && i + 1 < rows.length && isShort(rows[i + 1][1])) { cell(k, v, M, half); cell(rows[i + 1][0], rows[i + 1][1], M + half + 6, half); i += 2; }
-    else { cell(k, v, M, full); i += 1; }
-    hairline(b, yy - 11.5);
-    yy -= 17;
+  cb(tx - g, ty + tile + g, 1, -1, NAVY); cb(tx + tile + g, ty + tile + g, -1, -1, NAVY);
+  cb(tx - g, ty - g, 1, 1, NAVY); cb(tx + tile + g, ty - g, -1, 1, ORANGE);
+  spacedCenter(f, bold, "Pindai untuk verifikasi", W / 2, panelY + 4.6, 3.3, rgb(0.45, 0.48, 0.58), panelW - 12, 0.2);
+
+  // ---- identitas ----
+  let y = panelY - 12.5;
+  const NAME_SIZE = 10;
+  centered(f, bold, displayName(bold, p.name, NAME_SIZE, W - 2 * M), y, NAME_SIZE, NAVY);
+  // chip kategori (mis. ATLET · KELAS M21 · PUTRA)
+  y -= 12;
+  const chipH = 8.6, chipText = p.title.replace(/\s*·\s*/g, "  ·  ");
+  const cw = Math.min(W - 2 * M, spacedWidth(bold, chipText, 4) + 12);
+  roundRect(f, (W - cw) / 2, y - 2.6, cw, chipH, chipH / 2, { color: rgb(0.925, 0.93, 0.965) });
+  spacedCenter(f, bold, chipText, W / 2, y, 4, NAVY, cw - 10, 0.14);
+  y -= 13; centered(f, bold, p.klub, y, 6.2, INK);
+  y -= 7.5; centered(f, reg, p.region, y, 5, GREY);
+
+  // ---- kaki: pita navy + nomor anggota + foto bulat berbingkai putih ----
+  f.drawImage(band, { x: 0, y: 0, width: W, height: BAND });
+  f.drawRectangle({ x: M, y: BAND - 1.4, width: 24, height: 1.4, color: ORANGE });
+  miniFlag(f, M, 27.5, 5.2);
+  eyebrow(f, reg, "No. anggota", M + 8.2, 28.6, 3.4, rgb(0.72, 0.74, 0.86));
+  const no = fitText(bold, p.memberNo, 8.6, W - 2 * M - 40);
+  f.drawText(no.text, { x: M, y: 16, size: no.size, font: bold, color: WHITE });
+  f.drawText(p.kind === "atlet" ? "Anggota Atlet FONI DKI Jakarta" : "Tenaga Ahli FONI DKI Jakarta", { x: M, y: 8.6, size: 3.6, font: reg, color: rgb(0.66, 0.68, 0.82) });
+  const pr = 14, pcx = W - M - pr, pcy = BAND / 2;
+  f.drawCircle({ x: pcx, y: pcy, size: pr + 2, color: WHITE });
+  f.drawCircle({ x: pcx, y: pcy, size: pr + 3.4, borderColor: ORANGE, borderWidth: 0.6 });
+  f.drawCircle({ x: pcx, y: pcy, size: pr, color: rgb(0.93, 0.94, 0.96) });
+  if (photo) drawImageInCircle(f, photo, pcx, pcy, pr);
+  else {
+    f.drawCircle({ x: pcx, y: pcy + pr * 0.22, size: pr * 0.3, color: rgb(0.8, 0.82, 0.87) });
+    f.drawEllipse({ x: pcx, y: pcy - pr * 0.5, xScale: pr * 0.54, yScale: pr * 0.32, color: rgb(0.8, 0.82, 0.87) });
   }
-
-  const qb = 40;
-  b.drawImage(qr, { x: M, y: 24, width: qb, height: qb });
-  const tx = M + qb + 7;
-  eyebrow(b, reg, "Verifikasi", tx, 58, 3.5);
-  b.drawText("Pindai untuk memastikan", { x: tx, y: 50, size: 4.6, font: reg, color: GREY });
-  b.drawText(`keaslian ${CARD_NAME}.`, { x: tx, y: 44, size: 4.6, font: reg, color: GREY });
-  b.drawText(p.verifyUrl.replace(/^https?:\/\//, ""), { x: tx, y: 35, size: 3.9, font: reg, color: INK });
-  b.drawText("Pengurus Provinsi FONI DKI Jakarta", { x: tx, y: 26, size: 3.8, font: reg, color: LIGHT });
-
-  hairline(b, 17);
-  b.drawText(`${CARD_NAME} (${CARD_FULL_NAME}) diterbitkan FONI DKI Jakarta dan tidak dapat dipindahtangankan.`, { x: M, y: 11, size: 3.3, font: reg, color: LIGHT });
-  b.drawText("Bila ditemukan, hubungi pengurus melalui fonijakarta.web.id", { x: M, y: 6.5, size: 3.3, font: reg, color: LIGHT });
-  miniFlag(b, W - M - 6.5, 3.2, 6.5);
 
   return pdf.save({ useObjectStreams: true });
+}
+
+/** Lebar teks kapital berjarak (sama dengan spacedCenter). */
+function spacedWidth(font: PDFFont, text: string, size: number, track = 0.14) {
+  return [...text.toUpperCase()].reduce((n, ch) => n + font.widthOfTextAtSize(ch, size) + size * track, 0) - size * track;
 }
 
 export const pdfResponse = (bytes: Uint8Array, filename: string) =>
