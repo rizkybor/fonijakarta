@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, MonitorPlay, MapPinned, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X, Images, CalendarRange, PanelTop, Wallet, Mail, ClipboardList
+  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, MonitorPlay, MapPinned, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen, Images, CalendarRange, PanelTop, Wallet, Mail, ClipboardList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
@@ -22,6 +22,21 @@ type Item = { href: string; label: string; icon: typeof LayoutDashboard; roles?:
 
 /** Tick tiap menit untuk chip tanggal di topbar (tanpa setState di effect). */
 function subscribeMinute(cb: () => void) { const t = setInterval(cb, 60_000); return () => clearInterval(t); }
+
+/** Sidebar diperkecil (desktop), diingat di perangkat. */
+const MINI_KEY = "foni-admin-sidebar-mini";
+const miniListeners = new Set<() => void>();
+function subscribeMini(cb: () => void) {
+  miniListeners.add(cb);
+  const onStorage = (e: StorageEvent) => { if (e.key === MINI_KEY) cb(); };
+  window.addEventListener("storage", onStorage);
+  return () => { miniListeners.delete(cb); window.removeEventListener("storage", onStorage); };
+}
+const readMini = () => { try { return localStorage.getItem(MINI_KEY) === "1"; } catch { return false; } };
+function setMini(v: boolean) {
+  try { if (v) localStorage.setItem(MINI_KEY, "1"); else localStorage.removeItem(MINI_KEY); } catch { /* penyimpanan dinonaktifkan */ }
+  miniListeners.forEach((l) => l());
+}
 
 const NAV: Item[] = [
   { group: "Umum", href: "/admin", label: "Dashboard", icon: LayoutDashboard, roles: ["superadmin", "admin", "humas", "cabang"], exact: true },
@@ -86,6 +101,7 @@ export default function AdminShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const collapsed = useSyncExternalStore(subscribeMini, readMini, () => false);
 
   const canSearchAtlet = role === "superadmin" || permissions.includes("atlet.view");
   const canSearch = canSearchAtlet || permissions.includes("berita.manage");
@@ -97,7 +113,7 @@ export default function AdminShell({
   const initials = email.replace(/@.*/, "").split(/[._-]/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "A";
   const today = useSyncExternalStore(subscribeMinute, () => fmtDate(new Date(), "long"), () => "");
 
-  const sidebar = (
+  const renderSidebar = (mini: boolean) => (
     <div className="relative flex h-full flex-col overflow-hidden bg-[radial-gradient(140%_70%_at_0%_0%,#1c1c8c_0%,#0b0b62_45%,#06063f_100%)] text-white">
       {/* Latar: peta topografi samar + cahaya oranye lembut, senada dengan banner klub */}
       <TopoPattern
@@ -110,11 +126,11 @@ export default function AdminShell({
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#05052f] to-transparent" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-white/0 via-white/15 to-white/0" />
 
-      <div className="relative flex h-16 items-center gap-3 px-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 shadow-md shadow-black/20">
+      <div className={cn("relative flex h-16 items-center gap-3", mini ? "justify-center px-0" : "px-4")}>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/95 shadow-md shadow-black/20">
           <Image src="/logo/logofonidki-96.png" alt="" width={26} height={26} />
         </div>
-        <div className="min-w-0 leading-tight">
+        <div className={cn("min-w-0 leading-tight", mini && "hidden")}>
           <div className="font-display text-[13.5px] uppercase tracking-wide text-white">SISDAT FONI DKI</div>
           <div className="flex items-center gap-1.5 text-[10.5px] text-white/50"><span className="h-1 w-1 rounded-full bg-foni-orange" /><span className="font-semibold tracking-wider text-white/70">SISDAT</span> Sistem Data</div>
         </div>
@@ -123,10 +139,12 @@ export default function AdminShell({
         </button>
       </div>
 
-      <nav className="relative flex-1 overflow-y-auto px-3 pb-3 pt-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.15)_transparent]">
+      <nav className={cn("relative flex-1 overflow-y-auto pb-3 pt-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.15)_transparent]", mini ? "px-2" : "px-3")}>
         {groups.map((g) => (
           <div key={g} className="mb-3">
-            <div className="px-2.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/30">{g}</div>
+            {mini
+              ? <div className="mx-auto mb-2 mt-1 h-px w-6 bg-white/15" aria-hidden />
+              : <div className="px-2.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/30">{g}</div>}
             <ul className="space-y-0.5">
               {items.filter((i) => i.group === g).map(({ href, label, icon: Icon, exact }) => {
                 const active = exact ? pathname === href : pathname.startsWith(href);
@@ -137,8 +155,11 @@ export default function AdminShell({
                       href={href}
                       aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
+                      title={mini ? label : undefined}
+                      aria-label={mini ? label : undefined}
                       className={cn(
-                        "group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-[background-color,color,transform] duration-150",
+                        "group relative flex h-9 items-center gap-2.5 rounded-lg text-[13px] transition-[background-color,color,transform] duration-150",
+                        mini ? "justify-center px-0" : "px-2.5",
                         active
                           ? "bg-white/[0.12] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ring-1 ring-white/10"
                           : "text-white/65 hover:translate-x-px hover:bg-white/[0.06] hover:text-white active:bg-white/10",
@@ -147,8 +168,14 @@ export default function AdminShell({
                       <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors", active ? "bg-foni-orange text-foni-navy" : "bg-white/[0.06] text-white/55 group-hover:bg-white/10 group-hover:text-white")}>
                         <Icon className="h-3.5 w-3.5" />
                       </span>
-                      <span className="flex-1 truncate">{label}</span>
-                      {badge ? <span className="rounded-full bg-foni-orange px-1.5 text-[10.5px] font-bold leading-[18px] text-foni-navy shadow-sm">{badge > 99 ? "99+" : badge}</span> : null}
+                      {mini ? (
+                        badge ? <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-foni-orange ring-2 ring-[#0b0b62]" aria-hidden /> : null
+                      ) : (
+                        <>
+                          <span className="flex-1 truncate">{label}</span>
+                          {badge ? <span className="rounded-full bg-foni-orange px-1.5 text-[10.5px] font-bold leading-[18px] text-foni-navy shadow-sm">{badge > 99 ? "99+" : badge}</span> : null}
+                        </>
+                      )}
                     </Link>
                   </li>
                 );
@@ -158,6 +185,15 @@ export default function AdminShell({
         ))}
       </nav>
 
+      {mini ? (
+        <div className="relative flex flex-col items-center gap-1.5 p-2 pb-3">
+          <span title={`${email} · ${ROLE_LABELS[role]}${scope ? ` · ${scope}` : ""}`} className="flex h-8 w-8 items-center justify-center rounded-full bg-[linear-gradient(135deg,#faae47,#f28c1c)] text-[12px] font-bold text-foni-navy shadow-sm">{initials}</span>
+          <Link href="/" target="_blank" title="Situs" aria-label="Situs" className="grid h-8 w-8 place-items-center rounded-lg bg-white/[0.06] text-white/75 hover:bg-white/10 hover:text-white"><ExternalLink className="h-3.5 w-3.5" /></Link>
+          <form action={signOutAction}>
+            <button type="submit" title="Keluar" aria-label="Keluar" className="grid h-8 w-8 place-items-center rounded-lg bg-white/[0.06] text-white/75 hover:bg-red-500/80 hover:text-white"><LogOut className="h-3.5 w-3.5" /></button>
+          </form>
+        </div>
+      ) : (
       <div className="relative p-3">
         <div className="rounded-xl border border-white/10 bg-white/[0.06] p-2.5 backdrop-blur">
           <div className="flex items-center gap-2.5">
@@ -183,6 +219,7 @@ export default function AdminShell({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 
@@ -192,21 +229,25 @@ export default function AdminShell({
   return (
     <ConfirmProvider>
     <div className="flex min-h-screen bg-[#f6f7fa]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">{sidebar}</aside>
+      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 lg:block", collapsed ? "w-[68px]" : "w-60")}>{renderSidebar(collapsed)}</aside>
 
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl">{sidebar}</aside>
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl">{renderSidebar(false)}</aside>
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+      <div className={cn("flex min-w-0 flex-1 flex-col transition-[padding] duration-200", collapsed ? "lg:pl-[68px]" : "lg:pl-60")}>
         <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
           <RouteProgress />
           <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
             <button type="button" onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Buka menu">
               <Menu className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={() => setMini(!collapsed)} className="hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-foni-navy lg:inline-flex"
+              aria-label={collapsed ? "Lebarkan menu" : "Perkecil menu"} title={collapsed ? "Lebarkan menu" : "Perkecil menu"}>
+              {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
             </button>
 
             <div className="flex min-w-0 items-center gap-2.5">

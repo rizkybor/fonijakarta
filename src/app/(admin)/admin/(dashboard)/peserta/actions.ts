@@ -38,6 +38,11 @@ export async function saveParticipantInline(eventId: string, _prev: ParticipantF
   return r;
 }
 
+/** Daftar di tempat dari panel registrasi ulang: langsung Hadir, tanpa pindah halaman (layar memuat ulang daftarnya sendiri). */
+export async function onsiteParticipantInline(eventId: string, _prev: ParticipantFormState, formData: FormData): Promise<ParticipantFormState> {
+  return persistParticipant(eventId, null, true, formData);
+}
+
 /** Data satu peserta untuk panel Ubah (klub peserta ikut dikirim bila tidak ada di daftar klub sesi). */
 export async function participantForEdit(eventId: string, pid: string): Promise<{ row?: ParticipantRow; klub?: ScopedKlub | null; error?: string }> {
   const session = await requirePeserta("manage", eventId);

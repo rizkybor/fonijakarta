@@ -13,7 +13,7 @@ import type { KlubAthlete, ParticipantFormState } from "@/app/(admin)/admin/(das
 type Klub = { id: string; name: string; region: string; registered: boolean };
 
 export default function ParticipantForm({
-  action, loadAthletes, klubs, mode, eventYear, initial, onsite = false, isCabang = false, cancelHref, payment = null, inline, defaultKlubId,
+  action, loadAthletes, klubs, mode, eventYear, initial, onsite = false, isCabang = false, cancelHref, payment = null, inline, defaultKlubId, defaultName,
 }: {
   action: (prev: ParticipantFormState, formData: FormData) => Promise<ParticipantFormState>;
   loadAthletes: (klubId: string) => Promise<{ athletes: KlubAthlete[]; error?: string }>;
@@ -30,6 +30,8 @@ export default function ParticipantForm({
   inline?: { onSaved: (name: string, again: boolean, klubId: string) => void; onCancel: () => void };
   /** Klub terpilih awal (mis. sama dengan peserta sebelumnya saat "tambah lagi"). */
   defaultKlubId?: string;
+  /** Nama awal (mis. dari kata kunci pencarian registrasi ulang). */
+  defaultName?: string;
 }) {
   const [state, formAction, pending] = useActionState<ParticipantFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
@@ -41,7 +43,7 @@ export default function ParticipantForm({
   const [athletes, setAthletes] = useState<KlubAthlete[] | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [loading, startLoad] = useTransition();
-  const [name, setName] = useState(initial?.name ?? "");
+  const [name, setName] = useState(initial?.name ?? defaultName ?? "");
   const [gender, setGender] = useState<string>(initial?.gender ?? "");
   const [birth, setBirth] = useState(initial?.birth_year ? String(initial.birth_year) : "");
   const [phone, setPhone] = useState(initial?.phone ?? "");
@@ -82,7 +84,7 @@ export default function ParticipantForm({
   const selectableKlubs = klubs.filter((k) => mode === "umum" || k.registered || k.id === initial?.klub_id);
 
   return (
-    <form action={formAction} className={inline ? "flex min-h-full flex-col" : "max-w-3xl space-y-5"}>
+    <form action={formAction} className={inline ? "@container flex min-h-full flex-col" : "@container max-w-3xl space-y-5"}>
       <Body inline={Boolean(inline)}>
       <input type="hidden" name="origin_type" value={useKlub ? "klub" : origin} />
       <input type="hidden" name="athlete_id" value={useKlub ? athleteId : ""} />
@@ -101,7 +103,7 @@ export default function ParticipantForm({
         ) : null}
 
         {useKlub ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
             <FormField label="Klub" htmlFor="klub_id" error={fe.klub_id} required
               hint={mode === "antar_klub" ? "Hanya klub berstatus terdaftar di FONI DKI Jakarta." : isCabang ? "Klub di wilayah Anda." : undefined}>
               <select id="klub_id" name="klub_id" className={selectClass} value={klubId} required
@@ -121,12 +123,12 @@ export default function ParticipantForm({
               </div>
             </FormField>
             {klubId && !athleteId ? (
-              <div className="md:col-span-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+              <div className="@md:col-span-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span><b>Belum terdaftar sebagai atlet.</b> Peserta tetap boleh ikut; catatan ini tampil di daftar, registrasi ulang, dan ekspor agar {klub?.name ?? "klub"} bisa mendaftarkannya.</span>
               </div>
             ) : klubId && athleteId ? (
-              <div className="md:col-span-2 flex items-center gap-2 text-[12.5px] text-emerald-700"><BadgeCheck className="h-4 w-4" /> Tertaut ke data atlet SISDAT.</div>
+              <div className="@md:col-span-2 flex items-center gap-2 text-[12.5px] text-emerald-700"><BadgeCheck className="h-4 w-4" /> Tertaut ke data atlet SISDAT.</div>
             ) : null}
             <FormField label="Sekolah / instansi (opsional)" htmlFor="origin_name" error={fe.origin_name}>
               <input id="origin_name" name="origin_name" className={inputClass} defaultValue={initial?.origin_name ?? ""} maxLength={150} />
@@ -148,7 +150,7 @@ export default function ParticipantForm({
         <FormField label="Nama lengkap" htmlFor="name" error={fe.name} required>
           <input id="name" name="name" className={inputClass} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoComplete="off" />
         </FormField>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @md:grid-cols-3">
           <FormField label="Jenis kelamin" error={fe.gender} required>
             <div className="flex gap-2">
               {[["L", "Laki-laki"], ["P", "Perempuan"]].map(([v, l]) => (
@@ -165,7 +167,7 @@ export default function ParticipantForm({
             <input id="phone" name="phone" type="tel" inputMode="tel" className={inputClass} value={phone} onChange={(e) => setPhone(e.target.value)} required placeholder="08…" />
           </FormField>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @md:grid-cols-3">
           <FormField label="Kelas" htmlFor="class" error={fe.class} hint={`Otomatis dari jenis kelamin & umur di tahun ${eventYear}.`}>
             <select id="class" name="class" className={selectClass} value={cls} onChange={(e) => setCls(e.target.value)}>
               <option value="">{auto ? `Otomatis (${auto})` : "Otomatis"}</option>
@@ -198,7 +200,7 @@ export default function ParticipantForm({
             <h2 className="text-[14px] font-semibold text-slate-900">Pembayaran</h2>
             <span className="text-[12.5px] text-slate-500">Biaya event {rupiah(payment.fee)} per peserta</span>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 @md:grid-cols-3">
             <FormField label="Tagihan peserta ini (Rp)" htmlFor="fee_amount" error={fe.fee_amount} hint="Kosongkan bila sama dengan biaya event.">
               <input id="fee_amount" name="fee_amount" inputMode="numeric" className={inputClass} value={feeText} onChange={(e) => setFeeText(e.target.value)} placeholder={payment.fee.toLocaleString("id-ID")} />
             </FormField>
@@ -220,11 +222,11 @@ export default function ParticipantForm({
             ) : <input type="hidden" name="payment_method" value="" />}
           </div>
           {payStatus === "paid" ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 @md:grid-cols-3">
               <FormField label="Jumlah dibayar (Rp)" htmlFor="paid_amount" error={fe.paid_amount} hint={`Kosongkan bila sesuai tagihan (${rupiah(due)}).`}>
                 <input id="paid_amount" name="paid_amount" inputMode="numeric" className={inputClass} defaultValue={initial?.paid_amount != null ? String(initial.paid_amount) : ""} placeholder={due.toLocaleString("id-ID")} />
               </FormField>
-              <div className="sm:col-span-2">
+              <div className="@md:col-span-2">
                 <FormField label="Referensi / catatan bayar" htmlFor="payment_ref" error={fe.payment_ref} hint="mis. nomor transfer, nama pengirim.">
                   <input id="payment_ref" name="payment_ref" className={inputClass} defaultValue={initial?.payment_ref ?? ""} maxLength={150} />
                 </FormField>
