@@ -30,7 +30,8 @@ export function parseForm<S extends z.ZodType>(
 /** Teks opsional: string kosong menjadi null. */
 export const optionalText = (max = 500) =>
   z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    // Field yang tidak dirender (mis. catatan bayar di event gratis) tidak ikut terkirim → dianggap kosong.
+    (v) => (v == null || (typeof v === "string" && v.trim() === "") ? null : v),
     z.string().trim().max(max).nullable(),
   );
 

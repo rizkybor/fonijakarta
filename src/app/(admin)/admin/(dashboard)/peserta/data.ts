@@ -257,6 +257,8 @@ export async function computeSync(session: PesertaSession, evt: PesertaEvent, cl
       else if (hasResult && byChanged && !locked) locked = "Sudah punya hasil: kelas tidak diubah.";
     }
     if (changes.length) updates.push({ id: p.id, name: p.name, klub_name: kn, changes, locked });
+    // Hanya perubahan yang dikunci (sudah ada hasil): jangan diam-diam diabaikan, tampilkan untuk ditinjau.
+    else if (locked) review.push({ id: p.id, name: p.name, klub_name: kn, reason: `Data atlet berubah (${genderChanged ? `jenis kelamin ${p.gender} → ${gender}` : "tahun lahir/kelas"}), tetapi peserta sudah punya hasil sehingga tidak diubah otomatis.` });
   }
   return { addJoined, addNew, updates, review };
 }
