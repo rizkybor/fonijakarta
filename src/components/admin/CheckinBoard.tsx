@@ -213,6 +213,8 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
   const hadir = active.filter((r) => r.status === "checked_in").length;
   const unpaidCount = isPaidEvent ? active.filter((r) => r.payment_status === "unpaid").length : 0;
   const pendingIds = useMemo(() => new Set(queue.map((p) => p.id)), [queue]);
+  /** Nomor urut tetap dari urutan data (tidak berubah saat dicari/difilter). */
+  const seq = useMemo(() => new Map(rows.map((r, i) => [r.id, i + 1])), [rows]);
 
   const shown = useMemo(() => {
     const n = normName(q);
@@ -234,7 +236,7 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
   return (
     <div className={cn("mx-auto transition-[max-width] duration-200", split ? "max-w-6xl" : "max-w-3xl")}>
       {header}
-      <div className={cn(split && "grid grid-cols-[minmax(0,1fr)_minmax(360px,420px)] items-start gap-5")}>
+      <div className={cn(split && "grid items-start gap-5", split && (scanning ? "grid-cols-[minmax(0,1fr)_minmax(420px,520px)]" : "grid-cols-[minmax(0,1fr)_minmax(360px,420px)]"))}>
       <div className="min-w-0">
       {scanning && !desktop ? <QrScanner onCode={onScan} onClose={() => setSide(null)} feedback={flash} /> : null}
       {payFor ? (
@@ -305,6 +307,7 @@ export default function CheckinBoard({ eventId, initial, loadError, loadRows, se
             <li key={r.id} className={cn("flex items-center gap-3 rounded-xl border bg-white p-3 shadow-[0_1px_2px_rgba(8,8,89,0.04)]",
               isIn ? "border-emerald-200 bg-emerald-50/40" : r.status === "cancelled" ? "opacity-60" : "border-slate-200",
               flash?.id === r.id && "ring-2 ring-foni-orange/50")}>
+              <span className="w-7 shrink-0 text-right text-[12px] font-semibold tabular-nums text-slate-400" title="Nomor urut">{seq.get(r.id)}.</span>
               <div className="grid h-12 w-14 shrink-0 place-items-center rounded-lg bg-slate-100 text-center">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">No.</span>
                 <span className="-mt-1 text-[15px] font-black tabular-nums text-slate-800">{r.bib ?? "–"}</span>
