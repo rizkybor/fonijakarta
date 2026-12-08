@@ -89,11 +89,11 @@ export default function QrScanner({ onCode, onClose, feedback, variant = "full" 
         <span className="text-[14px] font-semibold">Pindai QR FIDI / tiket</span>
         <button type="button" onClick={onClose} className={cn("grid place-items-center rounded-full bg-white/10 hover:bg-white/20", panel ? "h-8 w-8" : "h-10 w-10")} aria-label="Tutup pemindai"><X className={panel ? "h-4 w-4" : "h-5 w-5"} /></button>
       </div>
-      <div className={cn("relative overflow-hidden", panel ? "aspect-[4/3]" : "flex-1")}>
+      <div className={cn("relative overflow-hidden", panel ? "aspect-square" : "flex-1")}>
         <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
         {ready ? (
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <div className="aspect-square w-[68%] max-w-[320px] rounded-2xl border-[3px] border-white/85 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+            <div className={cn("aspect-square rounded-2xl border-[3px] border-white/85 shadow-[0_0_0_9999px_rgba(0,0,0,0.4)]", panel ? "w-[82%]" : "w-[80%] max-w-[420px]")} />
           </div>
         ) : null}
         {error ? <div className="absolute inset-x-4 top-1/3 rounded-xl bg-red-600/90 px-4 py-3 text-center text-[14px] font-medium">{error}</div> : null}
