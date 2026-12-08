@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, Pencil, Plus, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, Pencil, Plus, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -96,6 +96,8 @@ export default async function PesertaEventPage({ params, searchParams }: { param
           <div className="flex flex-wrap gap-2">
             {session.canCheckin ? <Link href={`/admin/peserta/${eventId}/registrasi-ulang`} className={buttonClass("primary", "md")}><ClipboardCheck className="h-4 w-4" /> Registrasi ulang</Link> : null}
             <Link href={`/admin/peserta/${eventId}/tambah`} className={buttonClass("secondary", "md")}><Plus className="h-4 w-4" /> Tambah peserta</Link>
+            <Link href={`/admin/peserta/${eventId}/pilih`} className={buttonClass("secondary", "md")}><Users className="h-4 w-4" /> Pilih dari klub & atlet</Link>
+            <Link href={`/admin/peserta/${eventId}/sinkron`} className={buttonClass("secondary", "md")}><RefreshCw className="h-4 w-4" /> Sinkronkan data</Link>
             <Link href={`/admin/peserta/${eventId}/tiket`} className={buttonClass("secondary", "md")}><Ticket className="h-4 w-4" /> Tiket</Link>
             {session.canResults ? <Link href={`/admin/peserta/${eventId}/hasil`} className={buttonClass("secondary", "md")}><Trophy className="h-4 w-4" /> Hasil & sertifikat</Link> : null}
             <Link href={`/admin/peserta/${eventId}/impor`} className={buttonClass("secondary", "md")}><FileSpreadsheet className="h-4 w-4" /> Impor</Link>
@@ -214,7 +216,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
               {rows.length === 0 ? (
                 <tr><td colSpan={evt.is_paid ? 9 : 8}>
                   <EmptyState icon={<UserRound />} title={filtered ? "Tidak ada peserta yang cocok" : "Belum ada peserta"}
-                    description={filtered ? "Ubah kata kunci atau filter." : "Tambahkan peserta satu per satu, atau impor dari Excel / Google Sheets."} />
+                    description={filtered ? "Ubah kata kunci atau filter." : "Pilih langsung dari daftar klub & atlet, tambahkan satu per satu, atau impor dari Excel / Google Sheets."} />
                 </td></tr>
               ) : rows.map((p, i) => {
                 const note = noteOf(p);
