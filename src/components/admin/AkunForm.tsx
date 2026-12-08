@@ -6,7 +6,7 @@ import FormField, { inputClass } from "@/components/admin/FormField";
 import { Button, Notice, selectClass } from "@/components/admin/ui";
 import CopyField from "@/components/admin/CopyField";
 import { REGIONS } from "@/lib/regions";
-import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/lib/auth/roles";
+import { ASSIGNABLE_ROLES, ROLE_LABELS, type Role } from "@/lib/auth/roles";
 import type { AkunFormState } from "@/app/(admin)/admin/(dashboard)/akun/actions";
 
 export default function AkunForm({
@@ -15,6 +15,8 @@ export default function AkunForm({
   defaultKlubId,
   takenRegions = [],
   takenKlubIds = [],
+  roles = ASSIGNABLE_ROLES,
+  description,
 }: {
   action: (prev: AkunFormState, formData: FormData) => Promise<AkunFormState>;
   klubs: { id: string; name: string; region: string; email?: string | null }[];
@@ -24,9 +26,12 @@ export default function AkunForm({
   takenRegions?: string[];
   /** Klub yang sudah punya akun Pengurus Klub (satu klub satu akun). */
   takenKlubIds?: string[];
+  /** Peran yang boleh dipilih (Pengurus Cabang: hanya Pengurus Klub). */
+  roles?: readonly Role[];
+  description?: string;
 }) {
   const [state, formAction, pending] = useActionState<AkunFormState, FormData>(action, undefined);
-  const [role, setRole] = useState<string>(defaultKlubId ? "klub" : "cabang");
+  const [role, setRole] = useState<string>(defaultKlubId || !roles.includes("cabang") ? (roles.includes("klub") ? "klub" : roles[0]) : "cabang");
   const klubEmail = (id: string) => klubs.find((k) => k.id === id)?.email?.trim() ?? "";
   const [klubId, setKlubId] = useState<string>(defaultKlubId ?? "");
   // Email terisi otomatis dari profil klub; autoEmail = nilai terakhir yang diisi otomatis.
@@ -50,7 +55,7 @@ export default function AkunForm({
       <div>
         <h2 className="text-[14px] font-semibold text-slate-900">Buat akun</h2>
         <p className="mt-0.5 text-[12.5px] text-slate-500">
-          User dibuat langsung di Supabase Auth dengan email terkonfirmasi. Jika email sudah ada, hanya perannya yang diperbarui.
+          {description ?? "User dibuat langsung di Supabase Auth dengan email terkonfirmasi. Jika email sudah ada, hanya perannya yang diperbarui."}
         </p>
       </div>
 
@@ -62,7 +67,7 @@ export default function AkunForm({
       </FormField>
       <FormField label="Peran" htmlFor="role" error={fe.role} required>
         <select id="role" name="role" className={selectClass} value={role} onChange={(e) => { setRole(e.target.value); if (e.target.value === "klub" && klubId) applyKlub(klubId); }}>
-          {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+          {roles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
         </select>
       </FormField>
       {role === "cabang" ? (

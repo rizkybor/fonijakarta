@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { canManageRoles, requireAdmin } from "@/lib/auth/admin";
+import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import { Badge, Notice, Panel, PanelBody, PanelHeader } from "@/components/admin/ui";
@@ -14,7 +15,9 @@ export const metadata: Metadata = { title: "Peran & Hak Akses" };
 type Account = { user_id: string; email: string; role: Role; region: string | null; klub_name: string | null };
 
 export default async function PeranPage() {
-  await requireRole("superadmin");
+  const session = await requireAdmin();
+  if (!canManageRoles(session)) redirect("/admin?forbidden=1");
+  const isSuper = session.role === "superadmin";
   const supabase = await createServerSupabase();
   const [{ data: rows, error }, { data: accountsData }] = await Promise.all([
     supabase.from("role_permissions").select("role, key, allowed"),
@@ -35,8 +38,8 @@ export default async function PeranPage() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <Panel>
-            <PanelHeader title="Matriks hak akses" description="Superadmin selalu memiliki semua hak. Hak Pengurus Cabang tetap dibatasi ke wilayahnya." />
-            <PermissionMatrix grants={grants} />
+            <PanelHeader title="Matriks hak akses" description={`Superadmin selalu memiliki semua hak. Hak Pengurus Cabang tetap dibatasi ke wilayahnya.${isSuper ? "" : " Hak Akun dan Peran & hak hanya bisa diubah superadmin."}`} />
+            <PermissionMatrix grants={grants} isSuperadmin={isSuper} />
           </Panel>
         </div>
 
@@ -62,7 +65,7 @@ export default async function PeranPage() {
                       <ul className="mt-2 space-y-0.5">
                         {list.slice(0, 6).map((a) => (
                           <li key={a.user_id} className="truncate text-[12px] text-slate-700">
-                            <Link href={`/admin/akun/${a.user_id}`} className="hover:text-foni-navy hover:underline">{a.email}</Link>
+                            {a.role !== "superadmin" && a.user_id !== session.userId ? <Link href={`/admin/akun/${a.user_id}`} className="hover:text-foni-navy hover:underline">{a.email}</Link> : a.email}
                             {a.region || a.klub_name ? <span className="text-slate-400"> · {a.klub_name ?? a.region}</span> : null}
                           </li>
                         ))}

@@ -44,7 +44,7 @@ export async function fetchKlub(filters: KlubFilters, page: number, scope: strin
   return splitPage((data ?? []) as Row[]);
 }
 
-export function renderKlubRows(rows: Row[], page: number, accounts: Map<string, KlubAccount>, role: Role, userId?: string) {
+export function renderKlubRows(rows: Row[], page: number, accounts: Map<string, KlubAccount>, role: Role, userId?: string, canCreateAccount = role === "superadmin") {
   const offset = (page - 1) * PAGE_SIZE;
   return rows.map((row, i) => {
     const acc = accounts.get(row.id);
@@ -58,8 +58,8 @@ export function renderKlubRows(rows: Row[], page: number, accounts: Map<string, 
       <Td className="hidden lg:table-cell">
         {acc ? <span className="flex items-center gap-1.5"><Badge tone="info">Punya akun</Badge><span className="truncate text-[12px] text-slate-500" title={acc.email}>{acc.email}</span></span>
           : <span className="flex items-center gap-1.5"><Badge tone="warning">Belum ada akun</Badge>
-              {role === "cabang" ? <Link href={`/admin/pengajuan/new?type=club_account&klub=${row.id}`} className={buttonClass("secondary", "sm")} title="Ajukan pembuatan akun ke Pengurus Provinsi"><KeyRound className="h-3.5 w-3.5" /> Ajukan akun</Link> : null}
-              {role === "superadmin" ? <Link href={`/admin/akun?klub=${row.id}`} className={buttonClass("secondary", "sm")} title="Buat akun Pengurus Klub"><KeyRound className="h-3.5 w-3.5" /> Buat akun</Link> : null}
+              {role === "cabang" && !canCreateAccount ? <Link href={`/admin/pengajuan/new?type=club_account&klub=${row.id}`} className={buttonClass("secondary", "sm")} title="Ajukan pembuatan akun ke Pengurus Provinsi"><KeyRound className="h-3.5 w-3.5" /> Ajukan akun</Link> : null}
+              {canCreateAccount ? <Link href={`/admin/akun?klub=${row.id}`} className={buttonClass("secondary", "sm")} title="Buat akun Pengurus Klub"><KeyRound className="h-3.5 w-3.5" /> Buat akun</Link> : null}
             </span>}
       </Td>
       <Td align="right">

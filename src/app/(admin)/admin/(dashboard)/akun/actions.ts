@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/admin";
+import { requireAccountScope, type AdminSession } from "@/lib/auth/admin";
+
+type ScopedSession = Awaited<ReturnType<typeof requireAccountScope>>;
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminSupabase, generatePassword } from "@/lib/supabase/admin";
 import { REGIONS } from "@/lib/regions";
@@ -45,13 +47,38 @@ function friendly(message: string) {
 }
 
 /**
+ * Pastikan akun target boleh dikelola sesi ini (RPC can_manage_account, migrasi 5300):
+ * superadmin semua; pengelola provinsi semua kecuali superadmin; cabang hanya akun klub di wilayahnya.
+ * Bila migrasi 5300 belum dijalankan, hanya superadmin yang diizinkan (perilaku lama).
+ */
+async function assertCanManage(session: AdminSession, userId: string): Promise<string | null> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("can_manage_account", { p_user_id: userId });
+  if (error) return session.role === "superadmin" ? null : "Jalankan migrasi 20261208005300_akun_peran_delegasi.sql terlebih dahulu.";
+  return data === true ? null : "Anda tidak berwenang mengelola akun ini.";
+}
+
+/** Pengurus Cabang: hanya peran Pengurus Klub dengan klub di wilayahnya (dicek juga di assign_admin_role). */
+async function assertRegionKlub(session: ScopedSession, role: string, klubId: string | null): Promise<string | null> {
+  if (session.accountScope === "all") return null;
+  if (role !== "klub" || !klubId) return "Pengurus Cabang hanya dapat mengelola akun Pengurus Klub.";
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.from("klub").select("region").eq("id", klubId).maybeSingle();
+  if (!data || data.region !== session.region) return "Klub berada di luar wilayah Anda.";
+  return null;
+}
+
+/**
  * Buat akun baru (user Auth + peran) atau, bila email sudah ada di Auth,
  * hanya tetapkan perannya. Kata sandi kosong = dibuat otomatis dan ditampilkan sekali.
  */
 export async function createAccount(_prev: AkunFormState, formData: FormData): Promise<AkunFormState> {
-  await requireRole("superadmin");
+  const session = await requireAccountScope();
   const { data, state } = parseForm(schema, formData);
   if (!data) return state;
+  // Dicek sebelum user Auth dibuat agar tidak ada user yatim bila klub di luar wilayah.
+  const outOfScope = await assertRegionKlub(session, data.role, data.klub_id);
+  if (outOfScope) return { error: outOfScope };
 
   let admin;
   try {
@@ -75,7 +102,7 @@ export async function createAccount(_prev: AkunFormState, formData: FormData): P
     created = true;
   }
 
-  // Akun superadmin yang sudah ada tidak boleh diturunkan lewat form ini.
+  // Akun superadmin yang sudah ada tidak boleh diturunkan lewat form ini (dicek juga di assign_admin_role).
   const supabase = await createServerSupabase();
   const { data: accounts } = await supabase.rpc("list_admin_accounts");
   const existing = (accounts as { email: string; role: string }[] | null)?.find((a) => a.email.toLowerCase() === data.email.toLowerCase());
@@ -96,9 +123,14 @@ export async function createAccount(_prev: AkunFormState, formData: FormData): P
 
 /** Reset kata sandi user. Kosong = dibuat otomatis. Mengembalikan sandi baru untuk ditampilkan sekali. */
 export async function resetPassword(userId: string, newPassword?: string): Promise<{ error?: string; password?: string }> {
-  const session = await requireRole("superadmin");
+  const session = await requireAccountScope();
   const pw = newPassword?.trim() || generatePassword();
   if (pw.length < 8) return { error: "Kata sandi minimal 8 karakter." };
+  // Sandi akun sendiri diubah lewat menu Ganti sandi kecuali superadmin.
+  if (userId !== session.userId || session.role !== "superadmin") {
+    const denied = userId === session.userId ? "Ganti sandi akun sendiri lewat menu Ganti sandi." : await assertCanManage(session, userId);
+    if (denied) return { error: denied };
+  }
 
   let admin;
   try {
@@ -120,7 +152,10 @@ export async function resetPassword(userId: string, newPassword?: string): Promi
 }
 
 export async function removeRole(userId: string): Promise<{ error?: string }> {
-  await requireRole("superadmin");
+  const session = await requireAccountScope();
+  if (userId === session.userId) return { error: "Tidak bisa mencabut akses akun sendiri." };
+  const denied = await assertCanManage(session, userId);
+  if (denied) return { error: denied };
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("remove_admin_role", { p_user_id: userId });
   if (error) return { error: error.message };
@@ -136,7 +171,7 @@ async function findAccount(userId: string) {
 
 /** Ubah peran / cakupan akun yang sudah ada. */
 export async function updateAccountRole(userId: string, _prev: RoleFormState, formData: FormData): Promise<RoleFormState> {
-  const session = await requireRole("superadmin");
+  const session = await requireAccountScope(true); // Pengurus Cabang tidak bisa mengubah peran.
   const { data, state } = parseForm(roleSchema, formData);
   if (!data) return state;
   if (userId === session.userId) return { error: "Peran akun sendiri tidak bisa diubah." };
@@ -144,6 +179,8 @@ export async function updateAccountRole(userId: string, _prev: RoleFormState, fo
   const target = await findAccount(userId);
   if (!target) return { error: "Akun tidak ditemukan." };
   if (target.role === "superadmin") return { error: "Akun superadmin tidak bisa diubah lewat form ini." };
+  const denied = await assertCanManage(session, userId);
+  if (denied) return { error: denied };
 
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("assign_admin_role", {
@@ -159,11 +196,13 @@ export async function updateAccountRole(userId: string, _prev: RoleFormState, fo
 
 /** Hapus akun sepenuhnya dari Supabase Auth (baris admin_users ikut terhapus). */
 export async function deleteAccount(userId: string): Promise<{ error?: string }> {
-  const session = await requireRole("superadmin");
+  const session = await requireAccountScope();
   if (userId === session.userId) return { error: "Tidak bisa menghapus akun sendiri." };
   const target = await findAccount(userId);
   if (!target) return { error: "Akun tidak ditemukan." };
   if (target.role === "superadmin") return { error: "Akun superadmin tidak bisa dihapus dari sini." };
+  const denied = await assertCanManage(session, userId);
+  if (denied) return { error: denied };
 
   let admin;
   try {

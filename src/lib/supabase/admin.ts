@@ -5,7 +5,7 @@ import { supabaseUrl } from "./env";
 
 /**
  * Klien service role: melewati RLS dan bisa mengelola user Auth.
- * HANYA untuk Server Action yang sudah memeriksa requireRole("superadmin").
+ * HANYA untuk Server Action yang sudah memeriksa kewenangan (mis. requireAccountScope + can_manage_account).
  * Env SUPABASE_SERVICE_ROLE_KEY tidak boleh berawalan NEXT_PUBLIC_.
  */
 export function createAdminSupabase() {
