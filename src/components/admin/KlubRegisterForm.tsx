@@ -44,13 +44,9 @@ export default function KlubRegisterForm({ athletes, action, paid, proofAccept }
                 <div className="truncate text-[13.5px] font-medium text-slate-900">{a.name}</div>
                 <div className="text-[11.5px] text-slate-400">{a.gender === "P" ? "Putri" : a.gender === "L" ? "Putra" : "Jenis kelamin belum diisi"}{a.member_no ? ` · ${a.member_no}` : " · belum punya FIDI"}{a.inactive ? " · tidak aktif" : ""}</div>
               </div>
-              {a.suggested ? (
-                // Kelas otomatis dari usia (tidak bisa diubah; dijaga juga oleh database).
-                <span title="Kelas otomatis sesuai usia pada tanggal event" className="inline-flex h-8 w-20 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[12.5px] font-semibold text-slate-700">{a.suggested}</span>
-              ) : (
-                <input name={`class:${a.id}`} defaultValue={a.class ?? ""} placeholder="Kelas" maxLength={10} disabled={off}
-                  className="h-8 w-20 rounded-md border border-slate-300 px-2 text-[12.5px] font-semibold uppercase" aria-label={`Kelas ${a.name}`} />
-              )}
+              {/* Kelas bawaan = sesuai usia; boleh dinaikkan. Kelas di bawah usia otomatis diganti oleh sistem. */}
+              <input name={`class:${a.id}`} defaultValue={a.suggested ?? a.class ?? ""} placeholder="Kelas" maxLength={10} disabled={off} title="Kelas sesuai usia; boleh dinaikkan, tidak bisa di bawah usia"
+                className="h-8 w-20 rounded-md border border-slate-300 px-2 text-[12.5px] font-semibold uppercase" aria-label={`Kelas ${a.name}`} />
             </li>
           );
         })}

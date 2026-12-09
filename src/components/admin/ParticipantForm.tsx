@@ -5,7 +5,7 @@ import { AlertTriangle, BadgeCheck, Loader2, Plus } from "lucide-react";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import SubmitRow from "@/components/admin/SubmitRow";
 import { Notice, buttonClass, selectClass, textareaClass } from "@/components/admin/ui";
-import { fitClass, openClasses } from "@/lib/eventClasses";
+import { allowedClasses, resolveEventClass } from "@/lib/eventClasses";
 import { ORIGIN_TYPES, PARTICIPANT_STATUSES, rupiah, suggestClass, type OriginType, type ParticipantRow, type ParticipantStatus } from "@/lib/participants";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type RegistrationMode } from "@/lib/validations/events";
 import type { KlubAthlete, ParticipantFormState } from "@/app/(admin)/admin/(dashboard)/peserta/actions";
@@ -82,9 +82,11 @@ export default function ParticipantForm({
     if (a.birth_year) setBirth(String(a.birth_year));
     if (a.phone && !phone) setPhone(a.phone);
   };
+  // Kelas (migrasi 7000): otomatis = kelas sesuai usia; boleh pilih kelas di atas usia, tidak boleh di bawahnya.
+  const age = Number(birth) ? eventYear - Number(birth) : null;
   const rawAuto = suggestClass(gender, Number(birth) || null, eventYear);
-  const auto = fitClass(rawAuto, classes).cls;
-  const options = openClasses(classes);
+  const auto = resolveEventClass(null, rawAuto, age, classes).cls;
+  const options = allowedClasses(gender, age, classes);
   const useKlub = klubOnly || origin === "klub";
   const klub = klubs.find((k) => k.id === klubId);
   const selectableKlubs = klubs.filter((k) => mode === "umum" || k.registered || k.id === initial?.klub_id);
@@ -180,15 +182,12 @@ export default function ParticipantForm({
         </div>
         <div className="grid grid-cols-1 gap-4 @md:grid-cols-3">
           <FormField label="Kelas" htmlFor="class" error={fe.class}
-            hint={auto ? `Otomatis dari usia di tahun ${eventYear}${rawAuto && rawAuto !== auto ? ` (${rawAuto} tidak dibuka → ${auto})` : ""}; tanggal lahir atlet SISDAT dipakai bila ada.` : "Isi tahun lahir agar kelas dihitung otomatis dari usia."}>
-            {auto ? (
-              <div id="class" className="flex h-9 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] font-semibold text-slate-800">{auto}<span className="ml-1.5 text-[11.5px] font-normal text-slate-400">otomatis</span></div>
-            ) : (
-              <select id="class" name="class" className={selectClass} value={cls} onChange={(e) => setCls(e.target.value)}>
-                <option value="">Pilih kelas</option>
-                {options.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            )}
+            hint={auto ? `Otomatis sesuai usia di tahun ${eventYear}${rawAuto && rawAuto !== auto ? ` (${rawAuto} tidak dibuka → ${auto})` : ""}. Boleh dinaikkan, tidak bisa di bawah usia.` : "Isi tahun lahir agar kelas dihitung dari usia."}>
+            <select id="class" name="class" className={selectClass} value={cls} onChange={(e) => setCls(e.target.value)}>
+              <option value="">{auto ? `Otomatis (${auto})` : "Otomatis"}</option>
+              {cls && !options.includes(cls) ? <option value={cls}>{cls} (tidak sah)</option> : null}
+              {options.map((c) => <option key={c} value={c}>{c}{auto && c !== auto ? " · dinaikkan" : ""}</option>)}
+            </select>
           </FormField>
           <FormField label="Nomor dada" htmlFor="bib" error={fe.bib} hint="Opsional; bisa dibuat otomatis.">
             <input id="bib" name="bib" className={inputClass} defaultValue={initial?.bib ?? ""} maxLength={12} />
