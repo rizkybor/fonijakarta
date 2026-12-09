@@ -367,6 +367,7 @@ export const GUIDE: GuideSection[] = [
     id: "pengurus", title: "Pengurus", roles: ["superadmin"], perms: ["pengurus.manage"], href: "/admin/pengurus",
     summary: "Struktur kepengurusan di halaman Profil situs, dikelompokkan per bidang.",
     steps: ["Klik Tambah pengurus, pilih atau ketik kelompok, isi nama, jabatan, dan urutan.", "Pola urutan: nomor kelompok dikali 100 ditambah urutan anggota, misalnya 701, 702 untuk kelompok ke-7."],
+    tips: ["FiDi pengurus: setiap pengurus mendapat nomor otomatis berformat DKI-001 (terpisah dari nomor atlet dan tenaga ahli), kecuali kelompok Pelindung, Pembina, dan Penasehat. Unduh lewat tombol FiDi di baris pengurus, atau FiDi semua / Cetak 1 PDF di kepala halaman. Kartu pengurus tanpa foto dan hanya memuat QR kecil untuk verifikasi, karena tidak dipakai untuk registrasi ulang.", "Nomor FiDi pengurus tidak berubah dan tidak dipakai ulang walau pengurus dihapus."]
   },
   {
     id: "partner", title: "Mitra & sponsor", roles: ["superadmin"], perms: ["partner.manage"], href: "/admin/partner",

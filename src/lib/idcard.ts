@@ -252,6 +252,123 @@ export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
   return pdf.save({ useObjectStreams: true });
 }
 
+/* ---------- FiDi Pengurus ---------- */
+/**
+ * Kartu pengurus FONI DKI Jakarta: tanpa foto dan tanpa QR besar (tidak dipakai registrasi ulang).
+ * Nama & jabatan menjadi fokus; QR kecil di pita kaki hanya untuk verifikasi.
+ */
+export type PengurusCard = { memberNo: string; name: string; position: string; level: string; unit: string; verifyUrl: string };
+
+/** Pecah nama menjadi maksimal 2 baris yang muat pada `size`. */
+function twoLines(font: PDFFont, text: string, size: number, maxW: number): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (font.widthOfTextAtSize(clean, size) <= maxW) return [clean];
+  const words = clean.split(" ");
+  for (let i = words.length - 1; i > 0; i--) {
+    const a = words.slice(0, i).join(" "), b = words.slice(i).join(" ");
+    if (font.widthOfTextAtSize(a, size) <= maxW && font.widthOfTextAtSize(b, size) <= maxW) return [a, b];
+  }
+  return [displayName(font, clean, size, maxW)];
+}
+
+const PBAND = 62;
+let pbandCache: Buffer | null = null;
+async function pengurusBandJpeg(): Promise<Buffer> {
+  if (pbandCache) return pbandCache;
+  const w = W, h = PBAND;
+  const lines = topoLines(w, h, [
+    { x: w * 0.1, y: h * 1.2, r: 80, rings: 7, seed: 5 },
+    { x: w * 1.05, y: h * -0.2, r: 70, rings: 6, seed: 11 },
+  ], { levels: 6, indexEvery: 3 });
+  const paths = lines.map((l) => `<path d="${l.d}" fill="none" stroke="#ffffff" stroke-opacity="${l.index ? 0.16 : 0.09}" stroke-width="${l.index ? 0.45 : 0.3}"/>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * BAND_SCALE}" height="${h * BAND_SCALE}" viewBox="0 0 ${w} ${h}">
+  <defs>
+    <linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11117d"/><stop offset="0.55" stop-color="#080859"/><stop offset="1" stop-color="#04043a"/></linearGradient>
+    <radialGradient id="o" cx="0.02" cy="1" r="0.7"><stop offset="0" stop-color="#faae47" stop-opacity="0.16"/><stop offset="1" stop-color="#faae47" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="${w}" height="${h}" fill="url(#n)"/><rect width="${w}" height="${h}" fill="url(#o)"/>
+  ${paths}
+</svg>`;
+  pbandCache = await sharp(Buffer.from(svg)).jpeg({ quality: 88, chromaSubsampling: "4:4:4" }).toBuffer();
+  return pbandCache;
+}
+
+export async function buildPengurusCard(p: PengurusCard): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`${CARD_NAME} Pengurus ${p.memberNo} – ${p.name}`);
+  pdf.setSubject(`${CARD_FULL_NAME} · Pengurus`);
+  pdf.setAuthor("FONI DKI Jakarta");
+  pdf.setProducer("fonijakarta.web.id");
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const reg = await pdf.embedFont(StandardFonts.Helvetica);
+  const logo = await pdf.embedPng(await logoPng());
+  const band = await pdf.embedJpg(await pengurusBandJpeg());
+  const qr = await pdf.embedPng(await QRCode.toBuffer(p.verifyUrl, { type: "png", errorCorrectionLevel: "M", margin: 0, scale: 6, color: { dark: "#0b0b3b", light: "#ffffff" } }));
+
+  const f = pdf.addPage([W, H]);
+  f.drawRectangle({ x: 0, y: 0, width: W, height: H, color: WHITE });
+
+  // ---- kepala (sama dengan FiDi anggota) ----
+  f.drawRectangle({ x: 0, y: H - 3, width: W, height: 3, color: NAVY });
+  f.drawRectangle({ x: W - M - 20, y: H - 3, width: 20, height: 3, color: ORANGE });
+  const wmH = 10.5, wmY = H - 3 - 9 - wmH;
+  drawWordmark(f, M, wmY, wmH);
+  eyebrow(f, reg, CARD_FULL_NAME, M + 0.5, wmY - 6.5, 3.3, LIGHT);
+  const lw = 29, lr = logo.scale(lw / logo.width);
+  f.drawImage(logo, { x: W - M - lr.width, y: wmY + wmH / 2 - lr.height / 2, width: lr.width, height: lr.height });
+
+  // ---- isi: penanda, nama (maks 2 baris, ukuran menyesuaikan), garis oranye, jabatan, kelompok, unit ----
+  const maxW = W - 2 * M;
+  let NAME = 13, lines = twoLines(bold, p.name, NAME, maxW);
+  while (lines.length === 1 && bold.widthOfTextAtSize(lines[0], NAME) > maxW && NAME > 9) { NAME -= 0.5; lines = twoLines(bold, p.name, NAME, maxW); }
+  for (let sz = 13; sz >= 9.5 && (lines.length > 1 || /\.\s|\.$/.test(lines[0])); sz -= 0.5) {
+    const t = twoLines(bold, p.name, sz, maxW);
+    if (t.length === 2 || !/\.\s|\.$/.test(t[0])) { NAME = sz; lines = t; break; }
+  }
+  const lineGap = NAME + 2.5;
+  const tagH = 10;
+  // tinggi blok dari atas penanda hingga baris unit
+  const blockH = tagH + 20 + lines.length * lineGap + 2 + 13 + 9.5 + 15 + 4;
+  const areaTop = wmY - 12, areaBottom = PBAND + 6;
+  let y = areaTop - Math.max(0, (areaTop - areaBottom - blockH) / 2) - tagH + 3;
+  const tag = "Identitas Pengurus";
+  const tw = spacedWidth(bold, tag, 4.4, 0.22) + 14;
+  roundRect(f, (W - tw) / 2, y - 3, tw, tagH, tagH / 2, { color: NAVY });
+  spacedCenter(f, bold, tag, W / 2, y, 4.4, WHITE, tw - 8, 0.22);
+  y -= 20 + NAME * 0.7;
+  for (const ln of lines) { centered(f, bold, ln, y, NAME, NAVY, maxW); y -= lineGap; }
+  y += lineGap - NAME * 0.25 - 8;
+  f.drawRectangle({ x: W / 2 - 10, y, width: 20, height: 1.3, color: ORANGE });
+  y -= 13;
+  centered(f, bold, p.position, y, 7.6, INK, maxW);
+  y -= 9.5;
+  centered(f, reg, p.level, y, 5.6, GREY, maxW);
+  y -= 15;
+  spacedCenter(f, bold, p.unit, W / 2, y, 4.2, rgb(0.45, 0.48, 0.58), maxW, 0.18);
+
+  // ---- kaki: pita navy + nomor pengurus + QR kecil verifikasi ----
+  f.drawImage(band, { x: 0, y: 0, width: W, height: PBAND });
+  f.drawRectangle({ x: M, y: PBAND - 1.4, width: 24, height: 1.4, color: ORANGE });
+  miniFlag(f, M, 38, 5.2);
+  eyebrow(f, reg, "No. pengurus", M + 8.2, 39.1, 3.4, rgb(0.72, 0.74, 0.86));
+  const qs = 30, qt = qs + 6, qx = W - M - qt, qy = (PBAND - qt) / 2 - 1;
+  const no = fitText(bold, p.memberNo, 10, qx - M - 6);
+  f.drawText(no.text, { x: M, y: 24, size: no.size, font: bold, color: WHITE });
+  f.drawText("Pengurus FONI DKI Jakarta", { x: M, y: 15, size: 3.8, font: reg, color: rgb(0.66, 0.68, 0.82) });
+  f.drawText("Pindai QR untuk verifikasi", { x: M, y: 9, size: 3.4, font: reg, color: rgb(0.55, 0.57, 0.72) });
+  roundRect(f, qx, qy, qt, qt, 2.5, { color: WHITE });
+  f.drawImage(qr, { x: qx + 3, y: qy + 3, width: qs, height: qs });
+
+  return pdf.save({ useObjectStreams: true });
+}
+
+export type PengurusCardRow = { id: string; member_no: string | null; name: string; position: string; level: string };
+export { pengurusFidiEligible } from "@/lib/fidiPengurus";
+export function pengurusCard(r: PengurusCardRow, unit: string): PengurusCard {
+  return { memberNo: r.member_no ?? "–", name: r.name, position: r.position, level: r.level, unit, verifyUrl: `${SITE_URL}/verifikasi/${r.member_no ?? ""}` };
+}
+export const pengurusCardFilename = (p: PengurusCard) => `${p.memberNo} - ${p.name.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)}.pdf`;
+
 /** Lebar teks kapital berjarak (sama dengan spacedCenter). */
 function spacedWidth(font: PDFFont, text: string, size: number, track = 0.14) {
   return [...text.toUpperCase()].reduce((n, ch) => n + font.widthOfTextAtSize(ch, size) + size * track, 0) - size * track;
