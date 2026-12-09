@@ -59,7 +59,7 @@ export type ApprovalStatus = keyof typeof APPROVAL_STATUSES;
 
 /** Jenis pendaftaran peserta (migrasi 5500). "internal" hanya untuk event milik klub. */
 export const REGISTRATION_MODES = [
-  { value: "antar_klub", label: "Antar klub FONI", hint: "Peserta wajib dari klub FONI berstatus terdaftar. Atlet yang belum terdaftar di SISDAT tetap boleh, dengan catatan." },
+  { value: "antar_klub", label: "Antar klub FONI", hint: "Peserta dari klub FONI berstatus terdaftar. Atlet yang belum terdaftar di SISDAT tetap boleh, dengan catatan; peserta tanpa klub boleh ditambahkan pengurus dan ditandai Tanpa klub." },
   { value: "umum", label: "Terbuka untuk umum", hint: "Siapa saja boleh ikut: klub, sekolah/Sispala, instansi, komunitas, atau perorangan. Klub dan FIDI tidak wajib." },
   { value: "internal", label: "Internal klub penyelenggara", hint: "Hanya atlet klub penyelenggara (untuk event milik klub)." },
 ] as const;

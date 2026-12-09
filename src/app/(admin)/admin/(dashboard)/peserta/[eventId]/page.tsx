@@ -244,7 +244,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                       {note ? <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${note.key === "unregistered" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{note.label}</span> : null}
                     </Td>
                     <Td>
-                      <div className="text-slate-800">{asalName(p)}</div>
+                      <div className="text-slate-800">{asalName(p)}{p.klub_id ? null : <span className="ml-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 align-middle text-[10.5px] font-semibold text-amber-800">Tanpa klub</span>}</div>
                       <div className="text-[11.5px] text-slate-400">{p.klub ? `${p.klub.region}${p.klub.registered ? "" : " · klub belum terdaftar"}` : ORIGIN_TYPES[p.origin_type]}</div>
                     </Td>
                     <Td className="font-semibold text-slate-800">{p.class ?? <span className="text-slate-300">–</span>}</Td>
