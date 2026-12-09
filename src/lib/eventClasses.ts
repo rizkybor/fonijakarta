@@ -41,10 +41,29 @@ export function fitClass(cls: string | null | undefined, classes: readonly strin
 /** Teks singkat untuk catatan: "M14 → M18 (M14 tidak dibuka)". */
 export const movedNote = (from: string, to: string) => `${from} → ${to} (${from} tidak dibuka)`;
 
+/** Kelas sah untuk usia (sama dengan class_allowed_for_age, migrasi 7000): junior usia ≤ kelas, 21 semua usia, master usia ≥ kelas. */
+export function classAllowedForAge(cls: string | null | undefined, age: number | null | undefined): boolean {
+  const m = /^[MW](\d{2})$/.exec(cls ?? "");
+  if (!m) return false;
+  if (age == null) return true;
+  const n = Number(m[1]);
+  return n === 21 || (n <= 20 ? age <= n : age >= n);
+}
+
 /**
- * Kelas peserta di event (aturan migrasi 6900): kelas sesuai usia pada tanggal event bila kelas itu dibuka,
- * selain itu kelas dibuka terdekat. Tanpa usia → kelas yang diisi (tetap dicek terhadap kelas dibuka).
+ * Kelas peserta di event (aturan trigger migrasi 7000): kelas pilihan dipakai bila sah untuk usianya (boleh naik,
+ * tidak boleh turun); kosong / di bawah usia → kelas sesuai usia; lalu digeser ke kelas dibuka terdekat bila perlu.
  */
-export function eventClassFor(ageClass: string | null, fallback: string | null, classes: readonly string[] | null | undefined): ClassFit {
-  return fitClass(ageClass ?? fallback, classes);
+export function resolveEventClass(chosen: string | null | undefined, ageClass: string | null, age: number | null, classes: readonly string[] | null | undefined): ClassFit {
+  let cls = chosen ?? null;
+  if (ageClass && (!cls || cls[0] !== ageClass[0] || !classAllowedForAge(cls, age))) cls = ageClass;
+  const fit = fitClass(cls, classes);
+  if (fit.error && ageClass && cls !== ageClass) return fitClass(ageClass, classes);
+  return fit;
+}
+
+/** Kelas yang boleh dipilih untuk usia & jenis kelamin (urutan baku), dibatasi kelas dibuka. */
+export function allowedClasses(gender: string | null | undefined, age: number | null, classes: readonly string[] | null | undefined): string[] {
+  const sex = gender === "P" ? "W" : gender === "L" ? "M" : null;
+  return openClasses(classes).filter((c) => (!sex || c[0] === sex) && classAllowedForAge(c, age));
 }

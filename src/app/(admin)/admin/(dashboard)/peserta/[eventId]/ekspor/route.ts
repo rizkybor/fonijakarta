@@ -90,7 +90,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
     i + 1, p.name, p.gender, p.birth_year, p.class, p.bib, p.klub?.name ?? "", p.klub?.region ?? "",
     p.klub_id ? (p.origin_name ?? "") : `${ORIGIN_TYPES[p.origin_type]}${p.origin_name ? ` · ${p.origin_name}` : ""}`,
     (PARTICIPANT_STATUSES as Record<string, { label: string }>)[p.status]?.label ?? p.status, jam(p.checked_in_at),
-    [noteOf(p)?.label, wrongOf(p) ? `Kelas harus ${wrongOf(p)} (sesuai usia)` : shiftedOf(p) ? `Kelas ${shiftedOf(p)} tidak dibuka; digeser` : null, p.notes].filter(Boolean).join(" · "), p.phone, p.emergency_contact, p.ticket_code,
+    [noteOf(p)?.label, wrongOf(p) ? `Kelas perlu disesuaikan menjadi ${wrongOf(p)}` : shiftedOf(p) ? `Kelas dinaikkan (kelas usia ${shiftedOf(p)})` : null, p.notes].filter(Boolean).join(" · "), p.phone, p.emergency_contact, p.ticket_code,
     ...(paid ? [amountDue(p, evt), PAYMENT_STATUSES[payOf(p)].label, p.paid_amount, p.payment_method ? PAYMENT_METHODS[p.payment_method] : "",
       p.paid_at ? new Date(p.paid_at).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Jakarta" }) : "", p.payment_ref] : []),
   ]);

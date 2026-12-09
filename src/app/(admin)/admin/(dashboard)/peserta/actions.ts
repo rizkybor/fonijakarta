@@ -6,10 +6,10 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { participantSchema, type ParticipantInput } from "@/lib/validations/participants";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
-import { eventClassFor, fitClass, movedNote } from "@/lib/eventClasses";
+import { classAllowedForAge, resolveEventClass } from "@/lib/eventClasses";
 import { ageOn } from "@/lib/datetime";
 import {
-  classForAge, normalizeClass, normalizeGender, normKlub, normName, normPhone, parseBirthYear, parsePastedTable, suggestClass,
+  classForAge, normalizeClass, normalizeGender, normKlub, normName, normPhone, parseBirthYear, parsePastedTable,
   type CheckinRow, type OriginType, type ParticipantRow, type ParticipantStatus,
 } from "@/lib/participants";
 import { computeSync, eventYear, expectedClasses, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta, scopeError, type PesertaEvent, type PesertaSession, type ScopedKlub } from "./data";
@@ -88,16 +88,22 @@ async function persistParticipant(eventId: string, pid: string | null, onsite: b
     if (!a || a.klub_id !== data.klub_id) return { fieldErrors: { athlete_id: "Atlet tidak sesuai dengan klub yang dipilih." }, error: "Atlet tidak sesuai dengan klub yang dipilih." };
   }
   if (data.class && !normalizeClass(data.class)) return { fieldErrors: { class: "Kelas tidak dikenal." }, error: "Kelas tidak dikenal." };
-  // Kelas mengikuti usia pada tanggal event (migrasi 6900; dijaga juga oleh trigger database):
-  // kelas usianya bila dibuka, selain itu kelas dibuka terdekat. Pilihan manual hanya dipakai bila usia tidak diketahui.
+  // Kelas (migrasi 7000; dijaga juga oleh trigger database): kosong = kelas sesuai usia pada tanggal event;
+  // boleh naik ke kelas di atas usia, tidak boleh turun di bawahnya; kelas harus dibuka di event.
   let birthDate: string | null = null;
   if (data.athlete_id) {
     const { data: prof } = await supabase.from("athlete_profiles").select("birth_date").eq("athlete_id", data.athlete_id).maybeSingle();
     birthDate = (prof?.birth_date as string | null) ?? null;
   }
   const age = birthDate ? ageOn(birthDate, evt.starts_at ?? new Date()) : data.birth_year ? eventYear(evt) - data.birth_year : null;
-  const fit = eventClassFor(classForAge(data.gender, age), normalizeClass(data.class), evt.classes);
+  const ageCls = classForAge(data.gender, age), chosen = normalizeClass(data.class);
+  if (chosen && ageCls && (chosen[0] !== ageCls[0] || !classAllowedForAge(chosen, age))) {
+    const msg = chosen[0] !== ageCls[0] ? `Kelas ${chosen} tidak sesuai jenis kelamin; pilih kelas ${ageCls[0]}.` : `Kelas ${chosen} di bawah usia peserta (${age} th). Pilih ${ageCls} atau kelas di atasnya.`;
+    return { fieldErrors: { class: msg }, error: msg };
+  }
+  const fit = resolveEventClass(chosen, ageCls, age, evt.classes);
   if (fit.error) return { fieldErrors: { class: fit.error }, error: fit.error };
+  if (chosen && fit.cls !== chosen) { const msg = `Kelas ${chosen} tidak dibuka di event ini. Pilih kelas lain atau kosongkan (otomatis ${fit.cls}).`; return { fieldErrors: { class: msg }, error: msg }; }
   const cls = fit.cls;
 
   // Cegah peserta ganda: nama + tahun lahir yang sama di event ini.
@@ -345,11 +351,9 @@ export async function addFromAthletes(eventId: string, athleteIds: string[], cla
     const gender = a.gender === "L" || a.gender === "P" ? a.gender : null;
     if (!gender) { skipped.push({ name: a.name, reason: "Jenis kelamin atlet belum diisi." }); continue; }
     const prof = birth.get(a.id);
-    // Kelas mengikuti usia pada tanggal event (migrasi 6900); kelas di data atlet hanya cadangan bila tanggal lahir kosong.
-    const age = prof?.date ? ageOn(prof.date, evt.starts_at ?? new Date()) : null;
-    const auto = classForAge(gender, age) ?? suggestClass(gender, prof?.year ?? null, year), own = normalizeClass(a.class);
-    void classMode;
-    const fit = eventClassFor(auto, own, evt.classes);
+    // Kelas (migrasi 7000): "auto" = kelas sesuai usia; "athlete" = kelas di data atlet bila sah untuk usianya (boleh naik).
+    const age = prof?.date ? ageOn(prof.date, evt.starts_at ?? new Date()) : prof?.year ? year - prof.year : null;
+    const fit = resolveEventClass(classMode === "athlete" ? normalizeClass(a.class) : null, classForAge(gender, age), age, evt.classes);
     if (fit.error) { skipped.push({ name: a.name, reason: fit.error }); continue; }
     rows.push({
       event_id: eventId, klub_id: klub!.id, athlete_id: a.id, origin_type: "klub", name: a.name.replace(/\s+/g, " "), gender,
@@ -483,16 +487,14 @@ async function analyzeImport(session: PesertaSession, evt: PesertaEvent, text: s
     if (v.birth && !birth_year) warn(`Tahun lahir "${v.birth}" tidak terbaca.`);
     let cls = normalizeClass(v.class);
     if (v.class && !cls) warn(`Kelas "${v.class}" tidak dikenal; dihitung otomatis.`);
-    // Kelas mengikuti usia (migrasi 6900): kelas di tempelan hanya dipakai bila tahun lahir kosong.
-    const byAge = suggestClass(gender, birth_year, year);
-    if (cls && byAge && cls !== byAge) warn(`Kelas ${cls} diganti ${byAge} sesuai usia.`);
-    cls = byAge ?? cls ?? normalizeClass(athleteClass);
+    // Kelas (migrasi 7000): kelas di tempelan dipakai bila sah untuk usia (boleh naik); kosong/di bawah usia → kelas usia.
+    const age = birth_year ? year - birth_year : null, byAge = classForAge(gender, age);
+    const r = resolveEventClass(cls ?? (byAge ? null : normalizeClass(athleteClass)), byAge, age, evt.classes);
+    if (r.error) fail(r.error);
+    else if (cls && r.cls !== cls) warn(`Kelas ${cls} ${byAge && !classAllowedForAge(cls, age) ? "di bawah usia" : "tidak dibuka"}; diganti ${r.cls}.`);
+    else if (!cls && r.cls && byAge && r.cls !== byAge) warn(`Kelas usia ${byAge} tidak dibuka; dinaikkan ke ${r.cls}.`);
+    cls = r.cls;
     if (!cls) warn("Kelas belum bisa ditentukan (isi tahun lahir atau kelas).");
-    else {
-      const fit = fitClass(cls, evt.classes);
-      if (fit.error) fail(fit.error);
-      else if (fit.moved) { warn(`Kelas ${movedNote(cls, fit.cls!)}.`); cls = fit.cls; }
-    }
     if (!birth_year && level !== "error") warn("Tahun lahir kosong.");
     const phone = normPhone(v.phone);
     if (!phone && level !== "error") warn("WA belum diisi.");
