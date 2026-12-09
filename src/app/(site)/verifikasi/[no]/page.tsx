@@ -5,10 +5,12 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import Avatar from "@/components/Avatar";
 import FidiWordmark from "@/components/FidiWordmark";
 import { SDM_ROLES } from "@/lib/validations/sdm";
+import { PENGCAB_LEVEL, regionInPosition } from "@/lib/pengcab";
+import { PENGURUS_NO_RE, pengurusFidiEligible } from "@/lib/fidiPengurus";
 
 export const metadata: Metadata = { title: "Verifikasi FIDI", robots: { index: false } };
 
-type Found = { kind: "atlet" | "sdm"; name: string; sub: string; klub: string; region: string; photo: string | null; active: boolean; klubId?: string };
+type Found = { kind: "atlet" | "sdm" | "pengurus"; name: string; sub: string; klub: string; region: string; photo: string | null; active: boolean; klubId?: string };
 
 export default async function VerifikasiPage({ params }: { params: Promise<{ no: string }> }) {
   const { no } = await params;
@@ -23,6 +25,13 @@ export default async function VerifikasiPage({ params }: { params: Promise<{ no:
     const { data } = await supabase.from("sdm_tersertifikasi").select("*").eq("member_no", memberNo).maybeSingle();
     const s = data as { name: string; role: string; club: string; region: string; photo: string | null; certified?: boolean } | null;
     if (s) found = { kind: "sdm", name: s.name, sub: `${SDM_ROLES.find((r) => r.value === s.role)?.label ?? s.role} · ${s.certified === false ? "belum tersertifikasi" : "tersertifikasi"}`, klub: s.club, region: s.region, photo: s.photo, active: true };
+  } else if (PENGURUS_NO_RE.test(memberNo)) {
+    const { data } = await supabase.from("pengurus").select("*").eq("member_no", memberNo).maybeSingle();
+    const g = data as { name: string; position: string; level: string } | null;
+    if (g && pengurusFidiEligible(g.level)) {
+      const region = g.level === PENGCAB_LEVEL ? regionInPosition(g.position) : null;
+      found = { kind: "pengurus", name: g.name, sub: g.position, klub: region ? `Pengurus Cabang FONI ${region}` : "Pengurus Provinsi FONI DKI Jakarta", region: g.level, photo: null, active: true };
+    }
   }
 
   return (
@@ -41,10 +50,10 @@ export default async function VerifikasiPage({ params }: { params: Promise<{ no:
         {found ? (
           <div className="px-6 py-6">
             <div className={`mb-5 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${found.active ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-              <BadgeCheck className="h-4 w-4" /> {found.active ? "FIDI terdaftar dan aktif" : "Terdaftar, status nonaktif"}
+              <BadgeCheck className="h-4 w-4" /> {found.kind === "pengurus" ? "Pengurus terdaftar" : found.active ? "FIDI terdaftar dan aktif" : "Terdaftar, status nonaktif"}
             </div>
             <div className="flex items-center gap-4">
-              <Avatar src={found.photo} alt="" size={72} className="rounded-xl ring-4 ring-foni-navy/5" />
+              {found.kind === "pengurus" ? null : <Avatar src={found.photo} alt="" size={72} className="rounded-xl ring-4 ring-foni-navy/5" />}
               <div className="min-w-0">
                 <div className="truncate text-lg font-bold text-foni-navy">{found.name}</div>
                 <div className="text-sm text-foni-orange font-semibold">{found.sub}</div>

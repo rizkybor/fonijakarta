@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Plus, Pencil, ExternalLink, Inbox } from "lucide-react";
+import { Plus, Pencil, ExternalLink, Inbox, IdCard } from "lucide-react";
 import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -10,6 +10,7 @@ import SavedNotice from "@/components/admin/SavedNotice";
 import { ButtonLink, EmptyState, IndexTd, Panel, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import { groupPengurus, type PengurusRow } from "@/lib/validations/pengurus";
 import { deletePengurus } from "./actions";
+import { pengurusFidiEligible } from "@/lib/fidiPengurus";
 
 export const metadata: Metadata = { title: "Pengurus" };
 
@@ -24,10 +25,12 @@ export default async function AdminPengurusPage({
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("pengurus")
-    .select("id, level, name, position, sort_order")
+    .select("*")
     .order("sort_order").order("name")
     .limit(500);
-  const groups = groupPengurus((data ?? []) as Pick<PengurusRow, "id" | "level" | "name" | "position" | "sort_order">[]);
+  const rows = (data ?? []) as Row[];
+  const groups = groupPengurus(rows);
+  const fidiCount = rows.filter((r) => r.member_no && pengurusFidiEligible(r.level)).length;
   let n = 0;
 
   return (
@@ -38,6 +41,8 @@ export default async function AdminPengurusPage({
         actions={
           <>
             <ButtonLink href="/profil" target="_blank" variant="secondary"><ExternalLink className="h-4 w-4" /> Lihat</ButtonLink>
+            {fidiCount ? <ButtonLink href="/admin/pengurus/kartu?mode=zip" target="_blank" variant="secondary" title="ZIP berisi PDF FiDi per pengurus"><IdCard className="h-4 w-4" /> FiDi semua ({fidiCount})</ButtonLink> : null}
+            {fidiCount ? <ButtonLink href="/admin/pengurus/kartu?mode=pdf" target="_blank" variant="ghost" title="Satu PDF gabungan untuk dicetak">Cetak 1 PDF</ButtonLink> : null}
             <ButtonLink href="/admin/pengurus/new"><Plus className="h-4 w-4" /> Tambah pengurus</ButtonLink>
           </>
         }
@@ -70,7 +75,10 @@ export default async function AdminPengurusPage({
   );
 }
 
-function GroupRows({ level, members, start }: { level: string; members: Pick<PengurusRow, "id" | "name" | "position" | "sort_order">[]; start: number }) {
+type Row = Pick<PengurusRow, "id" | "level" | "name" | "position" | "sort_order"> & { member_no?: string | null };
+
+function GroupRows({ level, members, start }: { level: string; members: Row[]; start: number }) {
+  const eligible = pengurusFidiEligible(level);
   return (
     <>
       <tr className="border-t border-slate-200 bg-slate-50/60">
@@ -79,11 +87,12 @@ function GroupRows({ level, members, start }: { level: string; members: Pick<Pen
       {members.map((m, i) => (
         <RowLink key={m.id} href={`/admin/pengurus/${m.id}`} className={trClass}>
           <IndexTd n={start + i + 1} />
-          <Td className="font-medium text-slate-900">{m.name}</Td>
+          <Td><span className="block font-medium text-slate-900">{m.name}</span>{m.member_no && eligible ? <span className="block text-[11.5px] tabular-nums text-slate-400">{m.member_no}</span> : null}</Td>
           <Td className="hidden sm:table-cell">{m.position}</Td>
           <Td align="right" className="hidden md:table-cell tabular-nums text-slate-400">{m.sort_order}</Td>
           <Td align="right">
             <div className="flex items-center justify-end gap-0.5">
+              {m.member_no && eligible ? <a href={`/admin/pengurus/${m.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FiDi pengurus (PDF)"><IdCard className="h-3.5 w-3.5" /> FiDi</a> : null}
               <Link href={`/admin/pengurus/${m.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
               <DeleteButton label={m.name} action={deletePengurus.bind(null, m.id)} />
             </div>
