@@ -109,10 +109,16 @@ export const eventSchema = z
     certificate_top: z.preprocess((v) => (v === "" || v == null ? 3 : Number(v)), z.number().int().min(1, "Minimal juara 1.").max(10, "Maksimal 10.")),
     /** Kelas yang dibuka (migrasi 6700): "M18,W18,…"; kosong / semua = tidak dibatasi (null). */
     classes: z.preprocess((v) => (typeof v === "string" ? v.split(",").map((c) => c.trim().toUpperCase()).filter(Boolean) : []),
-      z.array(z.string().regex(/^[MW]\d{2}$/, "Kelas tidak valid.")).max(30)).transform((a) => eventClassList(a)),
+      z.array(z.string().regex(/^([MW]\d{2}|Men|Women)$/, "Kelas tidak valid.")).max(30)).transform((a) => eventClassList(a)),
+    /** Relay (migrasi 7200): tim min 3 atlet; "same" = satu kelas, "mix" = campur kelas. */
+    relay_enabled: checkbox(),
+    relay_class_mode: z.enum(["same", "mix"]).default("same"),
+    relay_min: z.preprocess((v) => (v === "" || v == null ? 3 : Number(v)), z.number().int().min(3, "Minimal 3 atlet per tim.").max(20, "Maksimal 20.")),
+    relay_max: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().min(3, "Minimal 3.").max(20, "Maksimal 20.").nullable()),
     quota: z.preprocess((v) => { if (typeof v !== "string") return v ?? null; const d = v.replace(/[^\d]/g, ""); return d ? Number(d) : null; },
       z.number().int().min(1, "Kuota minimal 1.").max(100_000, "Kuota terlalu besar.").nullable()),
   })
+  .refine((d) => !d.relay_enabled || d.relay_max == null || d.relay_max >= d.relay_min, { path: ["relay_max"], message: "Maksimal anggota tidak boleh kurang dari minimal." })
   .refine((d) => !d.is_paid || (d.fee_amount ?? 0) > 0, { path: ["fee_amount"], message: "Isi biaya pendaftaran per peserta." })
   .refine((d) => !d.registration_deadline || d.registration_deadline <= (d.ends_at ?? d.starts_at), { path: ["registration_deadline"], message: "Batas pendaftaran tidak boleh setelah event selesai." })
   .refine((d) => !d.ends_at || d.ends_at >= d.starts_at, {
@@ -153,6 +159,10 @@ export type EventRow = {
   registration_deadline?: string | null;
   quota?: number | null;
   classes?: string[] | null;
+  relay_enabled?: boolean | null;
+  relay_class_mode?: "same" | "mix" | null;
+  relay_min?: number | null;
+  relay_max?: number | null;
   certificate_mode?: CertificateMode | null;
   certificate_top?: number | null;
   cert_signers?: CertSigner[] | null;

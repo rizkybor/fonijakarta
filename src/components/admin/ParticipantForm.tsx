@@ -85,7 +85,7 @@ export default function ParticipantForm({
   // Kelas (migrasi 7000): otomatis = kelas sesuai usia; boleh pilih kelas di atas usia, tidak boleh di bawahnya.
   const age = Number(birth) ? eventYear - Number(birth) : null;
   const rawAuto = suggestClass(gender, Number(birth) || null, eventYear);
-  const auto = resolveEventClass(null, rawAuto, age, classes).cls;
+  const auto = resolveEventClass(null, rawAuto, age, classes, gender).cls;
   const options = allowedClasses(gender, age, classes);
   const useKlub = klubOnly || origin === "klub";
   const klub = klubs.find((k) => k.id === klubId);

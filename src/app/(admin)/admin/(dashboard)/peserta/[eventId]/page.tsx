@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw, ArrowUpDown } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw, ArrowUpDown, Repeat } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
@@ -9,7 +9,7 @@ import ActionButton from "@/components/admin/ActionButton";
 import ExportMenu from "@/components/admin/ExportMenu";
 import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
-import { classAllowedForAge } from "@/lib/eventClasses";
+import { classAllowedForAge, isGenderMode } from "@/lib/eventClasses";
 import { REGISTRATION_MODES } from "@/lib/validations/events";
 import { amountDue, classForAge, memberNote, normName, originLabel, ORIGIN_TYPES, rupiah, type ParticipantRow } from "@/lib/participants";
 import { PAYMENT_METHODS } from "@/lib/validations/events";
@@ -52,7 +52,8 @@ export default async function PesertaEventPage({ params, searchParams }: { param
   const expect = await expectedClasses(evt, all);
   const classInfo = (p: ParticipantRow) => {
     const e = expect.get(p.id);
-    const age = e?.age ?? null, ageClass = classForAge(p.gender, age);
+    // Mode Men & Women: kelas tidak berdasarkan usia, jadi tanpa keterangan naik kelas.
+    const age = e?.age ?? null, ageClass = isGenderMode(evt.classes) ? null : classForAge(p.gender, age);
     // wrong: kelas tercatat akan diganti sistem (di bawah usia / tidak dibuka) → perlu Sesuaikan kelas.
     const wrong = Boolean(e?.expected && p.class !== e.expected);
     const below = wrong && !classAllowedForAge(p.class, age);
@@ -132,6 +133,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
             <AddParticipantButton className={buttonClass("secondary", "sm", BTN)} />
             <Link href={`/admin/peserta/${eventId}/pilih`} className={buttonClass("secondary", "sm", BTN)} title="Pilih dari klub & atlet"><Users className="h-4 w-4" /> Pilih atlet</Link>
             <Link href={`/admin/peserta/${eventId}/sinkron`} className={buttonClass("secondary", "sm", BTN)} title="Sinkronkan data peserta dengan data atlet"><RefreshCw className="h-4 w-4" /> Sinkronkan</Link>
+            {evt.relay.enabled ? <Link href={`/admin/peserta/${eventId}/relay`} className={buttonClass("secondary", "sm", BTN)} title="Susun tim relay dari peserta"><Repeat className="h-4 w-4" /> Tim relay</Link> : null}
             <Link href={`/admin/peserta/${eventId}/tiket`} className={buttonClass("secondary", "sm", BTN)} title="Tiket peserta"><Ticket className="h-4 w-4" /> Tiket</Link>
             {session.canResults ? <Link href={`/admin/peserta/${eventId}/hasil`} className={buttonClass("secondary", "sm", BTN)} title="Hasil & sertifikat"><Trophy className="h-4 w-4" /> Hasil</Link> : null}
             <Link href={`/admin/peserta/${eventId}/impor`} className={buttonClass("secondary", "sm", BTN)} title="Impor peserta dari Excel"><FileSpreadsheet className="h-4 w-4" /> Impor</Link>
