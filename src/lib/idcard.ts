@@ -96,6 +96,21 @@ function drawWordmark(page: PDFPage, x: number, yBottom: number, h: number, colo
   return (WORDMARK_W * s);
 }
 
+/**
+ * Kepala kartu: blok kiri (wordmark fidi + "FONI DKI IDENTITY") dan logo FONI kanan dibuat sejajar & sama tinggi —
+ * logo menempati tinggi yang persis sama dengan blok kiri (atas wordmark s.d. dasar teks kecil). Mengembalikan wmY.
+ */
+function drawHeader(f: PDFPage, reg: PDFFont, logo: PDFImage): number {
+  const wmH = 10.5, top = H - 3 - 9, wmY = top - wmH;
+  const base = wmY - 6.5;                              // garis dasar "FONI DKI IDENTITY"
+  drawWordmark(f, M, wmY, wmH);
+  eyebrow(f, reg, CARD_FULL_NAME, M + 0.5, base, 3.3, LIGHT);
+  const blockH = top - base;
+  const lr = logo.scale(blockH / logo.height);
+  f.drawImage(logo, { x: W - M - lr.width, y: base, width: lr.width, height: lr.height });
+  return wmY;
+}
+
 function fitText(font: PDFFont, text: string, size: number, maxWidth: number): { text: string; size: number } {
   let s = size;
   while (s > 4.5 && font.widthOfTextAtSize(text, s) > maxWidth) s -= 0.5;
@@ -232,11 +247,7 @@ export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
   // ---- kepala: strip navy tipis + aksen oranye, wordmark kiri, logo FONI kanan ----
   f.drawRectangle({ x: 0, y: H - 3, width: W, height: 3, color: NAVY });
   f.drawRectangle({ x: W - M - 20, y: H - 3, width: 20, height: 3, color: ORANGE });
-  const wmH = 10.5, wmY = H - 3 - 9 - wmH;
-  drawWordmark(f, M, wmY, wmH);
-  eyebrow(f, reg, CARD_FULL_NAME, M + 0.5, wmY - 6.5, 3.3, LIGHT);
-  const lw = 29, lr = logo.scale(lw / logo.width);
-  f.drawImage(logo, { x: W - M - lr.width, y: wmY + wmH / 2 - lr.height / 2, width: lr.width, height: lr.height });
+  const wmY = drawHeader(f, reg, logo);
 
   // ---- QR di tengah: panel abu sangat muda, ubin putih (quiet zone), sudut bidik ----
   const qs = 72, quiet = 6, tile = qs + 2 * quiet;
@@ -260,10 +271,9 @@ export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
   centered(f, bold, displayName(bold, p.name, NAME_SIZE, W - 2 * M), y, NAME_SIZE, NAVY);
   // chip kategori (mis. ATLET · KELAS M21 · PUTRA)
   y -= 12;
-  const chipH = 8.6, chipText = p.title.replace(/\s*·\s*/g, "  ·  ");
-  const cw = Math.min(W - 2 * M, spacedWidth(bold, chipText, 4) + 12);
-  roundRect(f, (W - cw) / 2, y - 2.6, cw, chipH, chipH / 2, { color: rgb(0.925, 0.93, 0.965) });
-  spacedCenter(f, bold, chipText, W / 2, y, 4, NAVY, cw - 10, 0.14);
+  // tanpa latar (teks saja di atas pola gelombang)
+  const chipText = p.title.replace(/\s*·\s*/g, "  ·  ");
+  spacedCenter(f, bold, chipText, W / 2, y, 4, NAVY, W - 2 * M, 0.14);
   y -= 13; centered(f, bold, p.klub, y, 6.2, INK);
   y -= 7.5; centered(f, reg, p.region, y, 5, GREY);
 
@@ -271,10 +281,10 @@ export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
   f.drawImage(band, { x: 0, y: 0, width: W, height: BAND });
   f.drawRectangle({ x: M, y: BAND - 1.4, width: 24, height: 1.4, color: ORANGE });
   miniFlag(f, M, 27.5, 5.2);
-  eyebrow(f, reg, "No. anggota", M + 8.2, 28.6, 3.4, rgb(0.72, 0.74, 0.86));
+  eyebrow(f, reg, "No.", M + 8.2, 28.6, 3.4, rgb(0.72, 0.74, 0.86));
   const no = fitText(bold, p.memberNo, 8.6, W - 2 * M - 40);
   f.drawText(no.text, { x: M, y: 16, size: no.size, font: bold, color: WHITE });
-  f.drawText(p.kind === "atlet" ? "Anggota Atlet FONI DKI Jakarta" : "Tenaga Ahli FONI DKI Jakarta", { x: M, y: 8.6, size: 3.6, font: reg, color: rgb(0.66, 0.68, 0.82) });
+  f.drawText(p.kind === "atlet" ? "Atlet FONI DKI Jakarta" : "Tenaga Ahli FONI DKI Jakarta", { x: M, y: 8.6, size: 3.6, font: reg, color: rgb(0.66, 0.68, 0.82) });
   const pr = 14, pcx = W - M - pr, pcy = BAND / 2;
   f.drawCircle({ x: pcx, y: pcy, size: pr + 2, color: WHITE });
   f.drawCircle({ x: pcx, y: pcy, size: pr + 3.4, borderColor: ORANGE, borderWidth: 0.6 });
@@ -347,11 +357,7 @@ export async function buildPengurusCard(p: PengurusCard): Promise<Uint8Array> {
   // ---- kepala (sama dengan FiDi anggota) ----
   f.drawRectangle({ x: 0, y: H - 3, width: W, height: 3, color: NAVY });
   f.drawRectangle({ x: W - M - 20, y: H - 3, width: 20, height: 3, color: ORANGE });
-  const wmH = 10.5, wmY = H - 3 - 9 - wmH;
-  drawWordmark(f, M, wmY, wmH);
-  eyebrow(f, reg, CARD_FULL_NAME, M + 0.5, wmY - 6.5, 3.3, LIGHT);
-  const lw = 29, lr = logo.scale(lw / logo.width);
-  f.drawImage(logo, { x: W - M - lr.width, y: wmY + wmH / 2 - lr.height / 2, width: lr.width, height: lr.height });
+  const wmY = drawHeader(f, reg, logo);
 
   // ---- isi: penanda, nama (maks 2 baris, ukuran menyesuaikan), garis oranye, jabatan, kelompok, unit ----
   const maxW = W - 2 * M;
