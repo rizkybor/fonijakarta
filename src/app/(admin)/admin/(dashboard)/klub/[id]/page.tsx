@@ -124,7 +124,7 @@ export default async function EditKlubPage({
           </TableWrap>
         </Panel>
         <Panel className="xl:col-span-3">
-          <PanelHeader title={`Dokumen legalitas (${legalDocs?.length ?? 0})`} description="Akta, SK, atau surat keterangan klub. Diunggah Pengurus Cabang/Provinsi; akun klub hanya dapat melihat." />
+          <PanelHeader title={`Dokumen legalitas (${legalDocs?.length ?? 0})`} description="Akta, SK, AD/ART atau Surat Keterangan Klub. Serahkan kepada Pengurus Cabang untuk di Diunggah; akun klub hanya dapat melihat." />
           {legalDocs === null ? <div className="p-4"><Notice tone="info">Fitur dokumen legalitas belum aktif. Jalankan migrasi 20261209006400.</Notice></div>
             : <KlubLegalDocs klubId={klub.id} docs={legalDocs} canManage={canManageLegal} addAction={addLegalDoc} deleteAction={deleteLegalDoc} />}
         </Panel>

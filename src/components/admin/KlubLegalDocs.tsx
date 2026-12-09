@@ -74,7 +74,7 @@ export default function KlubLegalDocs({
       {docs.length === 0 ? (
         <p className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span><b>Belum ada dokumen legalitas.</b> {canManage ? "Unggah akta, SK, atau surat keterangan klub." : "Dokumen diunggah oleh Pengurus Cabang atau Pengurus Provinsi. Serahkan berkas legalitas klub Anda kepada pengurus cabang."}</span>
+          <span><b>Belum ada dokumen legalitas.</b> {canManage ? "Unggah Akta, SK, AD/ART atau Surat Keterangan Klub." : "Dokumen diunggah oleh Pengurus Cabang atau Pengurus Provinsi. Serahkan berkas legalitas klub Anda kepada pengurus cabang."}</span>
         </p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
