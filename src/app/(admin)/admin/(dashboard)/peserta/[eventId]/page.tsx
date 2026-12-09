@@ -220,7 +220,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
             <div className="max-h-64 overflow-y-auto">
               <table className="w-full text-[12.5px]">
                 <thead className="sticky top-0 bg-slate-50 text-[10.5px] uppercase tracking-wider text-slate-400">
-                  <tr><th className="px-4 py-1.5 text-left font-bold">Klub / asal</th><th className="px-2 py-1.5 text-right font-bold">Hadir</th><th className="px-4 py-1.5 text-right font-bold">Belum atlet</th></tr>
+                  <tr><th className="px-4 py-1.5 text-left font-bold">Klub / asal</th><th className="px-2 py-1.5 text-right font-bold">Hadir</th><th className="px-4 py-1.5 text-right font-bold" title="Peserta dari klub yang belum terdaftar sebagai atlet di SISDAT">Belum terdaftar atlet</th></tr>
                 </thead>
                 <tbody>
                   {asalList.map(([k, a]) => (
@@ -261,10 +261,10 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                 <Th align="right">No</Th>
                 <Th>Nama</Th>
                 <Th>Klub / asal</Th>
-                <Th>Kelas</Th>
+                <Th align="center">Kelas</Th>
                 <Th>No. dada</Th>
                 <Th className="hidden lg:table-cell">WA</Th>
-                <Th>Status</Th>
+                <Th align="center">Status</Th>
                 {evt.is_paid ? <Th>Pembayaran</Th> : null}
                 <Th />
               </tr>
@@ -290,14 +290,14 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                       <div className="text-slate-800">{asalName(p)}{p.klub_id ? null : <span className="ml-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 align-middle text-[10.5px] font-semibold text-amber-800">Tanpa klub</span>}</div>
                       <div className="text-[11.5px] text-slate-400">{p.klub ? `${p.klub.region}${p.klub.registered ? "" : " · klub belum terdaftar"}` : ORIGIN_TYPES[p.origin_type]}</div>
                     </Td>
-                    <Td>
+                    <Td align="center">
                       <div className="font-semibold text-slate-800">{p.class ?? <span className="text-slate-300">–</span>}</div>
                       {ci.moved ? <span title={`Kelas atlet ${ci.base}; disesuaikan ke ${p.class} untuk event ini`} className="mt-0.5 inline-block whitespace-nowrap rounded bg-sky-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-sky-800">dari {ci.base}</span> : null}
                       {ci.invalid ? <span title={ci.invalid} className="mt-0.5 block whitespace-nowrap text-[10.5px] font-semibold text-red-600">Usia di atas kelas</span> : null}
                     </Td>
                     <Td className="tabular-nums">{p.bib ?? <span className="text-slate-300">–</span>}</Td>
                     <Td className="hidden lg:table-cell whitespace-nowrap text-slate-500">{p.phone ?? "–"}</Td>
-                    <Td>
+                    <Td align="center">
                       <StatusSelect value={p.status as ParticipantStatus} action={setParticipantStatus.bind(null, eventId, p.id)} />
                       {p.status === "checked_in" && p.checked_in_at ? <div className="mt-0.5 text-[11px] text-slate-400">{new Date(p.checked_in_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB</div> : null}
                     </Td>
