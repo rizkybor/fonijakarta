@@ -281,7 +281,6 @@ export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
   f.drawImage(band, { x: 0, y: 0, width: W, height: BAND });
   f.drawRectangle({ x: M, y: BAND - 1.4, width: 24, height: 1.4, color: ORANGE });
   miniFlag(f, M, 27.5, 5.2);
-  eyebrow(f, reg, "No.", M + 8.2, 28.6, 3.4, rgb(0.72, 0.74, 0.86));
   const no = fitText(bold, p.memberNo, 8.6, W - 2 * M - 40);
   f.drawText(no.text, { x: M, y: 16, size: no.size, font: bold, color: WHITE });
   f.drawText(p.kind === "atlet" ? "Atlet FONI DKI Jakarta" : "Tenaga Ahli FONI DKI Jakarta", { x: M, y: 8.6, size: 3.6, font: reg, color: rgb(0.66, 0.68, 0.82) });
