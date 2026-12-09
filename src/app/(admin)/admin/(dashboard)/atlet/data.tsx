@@ -1,4 +1,5 @@
 import "server-only";
+import { AgeCell, checkClass } from "@/components/admin/ClassAge";
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -123,11 +124,12 @@ export function renderRecapRows(rows: RecapRow[], page: number, systems: PointSy
           <Avatar src={row.photo} alt="" size={32} className="rounded-lg" />
           <span className="min-w-0">
             <span className="block truncate font-medium text-slate-900">{row.name}</span>
-            <span className="block text-[11.5px] text-slate-400">{row.gender === "L" ? "Laki-laki" : "Perempuan"}{row.age != null ? ` · ${row.age} th` : ""}{row.member_no ? ` · ${row.member_no}` : ""}</span>
+            <span className="block text-[11.5px] text-slate-400">{row.gender === "L" ? "Laki-laki" : "Perempuan"}{row.member_no ? ` · ${row.member_no}` : ""}</span>
           </span>
         </span>
       </Td>
       <Td><Badge tone="neutral">{row.class}</Badge></Td>
+      <Td><AgeCell check={checkClass(row.class, row.birth_date)} /></Td>
       {showKlub ? <Td className="hidden md:table-cell"><span className="block truncate text-slate-800">{row.klub_name}</span>{showRegion ? <span className="block text-[11.5px] text-slate-400">{row.region}</span> : null}</Td> : null}
       <Td className="hidden lg:table-cell">{row.status === "active" ? <Badge tone="success">Aktif</Badge> : <Badge tone="neutral">Nonaktif</Badge>}</Td>
       {systems.map((s) => <Td key={s.id} align="right" className="hidden sm:table-cell tabular-nums">{row.points[s.id] || "–"}</Td>)}

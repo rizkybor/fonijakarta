@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { checkClass } from "@/lib/athleteClass";
 import { iofProfileUrl } from "@/lib/iof";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -55,6 +56,7 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
   if (error) return <><PageHeader title="Detail atlet" /><Notice tone="danger">Gagal memuat: {error.message}. Pastikan migrasi database (lihat supabase/README.md) sudah dijalankan.</Notice></>;
   if (!rec) notFound();
   const a = rec as RecapRow;
+  const classCheck = checkClass(a.class, a.birth_date);
   // Cakupan berjenjang ditegakkan lagi di sini (selain RLS data pribadi)
   if ((scope.region && a.region !== scope.region) || (scope.klubId && a.klub_id !== scope.klubId)) notFound();
 
@@ -82,8 +84,12 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
               <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
                 <Badge tone="info">{a.class}</Badge>
                 <Badge tone="neutral">{a.gender === "L" ? "Laki-laki" : "Perempuan"}</Badge>
+                {a.age != null ? <Badge tone="neutral">{a.age} tahun</Badge> : null}
                 {a.status === "active" ? <Badge tone="success">Aktif</Badge> : <Badge tone="warning">Nonaktif</Badge>}
               </div>
+              {classCheck && classCheck.status !== "ok" ? (
+                <p className={`mt-2 rounded-md px-3 py-1.5 text-[12.5px] ${classCheck.status === "invalid" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{classCheck.message}</p>
+              ) : null}
               {a.iof_id ? (
                 <a href={iofProfileUrl(a.iof_id)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-0.5 text-[12px] font-semibold text-foni-navy hover:border-foni-navy/40 hover:bg-foni-navy/5">
                   IOF ID {a.iof_id} <ExternalLink className="h-3 w-3" />
