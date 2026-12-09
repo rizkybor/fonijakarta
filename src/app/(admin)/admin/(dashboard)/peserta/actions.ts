@@ -6,7 +6,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { participantSchema, type ParticipantInput } from "@/lib/validations/participants";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
-import { classAllowedForAge, resolveEventClass } from "@/lib/eventClasses";
+import { classAllowedForAge, isGenderMode, resolveEventClass } from "@/lib/eventClasses";
 import { ageOn } from "@/lib/datetime";
 import {
   classForAge, normalizeClass, normalizeGender, normKlub, normName, normPhone, parseBirthYear, parsePastedTable,
@@ -97,13 +97,14 @@ async function persistParticipant(eventId: string, pid: string | null, onsite: b
   }
   const age = birthDate ? ageOn(birthDate, evt.starts_at ?? new Date()) : data.birth_year ? eventYear(evt) - data.birth_year : null;
   const ageCls = classForAge(data.gender, age), chosen = normalizeClass(data.class);
-  if (chosen && ageCls && (chosen[0] !== ageCls[0] || !classAllowedForAge(chosen, age))) {
+  const genderMode = isGenderMode(evt.classes);
+  if (!genderMode && chosen && ageCls && (chosen[0] !== ageCls[0] || !classAllowedForAge(chosen, age))) {
     const msg = chosen[0] !== ageCls[0] ? `Kelas ${chosen} tidak sesuai jenis kelamin; pilih kelas ${ageCls[0]}.` : `Kelas ${chosen} di bawah usia peserta (${age} th). Pilih ${ageCls} atau kelas di atasnya.`;
     return { fieldErrors: { class: msg }, error: msg };
   }
-  const fit = resolveEventClass(chosen, ageCls, age, evt.classes);
+  const fit = resolveEventClass(chosen, ageCls, age, evt.classes, data.gender);
   if (fit.error) return { fieldErrors: { class: fit.error }, error: fit.error };
-  if (chosen && fit.cls !== chosen) { const msg = `Kelas ${chosen} tidak dibuka di event ini. Pilih kelas lain atau kosongkan (otomatis ${fit.cls}).`; return { fieldErrors: { class: msg }, error: msg }; }
+  if (!genderMode && chosen && fit.cls !== chosen) { const msg = `Kelas ${chosen} tidak dibuka di event ini. Pilih kelas lain atau kosongkan (otomatis ${fit.cls}).`; return { fieldErrors: { class: msg }, error: msg }; }
   const cls = fit.cls;
 
   // Cegah peserta ganda: nama + tahun lahir yang sama di event ini.
@@ -353,7 +354,7 @@ export async function addFromAthletes(eventId: string, athleteIds: string[], cla
     const prof = birth.get(a.id);
     // Kelas (migrasi 7000): "auto" = kelas sesuai usia; "athlete" = kelas di data atlet bila sah untuk usianya (boleh naik).
     const age = prof?.date ? ageOn(prof.date, evt.starts_at ?? new Date()) : prof?.year ? year - prof.year : null;
-    const fit = resolveEventClass(classMode === "athlete" ? normalizeClass(a.class) : null, classForAge(gender, age), age, evt.classes);
+    const fit = resolveEventClass(classMode === "athlete" ? normalizeClass(a.class) : null, classForAge(gender, age), age, evt.classes, gender);
     if (fit.error) { skipped.push({ name: a.name, reason: fit.error }); continue; }
     rows.push({
       event_id: eventId, klub_id: klub!.id, athlete_id: a.id, origin_type: "klub", name: a.name.replace(/\s+/g, " "), gender,
@@ -489,8 +490,9 @@ async function analyzeImport(session: PesertaSession, evt: PesertaEvent, text: s
     if (v.class && !cls) warn(`Kelas "${v.class}" tidak dikenal; dihitung otomatis.`);
     // Kelas (migrasi 7000): kelas di tempelan dipakai bila sah untuk usia (boleh naik); kosong/di bawah usia → kelas usia.
     const age = birth_year ? year - birth_year : null, byAge = classForAge(gender, age);
-    const r = resolveEventClass(cls ?? (byAge ? null : normalizeClass(athleteClass)), byAge, age, evt.classes);
+    const r = resolveEventClass(cls ?? (byAge ? null : normalizeClass(athleteClass)), byAge, age, evt.classes, gender);
     if (r.error) fail(r.error);
+    else if (isGenderMode(evt.classes)) { /* Men & Women: kelas dari jenis kelamin */ }
     else if (cls && r.cls !== cls) warn(`Kelas ${cls} ${byAge && !classAllowedForAge(cls, age) ? "di bawah usia" : "tidak dibuka"}; diganti ${r.cls}.`);
     else if (!cls && r.cls && byAge && r.cls !== byAge) warn(`Kelas usia ${byAge} tidak dibuka; dinaikkan ke ${r.cls}.`);
     cls = r.cls;

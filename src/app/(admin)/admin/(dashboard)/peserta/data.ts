@@ -49,6 +49,8 @@ export type PesertaEvent = {
   is_paid: boolean; fee_amount: number | null; payment_info: string | null; onsite_payment: boolean;
   /** Kelas yang dibuka (migrasi 6700); null = semua. */
   classes: string[] | null;
+  /** Relay (migrasi 7200). */
+  relay: { enabled: boolean; mode: "same" | "mix"; min: number; max: number | null };
 };
 
 export async function fetchPesertaEvent(id: string): Promise<PesertaEvent | null> {
@@ -64,6 +66,7 @@ export async function fetchPesertaEvent(id: string): Promise<PesertaEvent | null
     registration_mode: ((e.registration_mode as RegistrationMode) ?? "antar_klub"), owner_klub_id: (e.owner_klub_id as string) ?? null,
     is_paid: Boolean(e.is_paid), fee_amount: (e.fee_amount as number) ?? null, payment_info: (e.payment_info as string) ?? null, onsite_payment: e.onsite_payment !== false,
     classes: eventClassList(e.classes as string[] | null),
+    relay: { enabled: Boolean(e.relay_enabled), mode: e.relay_class_mode === "mix" ? "mix" : "same", min: Number(e.relay_min) || 3, max: (e.relay_max as number | null) ?? null },
   };
 }
 
@@ -164,8 +167,8 @@ export async function fetchPickerData(session: PesertaSession, evt: PesertaEvent
     const row: PickerAthlete = {
       id: a.id, name: a.name, member_no: a.member_no, gender, birth_year: by,
       // Kelas peserta (migrasi 7000): auto = kelas sesuai usia; athlete = kelas di data atlet bila sah untuk usianya (boleh naik).
-      auto_class: resolveEventClass(null, ageCls(gender, a.id, by), ageOf(a.id, by), evt.classes).cls,
-      athlete_class: resolveEventClass(normalizeClass(a.class), ageCls(gender, a.id, by), ageOf(a.id, by), evt.classes).cls,
+      auto_class: resolveEventClass(null, ageCls(gender, a.id, by), ageOf(a.id, by), evt.classes, gender).cls,
+      athlete_class: resolveEventClass(normalizeClass(a.class), ageCls(gender, a.id, by), ageOf(a.id, by), evt.classes, gender).cls,
       inactive: a.status === "inactive", registered: takenSet.has(a.id),
     };
     byKlub.set(a.klub_id, [...(byKlub.get(a.klub_id) ?? []), row]);
@@ -296,7 +299,7 @@ export async function expectedClasses(evt: PesertaEvent, rows: Pick<ParticipantR
   for (const r of rows) {
     const b = r.athlete_id ? birth.get(r.athlete_id) : undefined;
     const age = b ? ageOn(b, at) : r.birth_year ? year - r.birth_year : null;
-    out.set(r.id, { age, approx: !b, expected: resolveEventClass(r.class, classForAge(r.gender, age), age, evt.classes).cls });
+    out.set(r.id, { age, approx: !b, expected: resolveEventClass(r.class, classForAge(r.gender, age), age, evt.classes, r.gender).cls });
   }
   return out;
 }

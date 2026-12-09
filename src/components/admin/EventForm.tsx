@@ -39,6 +39,8 @@ export default function EventForm({
   const fe = state?.fieldErrors ?? {};
   const [descLen, setDescLen] = useState(initial?.description?.length ?? 0);
   const [paid, setPaid] = useState(Boolean(initial?.is_paid));
+  const [relay, setRelay] = useState(Boolean(initial?.relay_enabled));
+  const [relayMode, setRelayMode] = useState<"same" | "mix">(initial?.relay_class_mode ?? "same");
   const [cert, setCert] = useState<string>(initial?.certificate_mode ?? "none");
   const signers = initial?.cert_signers ?? [];
   const chosenSystems = new Set(initial?.point_system_ids ?? []);
@@ -126,6 +128,42 @@ export default function EventForm({
           <FormField label="Kelas yang dibuka" hint="Dipakai saat menambah peserta & pendaftaran; kelas atlet di data klub tidak berubah.">
             <EventClassesField initial={initial?.classes} error={fe.classes} />
           </FormField>
+
+          <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
+            <label className="flex items-start gap-2.5 text-[13px] text-slate-700">
+              <input type="checkbox" name="relay_enabled" checked={relay} onChange={(e) => setRelay(e.target.checked)} className="mt-0.5 h-4 w-4 accent-foni-navy" />
+              <span><span className="font-medium text-slate-800">Event relay (tim)</span><span className="block text-[12px] text-slate-400">Panitia menyusun tim dari peserta event; satu tim boleh lintas klub.</span></span>
+            </label>
+            {relay ? (
+              <>
+                <div>
+                  <span className="text-[13px] font-medium text-slate-800">Kelas dalam satu tim</span>
+                  <input type="hidden" name="relay_class_mode" value={relayMode} />
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Kelas dalam satu tim">
+                    {([["same", "Kelas sama"], ["mix", "Mix kelas"]] as const).map(([v, l]) => (
+                      <button key={v} type="button" role="radio" aria-checked={relayMode === v} onClick={() => setRelayMode(v)}
+                        className={`h-9 rounded-md border text-[13px] font-semibold ${relayMode === v ? "border-foni-navy bg-foni-navy text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}>{l}</button>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[12px] text-slate-400">{relayMode === "same" ? "Semua anggota tim harus satu kelas; kelas tim = kelas anggotanya (mis. M18)." : "Anggota boleh beda kelas; kategori tim diisi panitia (mis. Mix, Men, Women)."}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField label="Min. atlet per tim" htmlFor="relay_min" error={fe.relay_min}>
+                    <input id="relay_min" name="relay_min" type="number" min={3} max={20} className={inputClass} defaultValue={initial?.relay_min ?? 3} />
+                  </FormField>
+                  <FormField label="Maks. atlet per tim" htmlFor="relay_max" error={fe.relay_max} hint="Kosong = tanpa batas.">
+                    <input id="relay_max" name="relay_max" type="number" min={3} max={20} className={inputClass} defaultValue={initial?.relay_max ?? ""} />
+                  </FormField>
+                </div>
+              </>
+            ) : (
+              <>
+                <input type="hidden" name="relay_class_mode" value={initial?.relay_class_mode ?? "same"} />
+                <input type="hidden" name="relay_min" value={initial?.relay_min ?? 3} />
+                <input type="hidden" name="relay_max" value={initial?.relay_max ?? ""} />
+              </>
+            )}
+          </div>
 
           <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
             <div>

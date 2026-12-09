@@ -113,6 +113,9 @@ export function classForAge(gender: string | null | undefined, age: number | nul
 export function normalizeClass(v: string | null | undefined): string | null {
   if (!v) return null;
   const s = v.toUpperCase().replace(/\s+/g, "").replace(/^D(\d)/, "W$1").replace(/^H(\d)/, "M$1").replace(/^P(\d)/, "W$1").replace(/^L(\d)/, "M$1");
+  // Kelas gender saja (event Men & Women, migrasi 7100).
+  if (/^(MEN|MAN|PUTRA|PRIA)$/.test(s)) return "Men";
+  if (/^(WOMEN|WOMAN|PUTRI|WANITA)$/.test(s)) return "Women";
   return isClass(s) ? s : null;
 }
 
