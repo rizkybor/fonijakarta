@@ -148,11 +148,11 @@ export function AddParticipantButton({ className, label = "Tambah peserta" }: { 
 }
 
 /** Tombol Ubah (variant "button") atau nama peserta yang bisa diklik (variant "name"). */
-export function EditParticipantButton({ pid, variant = "button", children }: { pid: string; variant?: "button" | "name"; children?: ReactNode }) {
+export function EditParticipantButton({ pid, variant = "button", children, iconOnly = false }: { pid: string; variant?: "button" | "name"; children?: ReactNode; /** Ikon saja (label jadi tooltip). */ iconOnly?: boolean }) {
   const { openEdit } = usePanel();
   return variant === "name" ? (
     <button type="button" onClick={() => openEdit(pid)} className="text-left font-medium text-slate-900 hover:text-foni-navy hover:underline">{children}</button>
   ) : (
-    <button type="button" onClick={() => openEdit(pid)} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</button>
+    <button type="button" onClick={() => openEdit(pid)} title="Ubah" aria-label="Ubah" className={buttonClass("ghost", "sm", iconOnly ? "px-2" : undefined)}><Pencil className="h-3.5 w-3.5" />{iconOnly ? null : " Ubah"}</button>
   );
 }

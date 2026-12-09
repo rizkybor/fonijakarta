@@ -64,7 +64,7 @@ export type ParticipantRow = {
   ticket_sent_to?: string | null;
   created_at: string;
   klub?: { name: string; region: string; registered: boolean | null } | null;
-  athlete?: { member_no: string | null } | null;
+  athlete?: { member_no: string | null; class?: string | null } | null;
 };
 
 /** Baris ringkas layar registrasi ulang (RPC checkin_list): tanpa WA, tahun lahir, kontak darurat. */
@@ -199,3 +199,9 @@ export const rupiah = (n: number | null | undefined) => (n == null ? "–" : `Rp
 
 /** Tagihan peserta: biaya khusus peserta, atau biaya event. */
 export const amountDue = (p: { fee_amount?: number | null }, evt: { fee_amount?: number | null }) => p.fee_amount ?? evt.fee_amount ?? 0;
+
+/** Kelas asal peserta (kelas di data atlet klub, atau kelas otomatis dari tahun lahir) bila berbeda dari kelas di event; selain itu null. */
+export function classMovedFrom(p: { class: string | null; gender: string | null; birth_year: number | null; athlete?: { class?: string | null } | null }, eventYear: number): string | null {
+  const base = normalizeClass(p.athlete?.class) ?? suggestClass(p.gender, p.birth_year, eventYear);
+  return p.class && base && base !== p.class ? base : null;
+}

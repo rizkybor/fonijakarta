@@ -10,7 +10,10 @@ import ExportMenu from "@/components/admin/ExportMenu";
 import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { REGISTRATION_MODES } from "@/lib/validations/events";
-import { amountDue, memberNote, normName, originLabel, ORIGIN_TYPES, rupiah, type ParticipantRow } from "@/lib/participants";
+import { amountDue, memberNote, classMovedFrom, normName, originLabel, ORIGIN_TYPES, rupiah, type ParticipantRow } from "@/lib/participants";
+import { checkClass } from "@/lib/athleteClass";
+import { ageOn } from "@/lib/datetime";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { PAYMENT_METHODS } from "@/lib/validations/events";
 import { eventYear, fetchParticipants, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta } from "../data";
 import { adjustEventClasses, autoAssignBibs, deleteParticipant, klubAthletes, participantForEdit, saveParticipantInline, setParticipantStatus, setPaymentStatus } from "../actions";
@@ -46,6 +49,28 @@ export default async function PesertaEventPage({ params, searchParams }: { param
     created_at: p.created_at, status: p.status === "rejected" ? "rejected" : "pending", review_note: p.review_note ?? null,
   }));
   const active = all.filter((p) => p.status !== "cancelled");
+
+  // ---- usia & penyesuaian kelas ----
+  // Usia pada tanggal event: dari tanggal lahir atlet (RLS athlete_profiles) bila ada, selain itu dari tahun lahir.
+  const evDate = evt.starts_at ?? new Date().toISOString().slice(0, 10);
+  const birthDates = new Map<string, string>();
+  const linked = [...new Set(all.map((p) => p.athlete_id).filter(Boolean) as string[])];
+  if (linked.length) {
+    const supabase = await createServerSupabase();
+    for (let i = 0; i < linked.length; i += 300) {
+      const { data } = await supabase.from("athlete_profiles").select("athlete_id, birth_date").in("athlete_id", linked.slice(i, i + 300));
+      for (const b of data ?? []) if (b.birth_date) birthDates.set(b.athlete_id as string, String(b.birth_date));
+    }
+  }
+  const year = eventYear(evt);
+  const classInfo = (p: ParticipantRow) => {
+    const birth = p.athlete_id ? birthDates.get(p.athlete_id) : undefined;
+    const age = birth ? ageOn(birth, evDate) : p.birth_year ? year - p.birth_year : null;
+    const base = classMovedFrom(p, year);
+    const moved = Boolean(base);
+    const check = birth && p.class ? checkClass(p.class, birth, new Date(`${evDate}T12:00:00+07:00`)) : null;
+    return { age, approx: !birth, base, moved, invalid: check?.status === "invalid" ? check.message : null };
+  };
 
   // ---- statistik ----
   const hadir = active.filter((p) => p.status === "checked_in").length;
@@ -84,7 +109,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
     && (!f.klub || asalKey(p) === f.klub)
     && (!f.class || (p.class ?? "–") === f.class)
     && (!f.status || p.status === f.status)
-    && (!f.note || (f.note === "umum" ? !p.klub_id : noteOf(p)?.key === f.note))
+    && (!f.note || (f.note === "umum" ? !p.klub_id : f.note === "moved" ? Boolean(classMovedFrom(p, year)) : noteOf(p)?.key === f.note))
     && (!f.pay || !evt.is_paid || payOf(p) === f.pay));
   const filtered = Boolean(f.q || f.klub || f.class || f.status || f.note || f.pay);
   const closedClass = (c: string) => Boolean(evt.classes && c !== "–" && !evt.classes.includes(c));
@@ -227,7 +252,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
           { name: "class", label: "Kelas", type: "select", options: [...byClass.keys()].sort((a, b) => classOrder(a) - classOrder(b)).map((c) => ({ value: c, label: c === "–" ? "Tanpa kelas" : c })) },
           { name: "klub", label: "Klub / asal", type: "select", options: asalList.map(([k, a]) => ({ value: k, label: a.name })) },
           ...(evt.is_paid ? [{ name: "pay", label: "Pembayaran", type: "select" as const, options: [{ value: "unpaid", label: "Belum bayar" }, { value: "paid", label: "Lunas" }, { value: "waived", label: "Dibebaskan" }] }] : []),
-          { name: "note", label: "Keterangan", type: "select", options: [{ value: "unregistered", label: "Belum terdaftar sebagai atlet" }, { value: "nofidi", label: "Belum punya FIDI" }, { value: "umum", label: "Tanpa klub (umum)" }] },
+          { name: "note", label: "Keterangan", type: "select", options: [{ value: "unregistered", label: "Belum terdaftar sebagai atlet" }, { value: "nofidi", label: "Belum punya FIDI" }, { value: "umum", label: "Tanpa klub (umum)" }, { value: "moved", label: "Kelas disesuaikan" }] },
         ]} />
         <TableWrap>
           <Table className="min-w-[860px]">
@@ -252,19 +277,24 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                 </td></tr>
               ) : rows.map((p, i) => {
                 const note = noteOf(p);
+                const ci = classInfo(p);
                 return (
                   <tr key={p.id} className={trClass}>
                     <IndexTd n={i + 1} />
                     <Td>
                       <EditParticipantButton pid={p.id} variant="name">{p.name}</EditParticipantButton>
-                      <div className="text-[11.5px] text-slate-400">{p.gender === "P" ? "Putri" : "Putra"}{p.birth_year ? ` · ${p.birth_year}` : ""}{p.source === "onsite" ? " · daftar di tempat" : p.source === "import" ? " · impor" : p.source === "sisdat" ? " · didaftarkan klub" : p.source === "public" ? " · formulir publik" : ""}</div>
+                      <div className="text-[11.5px] text-slate-400">{p.gender === "P" ? "Putri" : "Putra"}{p.birth_year ? ` · ${p.birth_year}` : ""}{ci.age != null ? <> · <span className="font-medium text-slate-600" title={ci.approx ? "Perkiraan dari tahun lahir (tahun event − tahun lahir)" : "Usia pada tanggal event"}>{ci.approx ? "±" : ""}{ci.age} th</span></> : null}{p.source === "onsite" ? " · daftar di tempat" : p.source === "import" ? " · impor" : p.source === "sisdat" ? " · didaftarkan klub" : p.source === "public" ? " · formulir publik" : ""}</div>
                       {note ? <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${note.key === "unregistered" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{note.label}</span> : null}
                     </Td>
                     <Td>
                       <div className="text-slate-800">{asalName(p)}{p.klub_id ? null : <span className="ml-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 align-middle text-[10.5px] font-semibold text-amber-800">Tanpa klub</span>}</div>
                       <div className="text-[11.5px] text-slate-400">{p.klub ? `${p.klub.region}${p.klub.registered ? "" : " · klub belum terdaftar"}` : ORIGIN_TYPES[p.origin_type]}</div>
                     </Td>
-                    <Td className="font-semibold text-slate-800">{p.class ?? <span className="text-slate-300">–</span>}</Td>
+                    <Td>
+                      <div className="font-semibold text-slate-800">{p.class ?? <span className="text-slate-300">–</span>}</div>
+                      {ci.moved ? <span title={`Kelas atlet ${ci.base}; disesuaikan ke ${p.class} untuk event ini`} className="mt-0.5 inline-block whitespace-nowrap rounded bg-sky-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-sky-800">dari {ci.base}</span> : null}
+                      {ci.invalid ? <span title={ci.invalid} className="mt-0.5 block whitespace-nowrap text-[10.5px] font-semibold text-red-600">Usia di atas kelas</span> : null}
+                    </Td>
                     <Td className="tabular-nums">{p.bib ?? <span className="text-slate-300">–</span>}</Td>
                     <Td className="hidden lg:table-cell whitespace-nowrap text-slate-500">{p.phone ?? "–"}</Td>
                     <Td>
@@ -283,8 +313,8 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                       <div className="flex items-center justify-end gap-0.5">
                         {p.payment_proof ? <a href={`/admin/peserta/${eventId}/bukti/${p.id}`} target="_blank" rel="noopener" title="Bukti bayar" className={buttonClass("ghost", "sm", "px-2 text-emerald-600")}><FileText className="h-3.5 w-3.5" /></a> : null}
                         {p.athlete?.member_no ? null : <a href={`/admin/peserta/${eventId}/tiket/pdf?pid=${p.id}`} target="_blank" rel="noopener" title={p.ticket_sent_at ? `Tiket (sudah dikirim ke ${p.ticket_sent_to ?? "klub"})` : "Tiket PDF"} className={buttonClass("ghost", "sm", `px-2 ${p.ticket_sent_at ? "text-emerald-600" : ""}`)}><Ticket className="h-3.5 w-3.5" /></a>}
-                        <EditParticipantButton pid={p.id} />
-                        <DeleteButton label={`${p.name} dari daftar peserta`} action={deleteParticipant.bind(null, eventId, p.id)} />
+                        <EditParticipantButton pid={p.id} iconOnly />
+                        <DeleteButton label={`${p.name} dari daftar peserta`} action={deleteParticipant.bind(null, eventId, p.id)} iconOnly />
                       </div>
                     </Td>
                   </tr>
