@@ -109,12 +109,12 @@ export default async function EditKlubPage({
                     {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                     <Td align="right">
                       <div className="flex items-center justify-end gap-0.5">
-                        <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
-                        <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
+                        <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm", "px-2")} title="Unduh FiDi (PDF)" aria-label="Unduh FiDi"><IdCard className="h-3.5 w-3.5" /></a>
+                        <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Detail atlet" aria-label="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /></Link>
                         {canManageRow(session, a.created_by) ? <>
-                          <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
-                          <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} note={FIDI_DELETE_NOTE} />
-                        </> : <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Dibuat akun lain; hanya bisa dilihat"><Lock className="h-3.5 w-3.5" /> Lihat</Link>}
+                          <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah atlet" aria-label="Ubah atlet"><Pencil className="h-3.5 w-3.5" /></Link>
+                          <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} note={FIDI_DELETE_NOTE} iconOnly />
+                        </> : <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Dibuat akun lain; hanya bisa dilihat" aria-label="Lihat atlet"><Lock className="h-3.5 w-3.5" /></Link>}
                       </div>
                     </Td>
                   </RowLink>

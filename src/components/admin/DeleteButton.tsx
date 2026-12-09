@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/admin/ui";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 
 /** `note`: keterangan tambahan di dialog konfirmasi (mis. dampak ke nomor FiDi). */
-export default function DeleteButton({ label, action, note }: { label: string; action: () => Promise<{ error?: string }>; note?: ReactNode }) {
+export default function DeleteButton({ label, action, note, iconOnly }: { label: string; action: () => Promise<{ error?: string }>; note?: ReactNode; /** Tampilkan ikon saja (label jadi tooltip). */ iconOnly?: boolean }) {
   const router = useRouter();
   const confirm = useConfirm();
   const [pending, start] = useTransition();
@@ -30,7 +30,8 @@ export default function DeleteButton({ label, action, note }: { label: string; a
         type="button"
         disabled={pending}
         title="Hapus"
-        className={buttonClass("danger", "sm")}
+        aria-label={`Hapus ${label}`}
+        className={buttonClass("danger", "sm", iconOnly ? "px-2" : undefined)}
         onClick={async () => {
           const ok = await confirm({ title: "Hapus data?", description: <>Anda akan menghapus <span className="font-semibold text-slate-900">{label}</span>. Tindakan ini tidak bisa dibatalkan.{note ? <span className="mt-2 block">{note}</span> : null}</>, confirmLabel: "Ya, hapus", tone: "danger" });
           if (!ok) return;
@@ -45,7 +46,7 @@ export default function DeleteButton({ label, action, note }: { label: string; a
         }}
       >
         {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-        Hapus
+        {iconOnly ? null : "Hapus"}
       </button>
       {error ? <span className="text-[11px] text-red-600">{error}</span> : null}
     </span>
