@@ -60,7 +60,7 @@ export function renderBeritaRows(rows: Row[], page: number) {
       <Td align="right">
         <div className="flex items-center justify-end gap-0.5">
           {row.is_published ? <Link href={`/berita/${row.slug}`} target="_blank" title="Lihat di situs" className={buttonClass("ghost", "sm", "px-2")}><ExternalLink className="h-3.5 w-3.5" /></Link> : null}
-          <Link href={`/admin/berita/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+          <Link href={`/admin/berita/${row.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah" aria-label="Ubah"><Pencil className="h-3.5 w-3.5" /></Link>
           <DeleteButton label={row.title} action={deleteBerita.bind(null, row.id)} />
         </div>
       </Td>

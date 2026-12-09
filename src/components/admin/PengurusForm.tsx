@@ -36,7 +36,7 @@ export default function PengurusForm({
             <input id="position" name="position" list="pengurus-positions" className={inputClass} defaultValue={initial?.position} required />
             <datalist id="pengurus-positions">{["Kepala Bidang", "Wakil Bidang", ...PENGCAB_POSITIONS].map((p) => <option key={p} value={p} />)}</datalist>
           </FormField>
-          <FormField label="Urutan" htmlFor="sort_order" error={fe.sort_order} hint="Angka kecil tampil lebih dulu. Pola: kelompok×100 + urutan.">
+          <FormField label="Urutan" htmlFor="sort_order" error={fe.sort_order} hint="Angka kecil tampil lebih dulu. Pola: kelompok×100 + urutan. Juga menjadi nomor FiDi pengurus (Urutan 101 → DKI-101), jadi harus unik.">
             <input id="sort_order" name="sort_order" type="number" min={0} step={1} className={inputClass} defaultValue={initial?.sort_order ?? nextOrder} />
           </FormField>
         </div>

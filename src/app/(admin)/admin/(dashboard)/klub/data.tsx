@@ -81,7 +81,7 @@ export function renderKlubRows(rows: Row[], page: number, accounts: Map<string, 
         <div className="flex items-center justify-end gap-0.5">
           <Link href={`/keanggotaan/${row.id}`} target="_blank" title="Lihat di situs" className={buttonClass("ghost", "sm", "px-2")}><ExternalLink className="h-3.5 w-3.5" /></Link>
           {role !== "cabang" || (row.created_by && row.created_by === userId) ? <>
-            <Link href={`/admin/klub/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+            <Link href={`/admin/klub/${row.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah" aria-label="Ubah"><Pencil className="h-3.5 w-3.5" /></Link>
             <DeleteButton label={`${row.name} beserta semua atletnya`} action={deleteKlub.bind(null, row.id)} note="Nomor FiDi semua atletnya ikut hangus. Klub yang atletnya sudah pernah ikut event tidak bisa dihapus." />
           </> : <Link href={`/admin/klub/${row.id}`} className={buttonClass("ghost", "sm")} title="Dibuat Pengurus Provinsi; hanya bisa dilihat"><Lock className="h-3.5 w-3.5" /> Lihat</Link>}
         </div>

@@ -70,7 +70,7 @@ export default async function SistemPoinPage({
                       <ActionButton action={togglePointSystem.bind(null, r.id, !r.is_active)} title={r.is_active ? `Nonaktifkan ${r.name}?` : `Aktifkan ${r.name}?`} confirm={r.is_active ? "Kolomnya disembunyikan dari situs dan form. Data poin tetap tersimpan." : "Kolom akan tampil kembali di situs dan form atlet."} confirmLabel={r.is_active ? "Nonaktifkan" : "Aktifkan"}>
                         <Power className="h-3.5 w-3.5" /> {r.is_active ? "Nonaktifkan" : "Aktifkan"}
                       </ActionButton>
-                      <Link href={`/admin/sistem-poin/${r.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+                      <Link href={`/admin/sistem-poin/${r.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah" aria-label="Ubah"><Pencil className="h-3.5 w-3.5" /></Link>
                       <DeleteButton label={`${r.name} beserta semua nilai poinnya`} action={deletePointSystem.bind(null, r.id)} />
                     </div>
                   </Td>

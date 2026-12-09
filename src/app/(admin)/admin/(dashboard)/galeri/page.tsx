@@ -70,7 +70,7 @@ export default async function AdminGaleriPage({ searchParams }: { searchParams: 
                     <Td>{r.is_published ? <Badge tone="success">Tampil</Badge> : <Badge>Draf</Badge>}</Td>
                     <Td align="right">
                       <div className="flex items-center justify-end gap-0.5">
-                        <Link href={`/admin/galeri/${r.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+                        <Link href={`/admin/galeri/${r.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah" aria-label="Ubah"><Pencil className="h-3.5 w-3.5" /></Link>
                         <DeleteButton label={r.title} action={deleteGaleri.bind(null, r.id)} />
                       </div>
                     </Td>

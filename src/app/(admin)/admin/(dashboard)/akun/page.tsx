@@ -100,12 +100,12 @@ export default async function AkunPage({
                         {isSuper || (a.role !== "superadmin" && a.user_id !== session.userId) ? <ResetPasswordButton email={a.email} action={resetPassword.bind(null, a.user_id)} /> : null}
                         {a.user_id !== session.userId && a.role !== "superadmin" ? (
                           <>
-                            {full ? <Link href={`/admin/akun/${a.user_id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah peran</Link> : null}
+                            {full ? <Link href={`/admin/akun/${a.user_id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah peran" aria-label="Ubah peran"><Pencil className="h-3.5 w-3.5" /></Link> : null}
                             <ActionButton action={removeRole.bind(null, a.user_id)} title="Cabut akses?" confirm={`${a.email} tidak bisa masuk admin lagi, tetapi user-nya tetap ada di Auth.`} confirmLabel="Cabut akses">
                               <UserMinus className="h-3.5 w-3.5" /> Cabut
                             </ActionButton>
                             <ActionButton action={deleteAccount.bind(null, a.user_id)} title="Hapus akun?" confirm={`${a.email} dihapus sepenuhnya dari Supabase Auth. Tidak bisa dibatalkan.`} confirmLabel="Ya, hapus akun" variant="danger">
-                              <Trash2 className="h-3.5 w-3.5" /> Hapus
+                              <Trash2 className="h-3.5 w-3.5" aria-label="Hapus akun"><title>Hapus akun</title></Trash2>
                             </ActionButton>
                           </>
                         ) : null}
