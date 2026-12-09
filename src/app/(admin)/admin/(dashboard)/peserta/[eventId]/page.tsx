@@ -277,8 +277,8 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                     </Td>
                     <Td align="center">
                       <div className="font-semibold text-slate-800">{p.class ?? <span className="text-slate-300">–</span>}</div>
-{ci.wrong ? <span title={`Usia ${ci.age} th → seharusnya ${ci.expected}. Klik Sesuaikan kelas di Rekap per kelas, atau ubah peserta ini.`} className="mt-0.5 inline-block whitespace-nowrap rounded bg-red-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-red-700">harus {ci.expected}</span> : null}
-                      {ci.shifted ? <span title={`Kelas usianya ${ci.ageClass} tidak dibuka di event ini; otomatis disesuaikan ke ${p.class}`} className="mt-0.5 inline-block whitespace-nowrap rounded bg-sky-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-sky-800">dari {ci.ageClass}</span> : null}
+{ci.wrong ? <span title={`Usia ${ci.age} th → seharusnya ${ci.expected}. Klik Sesuaikan kelas di Rekap per kelas, atau ubah peserta ini.`} className="mt-0.5 block whitespace-nowrap text-[11px] font-medium italic text-red-600">Sesuai usia: {ci.expected}</span> : null}
+                      {ci.shifted ? <span title={`Kelas usianya ${ci.ageClass} tidak dibuka di event ini; otomatis disesuaikan ke ${p.class}`} className="mt-0.5 block whitespace-nowrap text-[11px] font-medium italic text-sky-700">Kelas usia: {ci.ageClass}</span> : null}
                     </Td>
                     <Td className="tabular-nums">{p.bib ?? <span className="text-slate-300">–</span>}</Td>
                     <Td className="hidden lg:table-cell whitespace-nowrap text-slate-500">{p.phone ?? "–"}</Td>
