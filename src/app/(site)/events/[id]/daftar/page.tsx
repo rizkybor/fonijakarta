@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, MapPin } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { ATHLETE_CLASSES } from "@/lib/validations/klub";
+import { openClasses } from "@/lib/eventClasses";
 import { PROOF_ACCEPT_ATTR } from "@/lib/registrationProof";
 import PublicRegisterForm from "./PublicRegisterForm";
 import { publicRegister } from "./actions";
@@ -42,7 +42,7 @@ export default async function DaftarPage({ params }: { params: Promise<{ id: str
             {closed ? (
               <p className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-medium text-amber-800">{closed}</p>
             ) : (
-              <PublicRegisterForm action={publicRegister.bind(null, evt.id)} paid={Boolean(evt.is_paid)} proofAccept={PROOF_ACCEPT_ATTR} classes={ATHLETE_CLASSES} />
+              <PublicRegisterForm action={publicRegister.bind(null, evt.id)} paid={Boolean(evt.is_paid)} proofAccept={PROOF_ACCEPT_ATTR} classes={openClasses(evt.classes)} />
             )}
           </div>
           {!closed ? <p className="mt-6 text-xs text-slate-400">Pendaftaran dikonfirmasi panitia. Atlet klub anggota FONI DKI Jakarta didaftarkan oleh Pengurus Klub masing-masing.</p> : null}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { checkbox, optionalText, optionalUrl } from "./parse";
+import { eventClassList } from "@/lib/eventClasses";
 
 export const EVENT_STATUSES = [
   { value: "registration_open", label: "Pendaftaran dibuka" },
@@ -106,6 +107,9 @@ export const eventSchema = z
     registration_deadline: z.preprocess((v) => (v === "" || v == null ? null : v), isoDate.nullable()),
     certificate_mode: z.enum(["none", "attendees", "winners"]).default("none"),
     certificate_top: z.preprocess((v) => (v === "" || v == null ? 3 : Number(v)), z.number().int().min(1, "Minimal juara 1.").max(10, "Maksimal 10.")),
+    /** Kelas yang dibuka (migrasi 6700): "M18,W18,…"; kosong / semua = tidak dibatasi (null). */
+    classes: z.preprocess((v) => (typeof v === "string" ? v.split(",").map((c) => c.trim().toUpperCase()).filter(Boolean) : []),
+      z.array(z.string().regex(/^[MW]\d{2}$/, "Kelas tidak valid.")).max(30)).transform((a) => eventClassList(a)),
     quota: z.preprocess((v) => { if (typeof v !== "string") return v ?? null; const d = v.replace(/[^\d]/g, ""); return d ? Number(d) : null; },
       z.number().int().min(1, "Kuota minimal 1.").max(100_000, "Kuota terlalu besar.").nullable()),
   })
@@ -148,6 +152,7 @@ export type EventRow = {
   onsite_payment?: boolean | null;
   registration_deadline?: string | null;
   quota?: number | null;
+  classes?: string[] | null;
   certificate_mode?: CertificateMode | null;
   certificate_top?: number | null;
   cert_signers?: CertSigner[] | null;

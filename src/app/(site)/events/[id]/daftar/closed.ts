@@ -3,7 +3,7 @@ import { todayJakarta } from "@/lib/events";
 export type PublicEvt = {
   id: string; title: string; date: string | null; starts_at: string | null; ends_at: string | null; location: string | null; status: string;
   registration_mode?: string | null; registration_deadline?: string | null; is_paid?: boolean | null; fee_amount?: number | null;
-  payment_info?: string | null; onsite_payment?: boolean | null;
+  payment_info?: string | null; onsite_payment?: boolean | null; classes?: string[] | null;
 };
 
 /** Alasan formulir ditutup (null = dibuka). Hanya event "Terbuka untuk umum". */

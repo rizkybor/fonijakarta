@@ -39,6 +39,7 @@ export default async function RegistrasiUlangPage({ params, searchParams }: { pa
         klubs,
         mode: evt.registration_mode,
         eventYear: eventYear(evt),
+        classes: evt.classes,
         payment: evt.is_paid ? { fee: evt.fee_amount ?? 0 } : null,
         isCabang: session.role === "cabang" && !session.organizer,
       } : undefined}

@@ -2,12 +2,17 @@ import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { buildXlsx, type XlsxCell } from "@/lib/xlsx";
 import { amountDue, memberNote, normName, originLabel, ORIGIN_TYPES, PARTICIPANT_STATUSES, type ParticipantRow } from "@/lib/participants";
 import { PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/validations/events";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { fetchParticipants, fetchPesertaEvent, requirePeserta } from "../../data";
 
 /**
  * Unduh peserta event (Excel): /admin/peserta/<id>/ekspor?q=&klub=&class=&status=&note=
+ * format=startlist-csv | startlist-xlsx: start list gaya timing (Category, No, Start Time, Full Name, IOF ID, …).
  * Filter sama dengan halaman daftar peserta; cakupan mengikuti RLS (cabang: klub di wilayahnya).
  */
+const DASH = "—";
+const csvCell = (v: XlsxCell) => { const t = v == null ? "" : String(v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+const bibNum = (b: string | null) => { const n = Number(b); return b && Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER; };
 const noteOf = (p: ParticipantRow) => memberNote({ klub_id: p.klub_id, has_athlete: Boolean(p.athlete_id), has_fidi: Boolean(p.athlete?.member_no) });
 const asalKey = (p: ParticipantRow) => p.klub_id ?? `asal:${p.origin_type}:${normName(p.origin_name ?? "")}`;
 const asalName = (p: ParticipantRow) => originLabel({ klub_name: p.klub?.name, origin_type: p.origin_type, origin_name: p.origin_name });
@@ -38,6 +43,45 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
       && (!f.pay || !paid || payOf(p) === f.pay))
     .sort((a, b) => asalName(a).localeCompare(asalName(b), "id") || a.name.localeCompare(b.name, "id"));
   const active = rows.filter((p) => p.status !== "cancelled");
+
+  const stamp = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const slug = evt.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "event";
+  const format = sp.get("format");
+  if (format === "startlist-csv" || format === "startlist-xlsx") {
+    // IOF ID (publik) & nomor SPORTident (data diri, dibaca lewat RLS athlete_profiles).
+    const supabase = await createServerSupabase();
+    const ids = [...new Set(active.map((p) => p.athlete_id).filter(Boolean) as string[])];
+    const iof = new Map<string, string>(), si = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += 300) {
+      const chunk = ids.slice(i, i + 300);
+      const [{ data: as }, { data: ps }] = await Promise.all([
+        supabase.from("athletes").select("id, iof_id").in("id", chunk),
+        supabase.from("athlete_profiles").select("athlete_id, si_card").in("athlete_id", chunk),
+      ]);
+      for (const a of as ?? []) if (a.iof_id) iof.set(a.id as string, String(a.iof_id));
+      for (const p of ps ?? []) if (p.si_card) si.set(p.athlete_id as string, String(p.si_card));
+    }
+    const ordered = [...active].sort((a, b) => classOrder(a.class) - classOrder(b.class) || (a.class ?? "").localeCompare(b.class ?? "")
+      || bibNum(a.bib) - bibNum(b.bib) || a.name.localeCompare(b.name, "id"));
+    const perClass = new Map<string, number>();
+    const header = ["Category", "No", "Start Time (WIB)", "Full Name", "IOF ID", "Sprint WRS Points", "BIB", "Club", "Nationality", "Sportident Number", "Validation"];
+    const list: XlsxCell[][] = ordered.map((p) => {
+      const cat = p.class ?? DASH;
+      const no = (perClass.get(cat) ?? 0) + 1; perClass.set(cat, no);
+      const club = p.klub?.name ?? (p.origin_name || DASH);
+      const note = noteOf(p);
+      return [cat, no, "", p.name, (p.athlete_id && iof.get(p.athlete_id)) || DASH, DASH, p.bib || DASH, club, "Indonesia",
+        (p.athlete_id && si.get(p.athlete_id)) || DASH, note ? note.label : p.klub_id ? "MATCH" : "Tanpa klub"];
+    });
+    const base = `startlist-${slug}-${stamp}`;
+    if (format === "startlist-csv") {
+      const csv = "\uFEFF" + [header, ...list].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+      return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${base}.csv"`, "Cache-Control": "no-store" } });
+    }
+    const widths = [10, 5, 16, 30, 9, 17, 7, 30, 12, 17, 22];
+    const bytes = buildXlsx([{ name: "Start list", columns: header.map((h, i) => ({ header: h, width: widths[i] })), rows: list }]);
+    return new Response(Buffer.from(bytes), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${base}.xlsx"`, "Cache-Control": "no-store" } });
+  }
 
   const daftar: XlsxCell[][] = rows.map((p, i) => [
     i + 1, p.name, p.gender, p.birth_year, p.class, p.bib, p.klub?.name ?? "", p.klub?.region ?? "",
@@ -93,8 +137,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
       rows: klub,
     },
   ]);
-  const stamp = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  const slug = evt.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "event";
   return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

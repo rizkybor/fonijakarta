@@ -27,8 +27,8 @@ function toRow(data: EventInput) {
   const pay = data.is_paid ? {} : { fee_amount: null, payment_info: null };
   return { ...data, ...pay, date: formatIndoRange(data.starts_at, data.ends_at) };
 }
-/** Kolom dari migrasi terbaru (4800 contacts, 5000 show_in_calendar, 5500 registration_mode, 5700 biaya, 5800 persetujuan, 5900 batas & kuota pendaftaran, 6000 sertifikat & poin); bila belum dijalankan, simpan tanpa kolom itu agar form tetap berfungsi. */
-const OPTIONAL_COLS = ["contacts", "show_in_calendar", "registration_mode", "is_paid", "fee_amount", "payment_info", "onsite_payment", "approval_status", "registration_deadline", "quota", "certificate_mode", "certificate_top", "cert_signers", "point_system_ids"] as const;
+/** Kolom dari migrasi terbaru (4800 contacts, 5000 show_in_calendar, 5500 registration_mode, 5700 biaya, 5800 persetujuan, 5900 batas & kuota pendaftaran, 6000 sertifikat & poin, 6700 kelas dibuka); bila belum dijalankan, simpan tanpa kolom itu agar form tetap berfungsi. */
+const OPTIONAL_COLS = ["contacts", "show_in_calendar", "registration_mode", "is_paid", "fee_amount", "payment_info", "onsite_payment", "approval_status", "registration_deadline", "quota", "classes", "certificate_mode", "certificate_top", "cert_signers", "point_system_ids"] as const;
 const missingCol = (e: { message?: string } | null) =>
   e?.message && /column|schema cache/i.test(e.message) ? OPTIONAL_COLS.find((c) => e.message!.includes(c)) ?? null : null;
 type Row = Record<string, unknown>;

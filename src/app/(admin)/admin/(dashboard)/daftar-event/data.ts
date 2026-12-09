@@ -17,7 +17,7 @@ export type OpenEvent = {
   id: string; title: string; date: string | null; starts_at: string | null; ends_at: string | null; location: string | null;
   status: string; approval_status: string | null; registration_mode: RegistrationMode; owner_klub_id: string | null;
   is_paid: boolean | null; fee_amount: number | null; payment_info: string | null; onsite_payment: boolean | null;
-  registration_deadline: string | null; quota: number | null; image: string | null;
+  registration_deadline: string | null; quota: number | null; image: string | null; classes?: string[] | null;
 };
 export type MyRegistration = {
   id: string; event_id: string; athlete_id: string | null; name: string; gender: string; class: string | null; bib: string | null;

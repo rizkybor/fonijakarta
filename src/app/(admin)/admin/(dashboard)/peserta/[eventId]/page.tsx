@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw, ArrowUpDown } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
 import ActionButton from "@/components/admin/ActionButton";
+import ExportMenu from "@/components/admin/ExportMenu";
 import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { REGISTRATION_MODES } from "@/lib/validations/events";
 import { amountDue, memberNote, normName, originLabel, ORIGIN_TYPES, rupiah, type ParticipantRow } from "@/lib/participants";
 import { PAYMENT_METHODS } from "@/lib/validations/events";
 import { eventYear, fetchParticipants, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta } from "../data";
-import { autoAssignBibs, deleteParticipant, klubAthletes, participantForEdit, saveParticipantInline, setParticipantStatus, setPaymentStatus } from "../actions";
+import { adjustEventClasses, autoAssignBibs, deleteParticipant, klubAthletes, participantForEdit, saveParticipantInline, setParticipantStatus, setPaymentStatus } from "../actions";
 import { AddParticipantButton, EditParticipantButton, ParticipantPanelProvider } from "@/components/admin/ParticipantPanel";
 import PaymentSelect from "../PaymentSelect";
 import StatusSelect from "../StatusSelect";
@@ -86,6 +87,8 @@ export default async function PesertaEventPage({ params, searchParams }: { param
     && (!f.note || (f.note === "umum" ? !p.klub_id : noteOf(p)?.key === f.note))
     && (!f.pay || !evt.is_paid || payOf(p) === f.pay));
   const filtered = Boolean(f.q || f.klub || f.class || f.status || f.note || f.pay);
+  const closedClass = (c: string) => Boolean(evt.classes && c !== "–" && !evt.classes.includes(c));
+  const offClass = active.filter((p) => p.class && closedClass(p.class)).length;
   const mode = REGISTRATION_MODES.find((m) => m.value === evt.registration_mode) ?? REGISTRATION_MODES[0];
   const classOrder = (c: string) => { const i = (ATHLETE_CLASSES as readonly string[]).indexOf(c); return i < 0 ? 999 : i; };
   const exportQs = new URLSearchParams(Object.entries({ q: f.q, klub: f.klub, class: f.class, status: f.status, note: f.note, pay: f.pay }).filter(([, v]) => v) as [string, string][]).toString();
@@ -100,6 +103,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
       klubs={klubs}
       mode={evt.registration_mode}
       eventYear={eventYear(evt)}
+        classes={evt.classes}
       payment={evt.is_paid ? { fee: evt.fee_amount ?? 0 } : null}
       isCabang={session.role === "cabang" && !session.organizer}
     >
@@ -116,7 +120,11 @@ export default async function PesertaEventPage({ params, searchParams }: { param
             <Link href={`/admin/peserta/${eventId}/tiket`} className={buttonClass("secondary", "sm", BTN)} title="Tiket peserta"><Ticket className="h-4 w-4" /> Tiket</Link>
             {session.canResults ? <Link href={`/admin/peserta/${eventId}/hasil`} className={buttonClass("secondary", "sm", BTN)} title="Hasil & sertifikat"><Trophy className="h-4 w-4" /> Hasil</Link> : null}
             <Link href={`/admin/peserta/${eventId}/impor`} className={buttonClass("secondary", "sm", BTN)} title="Impor peserta dari Excel"><FileSpreadsheet className="h-4 w-4" /> Impor</Link>
-            <a href={`/admin/peserta/${eventId}/ekspor${exportQs ? `?${exportQs}` : ""}`} className={buttonClass("secondary", "sm", BTN)} title="Ekspor peserta ke Excel (sesuai filter)"><Download className="h-4 w-4" /> Ekspor</a>
+            <ExportMenu label="Ekspor" icon={<Download className="h-4 w-4" />} className={buttonClass("secondary", "sm", BTN)} items={[
+              { href: `/admin/peserta/${eventId}/ekspor${exportQs ? `?${exportQs}` : ""}`, label: "Excel lengkap (.xlsx)", hint: "Daftar peserta, start list, rekap kelas & klub", icon: <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> },
+              { href: `/admin/peserta/${eventId}/ekspor?${new URLSearchParams([...new URLSearchParams(exportQs), ["format", "startlist-xlsx"]])}`, label: "Start list (.xlsx)", hint: "Format timing: Category, No, Start Time, IOF ID, BIB, Sportident…", icon: <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> },
+              { href: `/admin/peserta/${eventId}/ekspor?${new URLSearchParams([...new URLSearchParams(exportQs), ["format", "startlist-csv"]])}`, label: "Start list (.csv)", hint: "Format yang sama, untuk software timing", icon: <FileText className="h-4 w-4 text-slate-500" /> },
+            ]} />
           </div>
         }
       />
@@ -156,16 +164,25 @@ export default async function PesertaEventPage({ params, searchParams }: { param
       {active.length ? (
         <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-5">
           <Panel className="xl:col-span-3">
-            <PanelHeader title="Rekap per kelas" description="Hadir / terdaftar. Klik kelas untuk memfilter tabel." />
+            <PanelHeader title="Rekap per kelas"
+              description={evt.classes ? `Hadir / terdaftar. Kelas dibuka: ${evt.classes.join(", ")}.` : "Hadir / terdaftar. Klik kelas untuk memfilter tabel."}
+              actions={offClass && session.canManage ? (
+                <ActionButton action={adjustEventClasses.bind(null, eventId)} variant="secondary" title="Sesuaikan kelas?"
+                  confirm={`${offClass} peserta berada di kelas yang tidak dibuka. Mereka dipindah ke kelas dibuka terdekat (junior naik, mis. M14 → M18; master ke kelas master terdekat atau 21). Peserta yang sudah punya hasil tidak diubah; kelas di data atlet klub tidak berubah.`}
+                  confirmLabel="Sesuaikan">
+                  <ArrowUpDown className="h-3.5 w-3.5" /> Sesuaikan kelas ({offClass})
+                </ActionButton>
+              ) : null} />
             <ul className="grid grid-cols-4 gap-1.5 p-4 sm:grid-cols-7 lg:grid-cols-9">
               {[...byClass.entries()].sort((a, b) => classOrder(a[0]) - classOrder(b[0])).map(([c, n]) => {
-                const on = f.class === c;
+                const on = f.class === c, off = closedClass(c);
                 const sp = new URLSearchParams(Object.entries({ ...f, saved: undefined, class: on ? undefined : c }).filter(([, v]) => v) as [string, string][]);
                 return (
                   <li key={c}>
                     <Link href={`/admin/peserta/${eventId}${sp.size ? `?${sp}` : ""}`} scroll={false}
-                      className={`flex flex-col items-center rounded-lg border px-1.5 py-1.5 text-center transition-colors ${on ? "border-foni-navy bg-foni-navy text-white" : "border-slate-200 bg-white hover:border-foni-navy/40"}`}>
-                      <span className={`text-[10.5px] font-bold tracking-wide ${on ? "text-white/80" : "text-slate-500"}`}>{c === "–" ? "Tanpa kelas" : c}</span>
+                      title={off ? `Kelas ${c} tidak dibuka di event ini` : undefined}
+                      className={`flex flex-col items-center rounded-lg border px-1.5 py-1.5 text-center transition-colors ${on ? "border-foni-navy bg-foni-navy text-white" : off ? "border-red-300 bg-red-50 hover:border-red-400" : "border-slate-200 bg-white hover:border-foni-navy/40"}`}>
+                      <span className={`text-[10.5px] font-bold tracking-wide ${on ? "text-white/80" : off ? "text-red-600" : "text-slate-500"}`}>{c === "–" ? "Tanpa kelas" : c}{off ? " ✕" : ""}</span>
                       <span className={`text-[14px] font-bold leading-tight tabular-nums ${on ? "text-white" : "text-slate-900"}`}>{n.hadir}<span className={on ? "text-white/60" : "text-slate-400"}>/{n.total}</span></span>
                     </Link>
                   </li>

@@ -25,6 +25,7 @@ export default async function TambahPesertaPage({ params, searchParams }: { para
         klubs={klubs}
         mode={evt.registration_mode}
         eventYear={eventYear(evt)}
+        classes={evt.classes}
         payment={evt.is_paid ? { fee: evt.fee_amount ?? 0 } : null}
         onsite={onsite}
         isCabang={session.role === "cabang" && !session.organizer}
