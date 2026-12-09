@@ -63,12 +63,9 @@ export default function PublicRegisterForm({ action, paid, proofAccept, classes 
         ) : <div />}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className={label}>Kelas <span className="font-normal text-slate-400">(opsional)</span>
-          <select name="class" defaultValue={v.class ?? ""} className={field}>
-            <option value="">Belum tahu / ditentukan panitia</option>
-            {classes.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
+        <div className={label}>Kelas
+          <p className="mt-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-normal text-slate-500">Ditentukan otomatis dari jenis kelamin &amp; usia{classes.length < 26 ? ` (kelas dibuka: ${classes.join(", ")})` : ""}.</p>
+        </div>
         <label className={label}>Kontak darurat <span className="font-normal text-slate-400">(opsional)</span><input name="emergency" maxLength={150} placeholder="Nama & nomor" defaultValue={v.emergency} className={field} /></label>
       </div>
       {paid ? (

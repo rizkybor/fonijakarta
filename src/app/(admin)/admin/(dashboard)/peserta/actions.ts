@@ -6,12 +6,13 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { participantSchema, type ParticipantInput } from "@/lib/validations/participants";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
-import { fitClass, movedNote } from "@/lib/eventClasses";
+import { eventClassFor, fitClass, movedNote } from "@/lib/eventClasses";
+import { ageOn } from "@/lib/datetime";
 import {
-  normalizeClass, normalizeGender, normKlub, normName, normPhone, parseBirthYear, parsePastedTable, suggestClass,
+  classForAge, normalizeClass, normalizeGender, normKlub, normName, normPhone, parseBirthYear, parsePastedTable, suggestClass,
   type CheckinRow, type OriginType, type ParticipantRow, type ParticipantStatus,
 } from "@/lib/participants";
-import { computeSync, eventYear, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta, scopeError, type PesertaEvent, type PesertaSession, type ScopedKlub } from "./data";
+import { computeSync, eventYear, expectedClasses, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta, scopeError, type PesertaEvent, type PesertaSession, type ScopedKlub } from "./data";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const likeExact = (v: string) => v.replace(/[\\%_]/g, (m) => `\\${m}`);
@@ -86,15 +87,18 @@ async function persistParticipant(eventId: string, pid: string | null, onsite: b
     const { data: a } = await supabase.from("athletes").select("id, klub_id").eq("id", data.athlete_id).maybeSingle();
     if (!a || a.klub_id !== data.klub_id) return { fieldErrors: { athlete_id: "Atlet tidak sesuai dengan klub yang dipilih." }, error: "Atlet tidak sesuai dengan klub yang dipilih." };
   }
-  let cls = data.class ? normalizeClass(data.class) : suggestClass(data.gender, data.birth_year, eventYear(evt));
-  if (data.class && !cls) return { fieldErrors: { class: "Kelas tidak dikenal." }, error: "Kelas tidak dikenal." };
-  // Kelas yang dibuka di event (migrasi 6700): pilihan manual harus dibuka; kelas otomatis digeser ke kelas dibuka terdekat.
-  const fit = fitClass(cls, evt.classes);
-  if (fit.error || (data.class && fit.moved)) {
-    const msg = data.class && fit.cls ? `Kelas ${cls} tidak dibuka di event ini. Pilih ${fit.cls}.` : fit.error ?? "Kelas tidak dibuka di event ini.";
-    return { fieldErrors: { class: msg }, error: msg };
+  if (data.class && !normalizeClass(data.class)) return { fieldErrors: { class: "Kelas tidak dikenal." }, error: "Kelas tidak dikenal." };
+  // Kelas mengikuti usia pada tanggal event (migrasi 6900; dijaga juga oleh trigger database):
+  // kelas usianya bila dibuka, selain itu kelas dibuka terdekat. Pilihan manual hanya dipakai bila usia tidak diketahui.
+  let birthDate: string | null = null;
+  if (data.athlete_id) {
+    const { data: prof } = await supabase.from("athlete_profiles").select("birth_date").eq("athlete_id", data.athlete_id).maybeSingle();
+    birthDate = (prof?.birth_date as string | null) ?? null;
   }
-  cls = fit.cls;
+  const age = birthDate ? ageOn(birthDate, evt.starts_at ?? new Date()) : data.birth_year ? eventYear(evt) - data.birth_year : null;
+  const fit = eventClassFor(classForAge(data.gender, age), normalizeClass(data.class), evt.classes);
+  if (fit.error) return { fieldErrors: { class: fit.error }, error: fit.error };
+  const cls = fit.cls;
 
   // Cegah peserta ganda: nama + tahun lahir yang sama di event ini.
   let dupQ = supabase.from("event_participants").select("id").eq("event_id", eventId).ilike("name", likeExact(data.name)).eq("birth_year", data.birth_year).limit(1);
@@ -270,23 +274,25 @@ export async function adjustEventClasses(eventId: string): Promise<{ error?: str
   await requirePeserta("manage", eventId);
   const evt = await fetchPesertaEvent(eventId);
   if (!evt) return { error: "Event tidak ditemukan." };
-  if (!evt.classes) return { error: "Event ini membuka semua kelas." };
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.from("event_participants").select("id, name, class, rank, result_status")
-    .eq("event_id", eventId).not("class", "is", null).not("class", "in", `(${evt.classes.join(",")})`);
+  const { data, error } = await supabase.from("event_participants").select("id, name, class, gender, birth_year, athlete_id, rank, result_status, status")
+    .eq("event_id", eventId).not("status", "in", "(pending,rejected,cancelled)");
   if (error) return { error: migrationHint(error.message) ?? error.message };
+  type R = { id: string; name: string; class: string | null; gender: "L" | "P"; birth_year: number | null; athlete_id: string | null; rank: number | null; result_status: string | null };
+  const rows = (data ?? []) as R[];
+  const exp = await expectedClasses(evt, rows);
   const left: string[] = [];
   let moved = 0;
-  for (const p of (data ?? []) as { id: string; name: string; class: string; rank: number | null; result_status: string | null }[]) {
+  for (const p of rows) {
+    const want = exp.get(p.id)?.expected;
+    if (!want || want === p.class) continue;
     if (p.rank != null || p.result_status != null) { left.push(`${p.name} (sudah punya hasil)`); continue; }
-    const fit = fitClass(p.class, evt.classes);
-    if (!fit.cls) { left.push(`${p.name} (${p.class}: tidak ada kelas pengganti)`); continue; }
-    const { error: uerr } = await supabase.from("event_participants").update({ class: fit.cls }).eq("id", p.id).eq("event_id", eventId);
+    const { error: uerr } = await supabase.from("event_participants").update({ class: want }).eq("id", p.id).eq("event_id", eventId);
     if (uerr) left.push(`${p.name} (${/row-level security/i.test(uerr.message) ? "di luar cakupan Anda" : uerr.message})`);
     else moved++;
   }
   if (moved) revalidate(eventId);
-  if (left.length) return { error: `${moved} peserta dipindahkan. Belum bisa dipindahkan: ${left.slice(0, 8).join(", ")}${left.length > 8 ? `, dan ${left.length - 8} lainnya` : ""}.` };
+  if (left.length) return { error: `${moved} peserta disesuaikan. Belum bisa: ${left.slice(0, 8).join(", ")}${left.length > 8 ? `, dan ${left.length - 8} lainnya` : ""}.` };
   return {};
 }
 
@@ -315,10 +321,10 @@ export async function addFromAthletes(eventId: string, athleteIds: string[], cla
     athletes.push(...((data ?? []) as A[]));
   }
   const klubs = new Map((await fetchScopedKlubs(session, evt)).map((k) => [k.id, k]));
-  const birth = new Map<string, { year: number | null; phone: string | null }>();
+  const birth = new Map<string, { year: number | null; date: string | null; phone: string | null }>();
   for (let i = 0; i < ids.length; i += 300) {
     const { data } = await supabase.from("athlete_profiles").select("athlete_id, birth_date, phone").in("athlete_id", ids.slice(i, i + 300));
-    for (const p of data ?? []) birth.set(p.athlete_id as string, { year: p.birth_date ? Number(String(p.birth_date).slice(0, 4)) : null, phone: (p.phone as string) ?? null });
+    for (const p of data ?? []) birth.set(p.athlete_id as string, { year: p.birth_date ? Number(String(p.birth_date).slice(0, 4)) : null, date: (p.birth_date as string) ?? null, phone: (p.phone as string) ?? null });
   }
   const takenSet = new Set<string>();
   for (let from = 0; ; from += 1000) {
@@ -339,8 +345,11 @@ export async function addFromAthletes(eventId: string, athleteIds: string[], cla
     const gender = a.gender === "L" || a.gender === "P" ? a.gender : null;
     if (!gender) { skipped.push({ name: a.name, reason: "Jenis kelamin atlet belum diisi." }); continue; }
     const prof = birth.get(a.id);
-    const auto = suggestClass(gender, prof?.year ?? null, year), own = normalizeClass(a.class);
-    const fit = fitClass(classMode === "athlete" ? own ?? auto : auto ?? own, evt.classes);
+    // Kelas mengikuti usia pada tanggal event (migrasi 6900); kelas di data atlet hanya cadangan bila tanggal lahir kosong.
+    const age = prof?.date ? ageOn(prof.date, evt.starts_at ?? new Date()) : null;
+    const auto = classForAge(gender, age) ?? suggestClass(gender, prof?.year ?? null, year), own = normalizeClass(a.class);
+    void classMode;
+    const fit = eventClassFor(auto, own, evt.classes);
     if (fit.error) { skipped.push({ name: a.name, reason: fit.error }); continue; }
     rows.push({
       event_id: eventId, klub_id: klub!.id, athlete_id: a.id, origin_type: "klub", name: a.name.replace(/\s+/g, " "), gender,
@@ -474,7 +483,10 @@ async function analyzeImport(session: PesertaSession, evt: PesertaEvent, text: s
     if (v.birth && !birth_year) warn(`Tahun lahir "${v.birth}" tidak terbaca.`);
     let cls = normalizeClass(v.class);
     if (v.class && !cls) warn(`Kelas "${v.class}" tidak dikenal; dihitung otomatis.`);
-    cls = cls ?? suggestClass(gender, birth_year, year) ?? normalizeClass(athleteClass);
+    // Kelas mengikuti usia (migrasi 6900): kelas di tempelan hanya dipakai bila tahun lahir kosong.
+    const byAge = suggestClass(gender, birth_year, year);
+    if (cls && byAge && cls !== byAge) warn(`Kelas ${cls} diganti ${byAge} sesuai usia.`);
+    cls = byAge ?? cls ?? normalizeClass(athleteClass);
     if (!cls) warn("Kelas belum bisa ditentukan (isi tahun lahir atau kelas).");
     else {
       const fit = fitClass(cls, evt.classes);

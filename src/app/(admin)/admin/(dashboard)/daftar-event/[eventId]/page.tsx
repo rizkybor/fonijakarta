@@ -8,7 +8,8 @@ import ActionButton from "@/components/admin/ActionButton";
 import KlubRegisterForm, { AttachProofForm, type RegisterAthlete } from "@/components/admin/KlubRegisterForm";
 import { Badge, EmptyState, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, IndexTd, trClass } from "@/components/admin/ui";
 import { REGISTRATION_MODES } from "@/lib/validations/events";
-import { PARTICIPANT_STATUSES, REG_STATUSES, rupiah, suggestClass } from "@/lib/participants";
+import { classForAge, PARTICIPANT_STATUSES, REG_STATUSES, rupiah, suggestClass } from "@/lib/participants";
+import { ageOn } from "@/lib/datetime";
 import { PROOF_ACCEPT_ATTR } from "@/lib/registrationProof";
 import { eventClassList, fitClass } from "@/lib/eventClasses";
 import { attachProof, cancelRegistration, registerAthletes } from "../actions";
@@ -39,6 +40,7 @@ export default async function DaftarEventDetailPage({ params }: { params: Promis
   const ids = ((ath ?? []) as { id: string }[]).map((a) => a.id);
   const { data: prof } = ids.length ? await supabase.from("athlete_profiles").select("athlete_id, birth_date").in("athlete_id", ids) : { data: [] };
   const birth = new Map(((prof ?? []) as { athlete_id: string; birth_date: string | null }[]).map((p) => [p.athlete_id, p.birth_date ? Number(p.birth_date.slice(0, 4)) : null]));
+  const birthDate = new Map(((prof ?? []) as { athlete_id: string; birth_date: string | null }[]).filter((p) => p.birth_date).map((p) => [p.athlete_id, p.birth_date!]));
   const year = Number(evt.starts_at?.slice(0, 4)) || new Date().getFullYear();
   const open = eventClassList(evt.classes);
   const athletes: RegisterAthlete[] = ((ath ?? []) as { id: string; name: string; gender: string | null; class: string | null; member_no: string | null; status: string | null }[])
@@ -46,7 +48,10 @@ export default async function DaftarEventDetailPage({ params }: { params: Promis
     .map((a) => {
       const g = a.gender === "L" || a.gender === "P" ? a.gender : null;
       // Kelas yang tidak dibuka di event langsung diganti kelas dibuka terdekat (aturan sama dengan database).
-      return { id: a.id, name: a.name, gender: g, class: fitClass(a.class, open).cls, member_no: a.member_no, inactive: a.status === "inactive", suggested: fitClass(suggestClass(g, birth.get(a.id) ?? null, year), open).cls };
+      // Kelas mengikuti usia pada tanggal event (migrasi 6900); kelas di data atlet hanya cadangan bila tanggal lahir kosong.
+      const bd = birthDate.get(a.id);
+      const byAge = classForAge(g, bd ? ageOn(bd, evt.starts_at ?? new Date()) : null) ?? suggestClass(g, birth.get(a.id) ?? null, year);
+      return { id: a.id, name: a.name, gender: g, class: fitClass(a.class, open).cls, member_no: a.member_no, inactive: a.status === "inactive", suggested: fitClass(byAge, open).cls };
     });
   const hasResults = mine.some((r) => r.rank || r.result_status);
   const certCount = mine.filter((r) => r.cert_code).length;

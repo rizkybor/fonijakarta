@@ -2,8 +2,9 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 import { hasPermission, requireAdmin, type AdminSession } from "@/lib/auth/admin";
-import { normalizeClass, suggestClass } from "@/lib/participants";
-import { eventClassList, fitClass } from "@/lib/eventClasses";
+import { classForAge, normalizeClass, suggestClass } from "@/lib/participants";
+import { ageOn } from "@/lib/datetime";
+import { eventClassFor, eventClassList, fitClass } from "@/lib/eventClasses";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { RegistrationMode } from "@/lib/validations/events";
 import type { ParticipantRow } from "@/lib/participants";
@@ -140,12 +141,13 @@ export async function fetchPickerData(session: PesertaSession, evt: PesertaEvent
       if ((data?.length ?? 0) < PAGE) break;
     }
   }
-  const birth = new Map<string, number>();
+  const birth = new Map<string, number>(), birthDate = new Map<string, string>();
   const aIds = athletes.map((a) => a.id);
   for (let i = 0; i < aIds.length; i += 300) {
     const { data } = await supabase.from("athlete_profiles").select("athlete_id, birth_date").in("athlete_id", aIds.slice(i, i + 300));
-    for (const p of data ?? []) if (p.birth_date) birth.set(p.athlete_id as string, Number(String(p.birth_date).slice(0, 4)));
+    for (const p of data ?? []) if (p.birth_date) { birth.set(p.athlete_id as string, Number(String(p.birth_date).slice(0, 4))); birthDate.set(p.athlete_id as string, String(p.birth_date)); }
   }
+  const at = evt.starts_at ?? new Date().toISOString().slice(0, 10);
   const takenSet = new Set<string>();
   for (let from = 0; ; from += PAGE) {
     const { data: taken } = await supabase.from("event_participants").select("athlete_id").eq("event_id", evt.id).not("athlete_id", "is", null).order("id").range(from, from + PAGE - 1);
@@ -159,7 +161,9 @@ export async function fetchPickerData(session: PesertaSession, evt: PesertaEvent
     const by = birth.get(a.id) ?? null;
     const row: PickerAthlete = {
       id: a.id, name: a.name, member_no: a.member_no, gender, birth_year: by,
-      auto_class: fitClass(suggestClass(gender, by, year), evt.classes).cls, athlete_class: fitClass(normalizeClass(a.class), evt.classes).cls,
+      // Kelas peserta mengikuti usia pada tanggal event (migrasi 6900).
+      auto_class: eventClassFor(classForAge(gender, birthDate.has(a.id) ? ageOn(birthDate.get(a.id)!, at) : null) ?? suggestClass(gender, by, year), null, evt.classes).cls,
+      athlete_class: fitClass(normalizeClass(a.class), evt.classes).cls,
       inactive: a.status === "inactive", registered: takenSet.has(a.id),
     };
     byKlub.set(a.klub_id, [...(byKlub.get(a.klub_id) ?? []), row]);
@@ -265,4 +269,31 @@ export async function computeSync(session: PesertaSession, evt: PesertaEvent, cl
     else if (locked) review.push({ id: p.id, name: p.name, klub_name: kn, reason: `Data atlet berubah (${genderChanged ? `jenis kelamin ${p.gender} → ${gender}` : "tahun lahir/kelas"}), tetapi peserta sudah punya hasil sehingga tidak diubah otomatis.` });
   }
   return { addJoined, addNew, updates, review };
+}
+
+// ---------- Kelas sesuai usia ----------
+
+export type ClassExpect = { age: number | null; approx: boolean; expected: string | null };
+
+/**
+ * Kelas yang seharusnya per peserta (aturan migrasi 6900, sama dengan trigger database):
+ * usia pada tanggal event (tanggal lahir atlet bila tertaut, selain itu tahun event − tahun lahir) → kelas usia,
+ * digeser ke kelas dibuka terdekat bila kelas usianya tidak dibuka.
+ */
+export async function expectedClasses(evt: PesertaEvent, rows: Pick<ParticipantRow, "id" | "athlete_id" | "gender" | "birth_year" | "class">[]): Promise<Map<string, ClassExpect>> {
+  const supabase = await createServerSupabase();
+  const ids = [...new Set(rows.map((r) => r.athlete_id).filter(Boolean) as string[])];
+  const birth = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data } = await supabase.from("athlete_profiles").select("athlete_id, birth_date").in("athlete_id", ids.slice(i, i + 300));
+    for (const b of data ?? []) if (b.birth_date) birth.set(b.athlete_id as string, String(b.birth_date));
+  }
+  const at = evt.starts_at ?? new Date().toISOString().slice(0, 10), year = eventYear(evt);
+  const out = new Map<string, ClassExpect>();
+  for (const r of rows) {
+    const b = r.athlete_id ? birth.get(r.athlete_id) : undefined;
+    const age = b ? ageOn(b, at) : r.birth_year ? year - r.birth_year : null;
+    out.set(r.id, { age, approx: !b, expected: eventClassFor(classForAge(r.gender, age), r.class, evt.classes).cls });
+  }
+  return out;
 }

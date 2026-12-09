@@ -1,9 +1,9 @@
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { buildXlsx, type XlsxCell } from "@/lib/xlsx";
-import { amountDue, classMovedFrom, memberNote, normName, originLabel, ORIGIN_TYPES, PARTICIPANT_STATUSES, type ParticipantRow } from "@/lib/participants";
+import { amountDue, classForAge, memberNote, normName, originLabel, ORIGIN_TYPES, PARTICIPANT_STATUSES, type ParticipantRow } from "@/lib/participants";
 import { PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/validations/events";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { fetchParticipants, fetchPesertaEvent, requirePeserta } from "../../data";
+import { expectedClasses, fetchParticipants, fetchPesertaEvent, requirePeserta } from "../../data";
 
 /**
  * Unduh peserta event (Excel): /admin/peserta/<id>/ekspor?q=&klub=&class=&status=&note=
@@ -31,7 +31,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
   const payOf = (p: ParticipantRow) => p.payment_status ?? "unpaid";
 
   const { rows: all, error } = await fetchParticipants(eventId);
-  const year = Number(evt.starts_at?.slice(0, 4)) || new Date().getFullYear();
+  const exp = await expectedClasses(evt, all);
+  const wrongOf = (p: ParticipantRow) => { const e = exp.get(p.id); return e?.expected && e.expected !== p.class ? e.expected : null; };
+  const shiftedOf = (p: ParticipantRow) => { const a = classForAge(p.gender, exp.get(p.id)?.age); return !wrongOf(p) && a && p.class && a !== p.class ? a : null; };
   if (error) return new Response(error, { status: 500 });
   const needle = normName(f.q ?? "");
   const rows = all
@@ -40,7 +42,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
       && (!f.klub || asalKey(p) === f.klub)
       && (!f.class || (p.class ?? "–") === f.class)
       && (!f.status || p.status === f.status)
-      && (!f.note || (f.note === "umum" ? !p.klub_id : f.note === "moved" ? Boolean(classMovedFrom(p, year)) : noteOf(p)?.key === f.note))
+      && (!f.note || (f.note === "umum" ? !p.klub_id : f.note === "moved" ? Boolean(wrongOf(p)) : f.note === "shifted" ? Boolean(shiftedOf(p)) : noteOf(p)?.key === f.note))
       && (!f.pay || !paid || payOf(p) === f.pay))
     .sort((a, b) => asalName(a).localeCompare(asalName(b), "id") || a.name.localeCompare(b.name, "id"));
   const active = rows.filter((p) => p.status !== "cancelled");
@@ -88,7 +90,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
     i + 1, p.name, p.gender, p.birth_year, p.class, p.bib, p.klub?.name ?? "", p.klub?.region ?? "",
     p.klub_id ? (p.origin_name ?? "") : `${ORIGIN_TYPES[p.origin_type]}${p.origin_name ? ` · ${p.origin_name}` : ""}`,
     (PARTICIPANT_STATUSES as Record<string, { label: string }>)[p.status]?.label ?? p.status, jam(p.checked_in_at),
-    [noteOf(p)?.label, classMovedFrom(p, year) ? `Kelas disesuaikan dari ${classMovedFrom(p, year)}` : null, p.notes].filter(Boolean).join(" · "), p.phone, p.emergency_contact, p.ticket_code,
+    [noteOf(p)?.label, wrongOf(p) ? `Kelas harus ${wrongOf(p)} (sesuai usia)` : shiftedOf(p) ? `Kelas ${shiftedOf(p)} tidak dibuka; digeser` : null, p.notes].filter(Boolean).join(" · "), p.phone, p.emergency_contact, p.ticket_code,
     ...(paid ? [amountDue(p, evt), PAYMENT_STATUSES[payOf(p)].label, p.paid_amount, p.payment_method ? PAYMENT_METHODS[p.payment_method] : "",
       p.paid_at ? new Date(p.paid_at).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Jakarta" }) : "", p.payment_ref] : []),
   ]);
