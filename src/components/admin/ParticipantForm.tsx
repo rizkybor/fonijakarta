@@ -5,7 +5,7 @@ import { AlertTriangle, BadgeCheck, Loader2, Plus } from "lucide-react";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import SubmitRow from "@/components/admin/SubmitRow";
 import { Notice, buttonClass, selectClass, textareaClass } from "@/components/admin/ui";
-import { ATHLETE_CLASSES } from "@/lib/validations/klub";
+import { fitClass, openClasses } from "@/lib/eventClasses";
 import { ORIGIN_TYPES, PARTICIPANT_STATUSES, rupiah, suggestClass, type OriginType, type ParticipantRow, type ParticipantStatus } from "@/lib/participants";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type RegistrationMode } from "@/lib/validations/events";
 import type { KlubAthlete, ParticipantFormState } from "@/app/(admin)/admin/(dashboard)/peserta/actions";
@@ -13,13 +13,15 @@ import type { KlubAthlete, ParticipantFormState } from "@/app/(admin)/admin/(das
 type Klub = { id: string; name: string; region: string; registered: boolean };
 
 export default function ParticipantForm({
-  action, loadAthletes, klubs, mode, eventYear, initial, onsite = false, isCabang = false, cancelHref, payment = null, inline, defaultKlubId, defaultName,
+  action, loadAthletes, klubs, mode, eventYear, classes = null, initial, onsite = false, isCabang = false, cancelHref, payment = null, inline, defaultKlubId, defaultName,
 }: {
   action: (prev: ParticipantFormState, formData: FormData) => Promise<ParticipantFormState>;
   loadAthletes: (klubId: string) => Promise<{ athletes: KlubAthlete[]; error?: string }>;
   klubs: Klub[];
   mode: RegistrationMode;
   eventYear: number;
+  /** Kelas yang dibuka di event (null = semua). */
+  classes?: string[] | null;
   initial?: ParticipantRow | null;
   onsite?: boolean;
   isCabang?: boolean;
@@ -80,7 +82,9 @@ export default function ParticipantForm({
     if (a.birth_year) setBirth(String(a.birth_year));
     if (a.phone && !phone) setPhone(a.phone);
   };
-  const auto = suggestClass(gender, Number(birth) || null, eventYear);
+  const rawAuto = suggestClass(gender, Number(birth) || null, eventYear);
+  const auto = fitClass(rawAuto, classes).cls;
+  const options = openClasses(classes);
   const useKlub = klubOnly || origin === "klub";
   const klub = klubs.find((k) => k.id === klubId);
   const selectableKlubs = klubs.filter((k) => mode === "umum" || k.registered || k.id === initial?.klub_id);
@@ -175,10 +179,11 @@ export default function ParticipantForm({
           </FormField>
         </div>
         <div className="grid grid-cols-1 gap-4 @md:grid-cols-3">
-          <FormField label="Kelas" htmlFor="class" error={fe.class} hint={`Otomatis dari jenis kelamin & umur di tahun ${eventYear}.`}>
+          <FormField label="Kelas" htmlFor="class" error={fe.class} hint={classes ? `Hanya kelas yang dibuka di event ini.${rawAuto && auto && rawAuto !== auto ? ` Otomatis ${rawAuto} → ${auto}.` : ""}` : `Otomatis dari jenis kelamin & umur di tahun ${eventYear}.`}>
             <select id="class" name="class" className={selectClass} value={cls} onChange={(e) => setCls(e.target.value)}>
               <option value="">{auto ? `Otomatis (${auto})` : "Otomatis"}</option>
-              {ATHLETE_CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
+              {initial?.class && !options.includes(initial.class) ? <option value={initial.class}>{initial.class} (tidak dibuka)</option> : null}
+              {options.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </FormField>
           <FormField label="Nomor dada" htmlFor="bib" error={fe.bib} hint="Opsional; bisa dibuat otomatis.">

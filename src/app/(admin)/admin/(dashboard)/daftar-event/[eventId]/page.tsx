@@ -10,6 +10,7 @@ import { Badge, EmptyState, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th
 import { REGISTRATION_MODES } from "@/lib/validations/events";
 import { PARTICIPANT_STATUSES, REG_STATUSES, rupiah, suggestClass } from "@/lib/participants";
 import { PROOF_ACCEPT_ATTR } from "@/lib/registrationProof";
+import { eventClassList, fitClass } from "@/lib/eventClasses";
 import { attachProof, cancelRegistration, registerAthletes } from "../actions";
 import { closedReason, fetchKlubRegistered, fetchMyRegistrations, type OpenEvent, requireKlubRegister } from "../data";
 
@@ -39,11 +40,13 @@ export default async function DaftarEventDetailPage({ params }: { params: Promis
   const { data: prof } = ids.length ? await supabase.from("athlete_profiles").select("athlete_id, birth_date").in("athlete_id", ids) : { data: [] };
   const birth = new Map(((prof ?? []) as { athlete_id: string; birth_date: string | null }[]).map((p) => [p.athlete_id, p.birth_date ? Number(p.birth_date.slice(0, 4)) : null]));
   const year = Number(evt.starts_at?.slice(0, 4)) || new Date().getFullYear();
+  const open = eventClassList(evt.classes);
   const athletes: RegisterAthlete[] = ((ath ?? []) as { id: string; name: string; gender: string | null; class: string | null; member_no: string | null; status: string | null }[])
     .filter((a) => !taken.has(a.id))
     .map((a) => {
       const g = a.gender === "L" || a.gender === "P" ? a.gender : null;
-      return { id: a.id, name: a.name, gender: g, class: a.class, member_no: a.member_no, inactive: a.status === "inactive", suggested: suggestClass(g, birth.get(a.id) ?? null, year) };
+      // Kelas yang tidak dibuka di event langsung diganti kelas dibuka terdekat (aturan sama dengan database).
+      return { id: a.id, name: a.name, gender: g, class: fitClass(a.class, open).cls, member_no: a.member_no, inactive: a.status === "inactive", suggested: fitClass(suggestClass(g, birth.get(a.id) ?? null, year), open).cls };
     });
   const hasResults = mine.some((r) => r.rank || r.result_status);
   const certCount = mine.filter((r) => r.cert_code).length;
@@ -58,6 +61,7 @@ export default async function DaftarEventDetailPage({ params }: { params: Promis
       <div className="mb-4 flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-slate-200 bg-white px-4 py-3 text-[13px] text-slate-600">
         {evt.registration_deadline ? <span>Batas pendaftaran: <b className="text-slate-800">{fmt(evt.registration_deadline)}</b></span> : null}
         {evt.quota ? <span>Kuota: <b className="text-slate-800">{evt.quota} peserta</b></span> : null}
+        {open ? <span>Kelas dibuka: <b className="text-slate-800">{open.join(", ")}</b></span> : null}
         {evt.is_paid ? <span>Biaya: <b className="text-slate-800">{rupiah(evt.fee_amount)} per peserta</b>{evt.onsite_payment ? " · bisa bayar di tempat" : ""}</span> : null}
         {evt.is_paid && evt.payment_info ? <span className="basis-full whitespace-pre-line text-slate-700">{evt.payment_info}</span> : null}
       </div>

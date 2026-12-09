@@ -6,6 +6,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { participantSchema, type ParticipantInput } from "@/lib/validations/participants";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
+import { fitClass, movedNote } from "@/lib/eventClasses";
 import {
   normalizeClass, normalizeGender, normKlub, normName, normPhone, parseBirthYear, parsePastedTable, suggestClass,
   type CheckinRow, type OriginType, type ParticipantRow, type ParticipantStatus,
@@ -85,8 +86,15 @@ async function persistParticipant(eventId: string, pid: string | null, onsite: b
     const { data: a } = await supabase.from("athletes").select("id, klub_id").eq("id", data.athlete_id).maybeSingle();
     if (!a || a.klub_id !== data.klub_id) return { fieldErrors: { athlete_id: "Atlet tidak sesuai dengan klub yang dipilih." }, error: "Atlet tidak sesuai dengan klub yang dipilih." };
   }
-  const cls = data.class ? normalizeClass(data.class) : suggestClass(data.gender, data.birth_year, eventYear(evt));
+  let cls = data.class ? normalizeClass(data.class) : suggestClass(data.gender, data.birth_year, eventYear(evt));
   if (data.class && !cls) return { fieldErrors: { class: "Kelas tidak dikenal." }, error: "Kelas tidak dikenal." };
+  // Kelas yang dibuka di event (migrasi 6700): pilihan manual harus dibuka; kelas otomatis digeser ke kelas dibuka terdekat.
+  const fit = fitClass(cls, evt.classes);
+  if (fit.error || (data.class && fit.moved)) {
+    const msg = data.class && fit.cls ? `Kelas ${cls} tidak dibuka di event ini. Pilih ${fit.cls}.` : fit.error ?? "Kelas tidak dibuka di event ini.";
+    return { fieldErrors: { class: msg }, error: msg };
+  }
+  cls = fit.cls;
 
   // Cegah peserta ganda: nama + tahun lahir yang sama di event ini.
   let dupQ = supabase.from("event_participants").select("id").eq("event_id", eventId).ilike("name", likeExact(data.name)).eq("birth_year", data.birth_year).limit(1);
@@ -252,6 +260,36 @@ export async function klubAthletes(eventId: string, klubId: string): Promise<{ a
   };
 }
 
+// ---------- Kelas yang dibuka ----------
+
+/**
+ * Pindahkan peserta yang kelasnya tidak dibuka di event ke kelas dibuka terdekat (M14 → M18, master → 21).
+ * Peserta yang sudah punya hasil tidak diubah. Kelas di data atlet klub tidak disentuh.
+ */
+export async function adjustEventClasses(eventId: string): Promise<{ error?: string }> {
+  await requirePeserta("manage", eventId);
+  const evt = await fetchPesertaEvent(eventId);
+  if (!evt) return { error: "Event tidak ditemukan." };
+  if (!evt.classes) return { error: "Event ini membuka semua kelas." };
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("event_participants").select("id, name, class, rank, result_status")
+    .eq("event_id", eventId).not("class", "is", null).not("class", "in", `(${evt.classes.join(",")})`);
+  if (error) return { error: migrationHint(error.message) ?? error.message };
+  const left: string[] = [];
+  let moved = 0;
+  for (const p of (data ?? []) as { id: string; name: string; class: string; rank: number | null; result_status: string | null }[]) {
+    if (p.rank != null || p.result_status != null) { left.push(`${p.name} (sudah punya hasil)`); continue; }
+    const fit = fitClass(p.class, evt.classes);
+    if (!fit.cls) { left.push(`${p.name} (${p.class}: tidak ada kelas pengganti)`); continue; }
+    const { error: uerr } = await supabase.from("event_participants").update({ class: fit.cls }).eq("id", p.id).eq("event_id", eventId);
+    if (uerr) left.push(`${p.name} (${/row-level security/i.test(uerr.message) ? "di luar cakupan Anda" : uerr.message})`);
+    else moved++;
+  }
+  if (moved) revalidate(eventId);
+  if (left.length) return { error: `${moved} peserta dipindahkan. Belum bisa dipindahkan: ${left.slice(0, 8).join(", ")}${left.length > 8 ? `, dan ${left.length - 8} lainnya` : ""}.` };
+  return {};
+}
+
 // ---------- Pilih dari klub & atlet ----------
 
 export type BulkAddResult = { error?: string; added?: number; skipped?: { name: string; reason: string }[] };
@@ -302,9 +340,11 @@ export async function addFromAthletes(eventId: string, athleteIds: string[], cla
     if (!gender) { skipped.push({ name: a.name, reason: "Jenis kelamin atlet belum diisi." }); continue; }
     const prof = birth.get(a.id);
     const auto = suggestClass(gender, prof?.year ?? null, year), own = normalizeClass(a.class);
+    const fit = fitClass(classMode === "athlete" ? own ?? auto : auto ?? own, evt.classes);
+    if (fit.error) { skipped.push({ name: a.name, reason: fit.error }); continue; }
     rows.push({
       event_id: eventId, klub_id: klub!.id, athlete_id: a.id, origin_type: "klub", name: a.name.replace(/\s+/g, " "), gender,
-      birth_year: prof?.year ?? null, phone: normPhone(prof?.phone ?? null), class: classMode === "athlete" ? own ?? auto : auto ?? own,
+      birth_year: prof?.year ?? null, phone: normPhone(prof?.phone ?? null), class: fit.cls,
       source: "sisdat",
     });
     takenSet.add(a.id);
@@ -436,6 +476,11 @@ async function analyzeImport(session: PesertaSession, evt: PesertaEvent, text: s
     if (v.class && !cls) warn(`Kelas "${v.class}" tidak dikenal; dihitung otomatis.`);
     cls = cls ?? suggestClass(gender, birth_year, year) ?? normalizeClass(athleteClass);
     if (!cls) warn("Kelas belum bisa ditentukan (isi tahun lahir atau kelas).");
+    else {
+      const fit = fitClass(cls, evt.classes);
+      if (fit.error) fail(fit.error);
+      else if (fit.moved) { warn(`Kelas ${movedNote(cls, fit.cls!)}.`); cls = fit.cls; }
+    }
     if (!birth_year && level !== "error") warn("Tahun lahir kosong.");
     const phone = normPhone(v.phone);
     if (!phone && level !== "error") warn("WA belum diisi.");

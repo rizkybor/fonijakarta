@@ -3,6 +3,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { hasPermission, requireAdmin, type AdminSession } from "@/lib/auth/admin";
 import { normalizeClass, suggestClass } from "@/lib/participants";
+import { eventClassList, fitClass } from "@/lib/eventClasses";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { RegistrationMode } from "@/lib/validations/events";
 import type { ParticipantRow } from "@/lib/participants";
@@ -45,6 +46,8 @@ export type PesertaEvent = {
   status: string; registration_mode: RegistrationMode; owner_klub_id: string | null;
   /** Biaya (migrasi 5700); false/null bila kolom belum ada. */
   is_paid: boolean; fee_amount: number | null; payment_info: string | null; onsite_payment: boolean;
+  /** Kelas yang dibuka (migrasi 6700); null = semua. */
+  classes: string[] | null;
 };
 
 export async function fetchPesertaEvent(id: string): Promise<PesertaEvent | null> {
@@ -59,6 +62,7 @@ export async function fetchPesertaEvent(id: string): Promise<PesertaEvent | null
     ends_at: (e.ends_at as string) ?? null, location: (e.location as string) ?? null, status: e.status as string,
     registration_mode: ((e.registration_mode as RegistrationMode) ?? "antar_klub"), owner_klub_id: (e.owner_klub_id as string) ?? null,
     is_paid: Boolean(e.is_paid), fee_amount: (e.fee_amount as number) ?? null, payment_info: (e.payment_info as string) ?? null, onsite_payment: e.onsite_payment !== false,
+    classes: eventClassList(e.classes as string[] | null),
   };
 }
 
@@ -155,7 +159,7 @@ export async function fetchPickerData(session: PesertaSession, evt: PesertaEvent
     const by = birth.get(a.id) ?? null;
     const row: PickerAthlete = {
       id: a.id, name: a.name, member_no: a.member_no, gender, birth_year: by,
-      auto_class: suggestClass(gender, by, year), athlete_class: normalizeClass(a.class),
+      auto_class: fitClass(suggestClass(gender, by, year), evt.classes).cls, athlete_class: fitClass(normalizeClass(a.class), evt.classes).cls,
       inactive: a.status === "inactive", registered: takenSet.has(a.id),
     };
     byKlub.set(a.klub_id, [...(byKlub.get(a.klub_id) ?? []), row]);
@@ -251,8 +255,8 @@ export async function computeSync(session: PesertaSession, evt: PesertaEvent, cl
       else if (genderChanged) changes.push({ field: "gender", label: "Jenis kelamin", from: p.gender, to: gender });
       if (byChanged) changes.push({ field: "birth_year", label: "Tahun lahir", from: p.birth_year?.toString() ?? null, to: by?.toString() ?? null });
       // Kelas hanya ikut berubah bila sebelumnya sama dengan kelas otomatis (bukan diubah manual).
-      const oldAuto = suggestClass(p.gender, p.birth_year, year);
-      const newAuto = suggestClass(genderChanged && !locked ? gender : p.gender, by, year);
+      const oldAuto = fitClass(suggestClass(p.gender, p.birth_year, year), evt.classes).cls;
+      const newAuto = fitClass(suggestClass(genderChanged && !locked ? gender : p.gender, by, year), evt.classes).cls;
       if (!hasResult && newAuto && newAuto !== p.class && (!p.class || p.class === oldAuto)) changes.push({ field: "class", label: "Kelas", from: p.class, to: newAuto });
       else if (hasResult && byChanged && !locked) locked = "Sudah punya hasil: kelas tidak diubah.";
     }

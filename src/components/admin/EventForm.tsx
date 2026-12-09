@@ -7,6 +7,7 @@ import SubmitRow from "@/components/admin/SubmitRow";
 import { Button, ButtonLink, Notice, selectClass, textareaClass } from "@/components/admin/ui";
 import ImageUpload from "@/components/admin/ImageUpload";
 import EventContactsField from "@/components/admin/EventContactsField";
+import EventClassesField from "@/components/admin/EventClassesField";
 import { CERTIFICATE_MODES, EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, REGISTRATION_MODES, type ApprovalStatus, type EventRow } from "@/lib/validations/events";
 import type { EventFormState } from "@/app/(admin)/admin/(dashboard)/events/actions";
 
@@ -121,6 +122,10 @@ export default function EventForm({
             </FormField>
           </div>
           <p className="-mt-2 text-[12px] text-slate-400">Saat status Pendaftaran dibuka, klub bisa mendaftarkan atletnya lewat akun klub, dan event &quot;Terbuka untuk umum&quot; mendapat formulir daftar di situs. Semua pendaftaran menunggu konfirmasi panitia.</p>
+
+          <FormField label="Kelas yang dibuka" hint="Dipakai saat menambah peserta & pendaftaran; kelas atlet di data klub tidak berubah.">
+            <EventClassesField initial={initial?.classes} error={fe.classes} />
+          </FormField>
 
           <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
             <div>
