@@ -283,7 +283,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                     <IndexTd n={i + 1} />
                     <Td>
                       <EditParticipantButton pid={p.id} variant="name">{p.name}</EditParticipantButton>
-                      <div className="text-[11.5px] text-slate-400">{p.gender === "P" ? "Putri" : "Putra"}{p.birth_year ? ` · ${p.birth_year}` : ""}{ci.age != null ? <> · <span className="font-medium text-slate-600" title={ci.approx ? "Perkiraan dari tahun lahir (tahun event − tahun lahir)" : "Usia pada tanggal event"}>{ci.approx ? "±" : ""}{ci.age} th</span></> : null}{p.source === "onsite" ? " · daftar di tempat" : p.source === "import" ? " · impor" : p.source === "sisdat" ? " · didaftarkan klub" : p.source === "public" ? " · formulir publik" : ""}</div>
+                      <div className="text-[11.5px] text-slate-400">{p.gender === "P" ? "Putri" : "Putra"}{ci.age != null ? <> · <span className="font-medium text-slate-600" title={ci.approx ? `Perkiraan dari tahun lahir ${p.birth_year} (tahun event − tahun lahir)` : `Usia pada tanggal event · lahir ${p.birth_year ?? ""}`}>{ci.approx ? "±" : ""}{ci.age} th</span></> : null}{p.source === "onsite" ? " · daftar di tempat" : p.source === "import" ? " · impor" : p.source === "sisdat" ? " · didaftarkan klub" : p.source === "public" ? " · formulir publik" : ""}</div>
                       {note ? <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${note.key === "unregistered" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{note.label}</span> : null}
                     </Td>
                     <Td>
