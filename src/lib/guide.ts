@@ -237,7 +237,7 @@ export const GUIDE: GuideSection[] = [
       "Klik Tambah klub, isi nama dan wilayah, centang Terdaftar resmi bila sudah terdaftar di FONI DKI.",
       "Setelah disimpan Anda diarahkan ke halaman klub; klik Tambah atlet.",
       "Isi nama, jenis kelamin, kelas (misalnya M21, W18), IOF ID bila atlet sudah terdaftar di IOF (opsional, angka saja, misalnya 33336), dan poin untuk tiap sistem poin yang aktif.",
-      "Unggah Dokumen legalitas klub (akta, SK, atau surat keterangan) di panel Dokumen legalitas pada halaman klub: maksimal 5 berkas, PDF/JPG/PNG/WebP, maks 1 MB per berkas. Klub yang belum punya dokumen ditandai Legalitas belum di daftar klub.",
+      "Unggah Dokumen legalitas klub (akta, SK, atau surat keterangan) di panel Dokumen legalitas pada halaman klub: maksimal 2 berkas, PDF/JPG/PNG/WebP, maks 1,5 MB per berkas. Klub yang belum punya dokumen ditandai Legalitas belum di daftar klub.",
       "Menghapus klub ikut menghapus semua atletnya; pastikan sebelum mengonfirmasi.",
       "Tombol Excel dan PDF di kanan atas mengunduh data sesuai filter yang sedang aktif: Excel berisi sheet Klub dan sheet Atlet, PDF berukuran A4 berisi ringkasan dan daftar atlet per klub. Di halaman satu klub, tombol yang sama mengunduh klub itu saja. Data pribadi atlet dan nomor WhatsApp pengurus tidak ikut diekspor.",
     ],

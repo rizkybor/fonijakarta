@@ -1,6 +1,6 @@
 /** Dokumen legalitas klub: batas berkas (dipakai klien & server; ditegakkan juga oleh migrasi 6400). */
-export const LEGAL_MAX_FILES = 5;
-export const LEGAL_MAX_BYTES = 1024 * 1024; // 1 MB per berkas
+export const LEGAL_MAX_FILES = 2;
+export const LEGAL_MAX_BYTES = 1.5 * 1024 * 1024; // 1,5 MB per berkas (sama dengan batas bucket dokumen)
 export const LEGAL_ACCEPT: Record<string, string> = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",

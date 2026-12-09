@@ -40,7 +40,7 @@ export default function KlubLegalDocs({
     for (const file of files) {
       const ext = LEGAL_ACCEPT[file.type];
       if (!ext) { setError(`${file.name}: format tidak didukung (PDF, JPG, PNG, WebP).`); continue; }
-      if (file.size > LEGAL_MAX_BYTES) { setError(`${file.name}: ${fmt(file.size)}, melebihi 1 MB. Kompres dulu.`); continue; }
+      if (file.size > LEGAL_MAX_BYTES) { setError(`${file.name}: ${fmt(file.size)}, melebihi 1,5 MB. Kompres dulu.`); continue; }
       setBusy((b) => b + 1);
       try {
         const path = `legalitas/${klubId}/${crypto.randomUUID()}.${ext}`;
@@ -96,7 +96,7 @@ export default function KlubLegalDocs({
           <label className="flex cursor-pointer flex-wrap items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-center text-[13px] text-slate-600 hover:border-slate-400 hover:bg-slate-100">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
             <span className="font-medium">{busy ? `Mengunggah ${busy} berkas…` : "Pilih dokumen legalitas"}</span>
-            <span className="text-[12px] text-slate-400">PDF, JPG, PNG, WebP · maks 1 MB/berkas · {docs.length}/{LEGAL_MAX_FILES}</span>
+            <span className="text-[12px] text-slate-400">PDF, JPG, PNG, WebP · maks 1,5 MB/berkas · {docs.length}/{LEGAL_MAX_FILES}</span>
             <input ref={input} type="file" multiple accept={Object.keys(LEGAL_ACCEPT).join(",")} className="sr-only" disabled={busy > 0} onChange={(e) => onFiles(e.target.files)} />
           </label>
         ) : <p className="text-[12.5px] text-slate-500">Batas {LEGAL_MAX_FILES} dokumen tercapai. Hapus salah satu untuk mengganti.</p>
