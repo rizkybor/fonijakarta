@@ -253,7 +253,7 @@ export async function addLegalDoc(klubId: string, file: { path: string; name: st
   const size = Number(obj.metadata?.size ?? 0), mime = String(obj.metadata?.mimetype ?? "");
   const drop = async (msg: string) => { await supabase.storage.from("dokumen").remove([file.path]); return { error: msg }; };
   if (!LEGAL_ACCEPT[mime]) return drop("Format tidak didukung. Gunakan PDF, JPG, PNG, atau WebP.");
-  if (size <= 0 || size > LEGAL_MAX_BYTES) return drop("Ukuran berkas maksimal 1 MB.");
+  if (size <= 0 || size > LEGAL_MAX_BYTES) return drop("Ukuran berkas maksimal 1,5 MB.");
   const { error } = await supabase.from("klub_legal_docs").insert({ klub_id: klubId, path: file.path, name: String(file.name || base).slice(0, 120), size, mime });
   if (error) return drop(/LEGAL_LIMIT/.test(error.message) ? `Maksimal ${LEGAL_MAX_FILES} dokumen legalitas per klub.` : /klub_legal_docs/.test(error.message) && /exist|schema cache/i.test(error.message) ? "Fitur legalitas belum aktif: jalankan migrasi 20261209006400." : `Gagal menyimpan: ${error.message}`);
   revalidatePath(`/admin/klub/${klubId}`);
