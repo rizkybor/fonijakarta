@@ -237,6 +237,7 @@ export const GUIDE: GuideSection[] = [
       "Klik Tambah klub, isi nama dan wilayah, centang Terdaftar resmi bila sudah terdaftar di FONI DKI.",
       "Setelah disimpan Anda diarahkan ke halaman klub; klik Tambah atlet.",
       "Isi nama, jenis kelamin, kelas (misalnya M21, W18), IOF ID bila atlet sudah terdaftar di IOF (opsional, angka saja, misalnya 33336), dan poin untuk tiap sistem poin yang aktif.",
+      "Unggah Dokumen legalitas klub (akta, SK, atau surat keterangan) di panel Dokumen legalitas pada halaman klub: maksimal 5 berkas, PDF/JPG/PNG/WebP, maks 1 MB per berkas. Klub yang belum punya dokumen ditandai Legalitas belum di daftar klub.",
       "Menghapus klub ikut menghapus semua atletnya; pastikan sebelum mengonfirmasi.",
       "Tombol Excel dan PDF di kanan atas mengunduh data sesuai filter yang sedang aktif: Excel berisi sheet Klub dan sheet Atlet, PDF berukuran A4 berisi ringkasan dan daftar atlet per klub. Di halaman satu klub, tombol yang sama mengunduh klub itu saja. Data pribadi atlet dan nomor WhatsApp pengurus tidak ikut diekspor.",
     ],
@@ -253,7 +254,7 @@ export const GUIDE: GuideSection[] = [
       "Centang beberapa atlet di daftar lalu pilih Unduh ZIP (PDF per orang, tersusun folder wilayah/klub dengan nama file otomatis \"<nomor> - <nama>.pdf\") atau Cetak 1 PDF (gabungan). Di halaman klub ada tombol FIDI semua untuk seluruh atlet klub.",
       "Tombol FIDI (PDF) mengunduh kartu anggota FIDI (FONI DKI Identity) ukuran CR80 (satu sisi) dengan kode QR besar di tengah untuk verifikasi dan registrasi ulang event, serta nomor anggota dan foto. Bisa diunduh oleh Pengurus Klub, Pengurus Cabang wilayahnya, atau Provinsi.",
     ],
-    tips: ["Atlet berstatus Nonaktif tetap tercatat tetapi tidak tampil di situs publik.", "Nomor anggota FIDI-A-<wilayah>-xxxxx (P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu) diberikan otomatis per wilayah dan tidak berubah. FIDI diverifikasi publik di /verifikasi/<nomor>."],
+    tips: ["Atlet berstatus Nonaktif tetap tercatat tetapi tidak tampil di situs publik.", "Atlet yang berhenti, pindah, atau cuti cukup diubah menjadi Nonaktif, jangan dihapus. Atlet yang sudah pernah ikut event atau delegasi tidak bisa dihapus; Hapus hanya untuk data salah input atau ganda.", "Nomor anggota FIDI-A-<wilayah>-xxxxx (P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu) diberikan otomatis per wilayah dan tidak berubah. FIDI diverifikasi publik di /verifikasi/<nomor>.", "Kelas mengikuti usia (dihitung dari tanggal lahir, bertambah otomatis): usia tidak boleh melebihi kelas junior M/W10–20, misalnya usia 19 tidak boleh di M18/W18; kelas di atas usia boleh. Kelas master (35+) minimal sesuai usianya. Kolom Usia menandai atlet yang harus ganti kelas (merah) dan yang 60 hari lagi harus naik kelas (kuning). Klub mengajukan ubah kelas; pengcab (atlet di wilayahnya) dan pengprov bisa langsung klik Ganti kelas."],
   },
   {
     id: "sdm", title: "Tenaga ahli", roles: REGION, perms: ["sdm.manage"], href: "/admin/sdm",
@@ -351,7 +352,7 @@ export const GUIDE: GuideSection[] = [
       "Pantau statusnya di Riwayat pengajuan (buka bagian Pelacakan untuk melihat siapa dan kapan). Pengajuan yang masih menunggu bisa dibatalkan.",
       "Unduh kartu anggota FIDI: tombol FIDI di baris atlet untuk satu kartu, atau FIDI semua / Cetak 1 PDF di kepala tabel untuk seluruh atlet klub.",
     ],
-    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang.", "Data diri atlet (tanggal lahir, kontak, alamat, SI card) diajukan lewat form yang sama dan tidak tampil di situs publik.", "IOF ID (opsional) tampil di situs dan tertaut ke profil atlet di IOF World Ranking. Satu IOF ID hanya untuk satu atlet.", "Klub tanpa banner tampil dengan banner bawaan FONI DKI Jakarta; logo klub tampil di pratinjau tautan WhatsApp dan media sosial."],
+    tips: ["Wilayah dan status pendaftaran klub hanya bisa diubah pengurus cabang.", "Dokumen legalitas klub diunggah oleh Pengurus Cabang atau Pengurus Provinsi; akun klub hanya dapat melihat dan mengunduhnya. Serahkan berkas legalitas klub ke pengurus cabang.", "Data diri atlet (tanggal lahir, kontak, alamat, SI card) diajukan lewat form yang sama dan tidak tampil di situs publik.", "IOF ID (opsional) tampil di situs dan tertaut ke profil atlet di IOF World Ranking. Satu IOF ID hanya untuk satu atlet.", "Klub tanpa banner tampil dengan banner bawaan FONI DKI Jakarta; logo klub tampil di pratinjau tautan WhatsApp dan media sosial."],
   },
   {
     id: "sistem-poin", title: "Sistem poin", roles: PROV, perms: ["sistem_poin.manage"], href: "/admin/sistem-poin",
@@ -424,6 +425,7 @@ export const GUIDE: GuideSection[] = [
     tips: [
       "Siapa yang boleh mengunduh: Pengurus Klub untuk atletnya, Pengurus Cabang untuk atlet dan SDM wilayahnya, Pengurus Provinsi untuk semua.",
       "Nomor anggota: FIDI-A-<wilayah>-<urut> untuk atlet dan FIDI-S-<wilayah>-<urut> untuk tenaga ahli; kode wilayah P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu. Diberikan otomatis saat data dibuat dan tidak berubah.",
+      "Nomor FiDi permanen: tidak bergeser bila ada atlet lain yang dihapus, dan nomor atlet yang dihapus hangus (tidak dipakai lagi). Kode wilayah adalah wilayah klub saat atlet pertama kali didaftarkan; nomor tidak berubah bila klub atau atlet pindah wilayah.",
       "Lengkapi foto (persegi, wajah jelas) sebelum mencetak; tanpa foto kartu memakai siluet. Nama yang sangat panjang otomatis disingkat nama belakangnya; nama lengkap tetap tampil di halaman verifikasi saat QR dipindai.",
       "Unduh ulang kartu bila data atlet berubah (nama, klub, kelas, foto). Atlet berstatus Nonaktif tetap bisa dicetak, tetapi halaman verifikasi menampilkan status nonaktif.",
     ],

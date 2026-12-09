@@ -10,6 +10,7 @@ import { klubNameSchema } from "@/lib/validations/changeRequest";
 import { splitKlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
+import { ATHLETE_HISTORY_MSG, athleteHasHistory } from "@/lib/athleteDelete";
 
 export type AthleteFormState = FormState<AthleteInput>;
 export type KlubNameState = FormState<Record<string, unknown>>;
@@ -84,6 +85,7 @@ export async function submitAthleteDelete(athleteId: string): Promise<{ error?: 
   const supabase = await createServerSupabase();
   const { data: athlete } = await supabase.from("athletes").select("name").eq("id", athleteId).eq("klub_id", klubId).maybeSingle();
   if (!athlete) return { error: "Atlet tidak ditemukan." };
+  if (await athleteHasHistory(supabase, athleteId)) return { error: ATHLETE_HISTORY_MSG };
   const err = await submit(klubId, session.userId, "athlete_delete", { name: athlete.name }, athleteId);
   return err ? { error: err } : {};
 }

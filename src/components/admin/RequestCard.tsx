@@ -5,7 +5,8 @@ import StatusTimeline from "@/components/admin/StatusTimeline";
 import type { StatusEvent } from "@/lib/audit";
 
 const CR_TONES = { pending: { label: "Menunggu", tone: "warning" }, approved: { label: "Disetujui", tone: "success" }, rejected: { label: "Ditolak", tone: "danger" } } as const;
-import { fmtDateTime } from "@/lib/datetime";
+import { ageOn, fmtDateTime } from "@/lib/datetime";
+import { checkClass } from "@/lib/athleteClass";
 
 const TONE: Record<string, "warning" | "success" | "danger"> = { pending: "warning", approved: "success", rejected: "danger" };
 const LABELS: Record<string, string> = { name: "Nama", gender: "L/P", class: "Kelas", iof_id: "IOF ID", logo: "Logo", banner: "Banner", photo: "Foto", status: "Status", birth_date: "Tgl lahir", birth_place: "Tempat lahir", phone: "Telepon", email: "Email", address: "Alamat", joined_at: "Bergabung", si_card: "SI card", notes: "Catatan", founded_at: "Berdiri", instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", youtube: "YouTube", website: "Situs web", officer_period_start: "Periode mulai", officer_period_end: "Periode selesai", chair_name: "Ketua", secretary_name: "Sekretaris", treasurer_name: "Bendahara", chair_phone: "WA ketua", secretary_phone: "WA sekretaris", treasurer_phone: "WA bendahara" };
@@ -24,6 +25,11 @@ export default function RequestCard({ cr, index, actions, history }: { cr: Chang
     return v !== null && v !== "" && typeof v !== "object" ? [[k, v]] : [];
   });
 
+  const pl = (cr.payload ?? {}) as Record<string, unknown>;
+  const prof = (pl.profile && typeof pl.profile === "object" ? pl.profile : {}) as Record<string, unknown>;
+  const birth = (prof.birth_date ?? pl.birth_date) as string | undefined;
+  const clsCheck = typeof pl.class === "string" ? checkClass(pl.class, birth, cr.created_at) : null;
+
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -40,11 +46,12 @@ export default function RequestCard({ cr, index, actions, history }: { cr: Chang
       {entries.length ? (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] sm:grid-cols-4">
           {entries.map(([k, v]) => (
-            <div key={k}><dt className="text-[11.5px] text-slate-400">{LABELS[k] ?? k}</dt><dd className="font-medium text-slate-800">{typeof v === "string" && /^https?:\/\//.test(v) ? <a href={v} target="_blank" rel="noopener noreferrer" className="text-foni-navy underline underline-offset-2">Lihat gambar</a> : String(v)}</dd></div>
+            <div key={k}><dt className="text-[11.5px] text-slate-400">{LABELS[k] ?? k}</dt><dd className="font-medium text-slate-800">{typeof v === "string" && /^https?:\/\//.test(v) ? <a href={v} target="_blank" rel="noopener noreferrer" className="text-foni-navy underline underline-offset-2">Lihat gambar</a> : String(v)}{k === "birth_date" && ageOn(String(v), cr.created_at) !== null ? <span className="ml-1.5 font-normal text-slate-500">· {ageOn(String(v), cr.created_at)} tahun</span> : null}</dd></div>
           ))}
         </dl>
       ) : null}
 
+      {clsCheck && clsCheck.status !== "ok" ? <p className={`mt-3 rounded-md px-3 py-2 text-[13px] ${clsCheck.status === "invalid" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{clsCheck.status === "invalid" ? "Kelas tidak sesuai usia saat diajukan: " : "Perhatian: "}{clsCheck.message}</p> : null}
       {cr.note ? <p className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-[13px] text-slate-600">Catatan pengaju: {cr.note}</p> : null}
       {cr.review_note ? <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-[13px] text-slate-600">Catatan peninjau: {cr.review_note}</p> : null}
 

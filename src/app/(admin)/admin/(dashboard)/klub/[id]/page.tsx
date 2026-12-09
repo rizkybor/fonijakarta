@@ -7,17 +7,23 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import ExportButtons from "@/components/admin/ExportButtons";
 import Avatar from "@/components/Avatar";
+import { AgeCell, ClassAgeNotice, checkClass, fetchBirthDates } from "@/components/admin/ClassAge";
 import SavedNotice from "@/components/admin/SavedNotice";
 import DeleteButton from "@/components/admin/DeleteButton";
 import RowLink from "@/components/admin/RowLink";
 import KlubForm from "@/components/admin/KlubForm";
-import { ButtonLink, EmptyState, IndexTd, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
+import { ButtonLink, EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
 import { SDM_ROLES } from "@/lib/validations/sdm";
 import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
-import { deleteAthlete, updateKlub } from "../actions";
+import { addLegalDoc, deleteAthlete, deleteLegalDoc, setAthleteClass, updateKlub } from "../actions";
+import KlubLegalDocs from "@/components/admin/KlubLegalDocs";
+import { fetchLegalDocs } from "@/lib/klubLegalServer";
+import ActionButton from "@/components/admin/ActionButton";
 import AuditTrail from "@/components/admin/AuditTrail";
 import ReadOnlyNotice from "@/components/admin/ReadOnlyNotice";
+
+const FIDI_DELETE_NOTE = "Nomor FiDi atlet ini hangus dan tidak dipakai lagi. Untuk atlet yang berhenti atau pindah, ubah statusnya menjadi Nonaktif. Atlet yang sudah pernah ikut event tidak bisa dihapus.";
 
 export const metadata: Metadata = { title: "Ubah Klub" };
 
@@ -49,13 +55,18 @@ export default async function EditKlubPage({
   const klub = klubData as KlubRow;
   assertRegion(session, klub.region);
   const athletes = (athletesData ?? []) as AthleteRow[];
+  const births = await fetchBirthDates(supabase, athletes.map((a) => a.id));
+  const checks = new Map(athletes.map((a) => [a.id, checkClass(a.class, births.get(a.id))]));
   const ownsKlub = canManageRow(session, klub.created_by);
+  const legalDocs = await fetchLegalDocs(supabase, klub.id);
+  const canManageLegal = session.role !== "klub";
 
   return (
     <>
       <PageHeader title={klub.name} description={`${klub.region} · ${klub.registered ? "Terdaftar resmi" : "Belum terdaftar"}`} actions={<ExportButtons params={{ klub: klub.id }} />} />
       <SavedNotice show={Boolean(saved)} />
       {ownsKlub ? null : <ReadOnlyNotice what="Profil klub ini" />}
+      {legalDocs && legalDocs.length === 0 ? <div className="mb-4"><Notice tone="warning"><b>Dokumen legalitas belum diunggah.</b> Unggah di panel Dokumen legalitas di bawah.</Notice></div> : null}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="xl:col-span-1">
@@ -71,6 +82,7 @@ export default async function EditKlubPage({
               <ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm"><Plus className="h-3.5 w-3.5" /> Tambah atlet</ButtonLink>
             </>}
           />
+          <ClassAgeNotice who="pengurus" rows={athletes.map((a) => ({ name: a.name, class: a.class, check: checks.get(a.id) ?? null }))} />
           <TableWrap>
             <Table className="min-w-[520px]">
               <thead>
@@ -79,19 +91,21 @@ export default async function EditKlubPage({
                   <Th>Nama</Th>
                   <Th>L/P</Th>
                   <Th>Kelas</Th>
+                <Th>Usia</Th>
                   {systems.map((sys) => <Th key={sys.id} align="right" className="hidden sm:table-cell">{sys.name}</Th>)}
                   <Th />
                 </tr>
               </thead>
               <tbody>
                 {athletes.length === 0 ? (
-                  <tr><td colSpan={5 + systems.length}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Tambahkan atlet pertama klub ini." action={<ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm">Tambah atlet</ButtonLink>} /></td></tr>
+                  <tr><td colSpan={6 + systems.length}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Tambahkan atlet pertama klub ini." action={<ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm">Tambah atlet</ButtonLink>} /></td></tr>
                 ) : athletes.map((a, i) => (
                   <RowLink key={a.id} href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={trClass}>
                     <IndexTd n={i + 1} />
                     <Td><span className="flex items-center gap-2.5"><Avatar src={a.photo} alt="" size={32} className="rounded-lg" /><span className="font-medium text-slate-900">{a.name}</span></span></Td>
                     <Td>{a.gender}</Td>
                     <Td>{a.class}</Td>
+                  <Td><AgeCell check={checks.get(a.id) ?? null} action={(() => { const c = checks.get(a.id); return c && c.status !== "ok" ? <ActionButton action={setAthleteClass.bind(null, klub.id, a.id, c.suggested)} title={`Ganti kelas ${a.name}?`} confirm={`Kelas ${a.class} diganti menjadi ${c.suggested}. ${c.message}`} confirmLabel={`Ganti ke ${c.suggested}`} variant="secondary">Ganti kelas</ActionButton> : null; })()} /></Td>
                     {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                     <Td align="right">
                       <div className="flex items-center justify-end gap-0.5">
@@ -99,7 +113,7 @@ export default async function EditKlubPage({
                         <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
                         {canManageRow(session, a.created_by) ? <>
                           <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
-                          <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} />
+                          <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} note={FIDI_DELETE_NOTE} />
                         </> : <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Dibuat akun lain; hanya bisa dilihat"><Lock className="h-3.5 w-3.5" /> Lihat</Link>}
                       </div>
                     </Td>
@@ -108,6 +122,11 @@ export default async function EditKlubPage({
               </tbody>
             </Table>
           </TableWrap>
+        </Panel>
+        <Panel className="xl:col-span-3">
+          <PanelHeader title={`Dokumen legalitas (${legalDocs?.length ?? 0})`} description="Akta, SK, atau surat keterangan klub. Diunggah Pengurus Cabang/Provinsi; akun klub hanya dapat melihat." />
+          {legalDocs === null ? <div className="p-4"><Notice tone="info">Fitur dokumen legalitas belum aktif. Jalankan migrasi 20261209006400.</Notice></div>
+            : <KlubLegalDocs klubId={klub.id} docs={legalDocs} canManage={canManageLegal} addAction={addLegalDoc} deleteAction={deleteLegalDoc} />}
         </Panel>
         <Panel className="xl:col-span-3">
           <PanelHeader
