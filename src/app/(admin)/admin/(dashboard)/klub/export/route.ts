@@ -2,7 +2,7 @@ import { requirePermission, regionScope } from "@/lib/auth/admin";
 import { buildKlubPdf, buildKlubXlsx, fetchExportData, filterSummary, type ExportFilters } from "@/lib/klubExport";
 import { REGIONS } from "@/lib/regions";
 
-/** Unduh Klub & atlet: /admin/klub/export?format=xlsx|pdf&q=&region=&registered=&account=&klub=<id> */
+/** Unduh Klub & atlet: /admin/klub/export?format=xlsx|pdf&q=&region=&registered=&account=&legal=&klub=<id> */
 export async function GET(request: Request) {
   const session = await requirePermission("klub.manage");
   const sp = new URL(request.url).searchParams;
@@ -15,6 +15,7 @@ export async function GET(request: Request) {
     region: region && (REGIONS as readonly string[]).includes(region) ? region : undefined,
     registered: ["0", "1"].includes(sp.get("registered") ?? "") ? sp.get("registered")! : undefined,
     account: ["0", "1"].includes(sp.get("account") ?? "") ? sp.get("account")! : undefined,
+    legal: ["0", "1"].includes(sp.get("legal") ?? "") ? sp.get("legal")! : undefined,
     klub: klub && /^[0-9a-f-]{36}$/i.test(klub) ? klub : undefined,
   };
   const scope = regionScope(session);

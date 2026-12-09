@@ -9,6 +9,7 @@ import { fetchActivePointSystems, pointsBySystem, type AthletePointRow, type Poi
 import { likePattern } from "@/lib/paging";
 import { buildXlsx, type XlsxCell } from "@/lib/xlsx";
 import { checkClass } from "@/lib/athleteClass";
+import { fetchLegalKlubIds, legalIdFilter } from "@/lib/klubLegalServer";
 
 /**
  * Ekspor Klub & atlet (Excel / PDF A4). Hanya data yang memang boleh dilihat pengelola:
@@ -16,7 +17,7 @@ import { checkClass } from "@/lib/athleteClass";
  * yang dihitung dari tanggal lahir, dibaca lewat RLS athlete_profiles).
  * Cakupan mengikuti RLS + scope wilayah (Pengurus Cabang hanya wilayahnya).
  */
-export type ExportFilters = { q?: string; region?: string; registered?: string; account?: string; klub?: string };
+export type ExportFilters = { q?: string; region?: string; registered?: string; account?: string; legal?: string; klub?: string };
 
 type Club = {
   id: string; name: string; region: string; registered: boolean; founded_at: string | null; address: string | null; phone: string | null; email: string | null;
@@ -35,6 +36,7 @@ export async function fetchExportData(filters: ExportFilters, scope: string | nu
   const [systems, { data: accData }] = await Promise.all([fetchActivePointSystems(supabase), supabase.rpc("klub_account_list")]);
   const accounts = new Map(((accData ?? []) as { klub_id: string; email: string }[]).map((a) => [a.klub_id, a.email]));
 
+  const legalIds = filters.legal === "1" || filters.legal === "0" ? await fetchLegalKlubIds(supabase) : null;
   const buildClubQuery = (cols: string) => {
     let q = supabase.from("klub").select(cols).order("region").order("name");
     if (filters.klub) q = q.eq("id", filters.klub);
@@ -48,6 +50,9 @@ export async function fetchExportData(filters: ExportFilters, scope: string | nu
       if (filters.account === "1") q = ids.length ? q.in("id", ids) : q.eq("id", "00000000-0000-0000-0000-000000000000");
       else if (ids.length) q = q.not("id", "in", `(${ids.join(",")})`);
     }
+    const lf = legalIdFilter(filters.legal, legalIds);
+    if (lf?.include) q = q.in("id", lf.ids);
+    else if (lf?.ids.length) q = q.not("id", "in", `(${lf.ids.join(",")})`);
     return q;
   };
   let { data: clubData, error } = await buildClubQuery(CLUB_COLS_FULL);
@@ -107,6 +112,7 @@ export function filterSummary(f: ExportFilters, scope: string | null): string {
   const parts = [scope ?? f.region ?? "Semua wilayah"];
   if (f.registered === "1") parts.push("terdaftar resmi"); else if (f.registered === "0") parts.push("belum terdaftar");
   if (f.account === "1") parts.push("sudah punya akun klub"); else if (f.account === "0") parts.push("belum punya akun klub");
+  if (f.legal === "1") parts.push("legalitas sudah"); else if (f.legal === "0") parts.push("legalitas belum");
   if (f.q) parts.push(`pencarian "${f.q}"`);
   return parts.join(" · ");
 }
