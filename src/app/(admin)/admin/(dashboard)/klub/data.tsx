@@ -9,8 +9,9 @@ import { Badge, IndexTd, Td, buttonClass, trClass } from "@/components/admin/ui"
 import DeleteButton from "@/components/admin/DeleteButton";
 import RowLink from "@/components/admin/RowLink";
 import { deleteKlub } from "./actions";
+import { fetchLegalKlubIds, legalIdFilter } from "@/lib/klubLegalServer";
 
-export type KlubFilters = { q?: string; region?: string; registered?: string; account?: string };
+export type KlubFilters = { q?: string; region?: string; registered?: string; account?: string; legal?: string };
 type Row = { id: string; name: string; region: string; registered: boolean; created_by: string | null; athletes: { count: number }[]; klub_legal_docs?: { count: number }[] };
 export type KlubAccount = { klub_id: string; user_id: string; email: string; created_at: string };
 
@@ -24,6 +25,7 @@ export async function fetchKlubAccounts(): Promise<Map<string, KlubAccount>> {
 export async function fetchKlub(filters: KlubFilters, page: number, scope: string | null, accounts?: Map<string, KlubAccount>) {
   const supabase = await createServerSupabase();
   const [from, to] = pageRangePlusOne(page);
+  const legalIds = filters.legal === "1" || filters.legal === "0" ? await fetchLegalKlubIds(supabase) : null;
   let q = supabase
     .from("klub")
     .select("id, name, region, registered, created_by, athletes(count)")
@@ -39,6 +41,9 @@ export async function fetchKlub(filters: KlubFilters, page: number, scope: strin
     if (filters.account === "1") q = ids.length ? q.in("id", ids) : q.eq("id", "00000000-0000-0000-0000-000000000000");
     else if (ids.length) q = q.not("id", "in", `(${ids.join(",")})`);
   }
+  const lf = legalIdFilter(filters.legal, legalIds);
+  if (lf?.include) q = q.in("id", lf.ids);
+  else if (lf?.ids.length) q = q.not("id", "in", `(${lf.ids.join(",")})`);
   const res = await q;
   if (res.error) throw new Error(res.error.message);
   const rows = (res.data ?? []) as Row[];

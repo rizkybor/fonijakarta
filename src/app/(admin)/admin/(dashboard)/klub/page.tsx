@@ -43,6 +43,7 @@ export default async function AdminKlubPage({
     ...(scope ? [] : [{ name: "region", label: "Wilayah", type: "select", options: REGIONS.map((r) => ({ value: r, label: r })) } as FilterField]),
     { name: "registered", label: "Status", type: "select", options: [{ value: "1", label: "Terdaftar" }, { value: "0", label: "Belum terdaftar" }] },
     { name: "account", label: "Akun klub", type: "select", options: [{ value: "1", label: "Sudah punya akun" }, { value: "0", label: "Belum punya akun" }] },
+    { name: "legal", label: "Legalitas", type: "select", options: [{ value: "1", label: "Legalitas sudah" }, { value: "0", label: "Legalitas belum" }] },
   ];
 
   return (
@@ -50,7 +51,7 @@ export default async function AdminKlubPage({
       <PageHeader
         title="Klub & atlet"
         description={scope ? `Klub di wilayah ${scope}. Buka klub untuk mengelola atlet.` : "Klub anggota dan atletnya. Buka klub untuk mengelola atlet."}
-        actions={<><ExportButtons params={{ q: filters.q, region: filters.region, registered: filters.registered, account: filters.account }} /><ButtonLink href="/admin/klub/new"><Plus className="h-4 w-4" /> Tambah klub</ButtonLink></>}
+        actions={<><ExportButtons params={{ q: filters.q, region: filters.region, registered: filters.registered, account: filters.account, legal: filters.legal }} /><ButtonLink href="/admin/klub/new"><Plus className="h-4 w-4" /> Tambah klub</ButtonLink></>}
       />
       <SavedNotice show={Boolean(saved)} />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-slate-600">
