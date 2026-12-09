@@ -103,7 +103,7 @@ export async function fetchParticipants(eventId: string, which: "confirmed" | "r
   const supabase = await createServerSupabase();
   let q = supabase
     .from("event_participants")
-    .select("*, klub:klub_id(name, region, registered), athlete:athlete_id(member_no)")
+    .select("*, klub:klub_id(name, region, registered), athlete:athlete_id(member_no, class)")
     .eq("event_id", eventId);
   q = which === "confirmed" ? q.not("status", "in", "(pending,rejected)").order("name") : q.in("status", ["pending", "rejected"]).order("created_at", { ascending: false });
   const { data, error } = await q;
