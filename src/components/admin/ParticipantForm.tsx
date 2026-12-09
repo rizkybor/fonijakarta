@@ -36,6 +36,8 @@ export default function ParticipantForm({
   const [state, formAction, pending] = useActionState<ParticipantFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
   const klubOnly = mode !== "umum" || isCabang;
+  /** Antar klub: klub boleh dikosongkan (peserta ditandai Tanpa klub), kecuali Pengurus Cabang & event internal. */
+  const klubOptional = mode === "antar_klub" && !isCabang;
   const [origin, setOrigin] = useState<OriginType>(initial?.origin_type ?? (klubOnly ? "klub" : "klub"));
   const [klubId, setKlubId] = useState(initial?.klub_id ?? defaultKlubId ?? "");
   const again = useRef(false);
@@ -104,11 +106,11 @@ export default function ParticipantForm({
 
         {useKlub ? (
           <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
-            <FormField label="Klub" htmlFor="klub_id" error={fe.klub_id} required
-              hint={mode === "antar_klub" ? "Hanya klub berstatus terdaftar di FONI DKI Jakarta." : isCabang ? "Klub di wilayah Anda." : undefined}>
-              <select id="klub_id" name="klub_id" className={selectClass} value={klubId} required
+            <FormField label="Klub" htmlFor="klub_id" error={fe.klub_id} required={!klubOptional}
+              hint={klubOptional ? "Klub berstatus terdaftar di FONI DKI Jakarta. Kosongkan bila peserta tidak punya klub." : mode === "antar_klub" ? "Hanya klub berstatus terdaftar di FONI DKI Jakarta." : isCabang ? "Klub di wilayah Anda." : undefined}>
+              <select id="klub_id" name="klub_id" className={selectClass} value={klubId} required={!klubOptional}
                 onChange={(e) => { setKlubId(e.target.value); setAthleteId(""); setAthletes(null); }}>
-                <option value="">Pilih klub…</option>
+                <option value="">{klubOptional ? "— Tanpa klub —" : "Pilih klub…"}</option>
                 {selectableKlubs.map((k) => <option key={k.id} value={k.id}>{k.name} ({k.region}){k.registered ? "" : " · belum terdaftar"}</option>)}
               </select>
             </FormField>
@@ -122,7 +124,12 @@ export default function ParticipantForm({
                 {loading ? <Loader2 className="absolute right-9 top-2.5 h-4 w-4 animate-spin text-slate-400" /> : null}
               </div>
             </FormField>
-            {klubId && !athleteId ? (
+            {klubOptional && !klubId ? (
+              <div className="@md:col-span-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span><b>Tanpa klub.</b> Peserta tetap boleh ikut dan ditandai <b>Tanpa klub</b> di daftar peserta, registrasi ulang, dan ekspor. Isi sekolah/instansi bila ada.</span>
+              </div>
+            ) : klubId && !athleteId ? (
               <div className="@md:col-span-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span><b>Belum terdaftar sebagai atlet.</b> Peserta tetap boleh ikut; catatan ini tampil di daftar, registrasi ulang, dan ekspor agar {klub?.name ?? "klub"} bisa mendaftarkannya.</span>

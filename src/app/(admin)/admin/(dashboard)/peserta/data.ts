@@ -83,8 +83,8 @@ export function scopeError(evt: PesertaEvent, klub: ScopedKlub | null, session: 
     if (!klub) return "Pengurus Cabang hanya dapat menambahkan peserta dari klub di wilayahnya.";
     if (klub.region !== session.region) return `Klub ${klub.name} berada di luar wilayah Anda.`;
   }
-  if (evt.registration_mode === "antar_klub") {
-    if (!klub) return "Event ini khusus klub FONI: pilih klub peserta.";
+  // Antar klub: peserta tanpa klub tetap boleh (ditandai "Tanpa klub"); klub yang dipilih wajib berstatus terdaftar.
+  if (evt.registration_mode === "antar_klub" && klub) {
     if (!klub.registered) return `Klub ${klub.name} belum berstatus terdaftar di FONI DKI Jakarta, sehingga tidak bisa mengikuti event ini.`;
   }
   if (evt.registration_mode === "internal" && (!klub || klub.id !== evt.owner_klub_id)) return "Event ini internal: hanya atlet klub penyelenggara.";

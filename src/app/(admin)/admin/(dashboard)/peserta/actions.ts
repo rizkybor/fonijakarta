@@ -415,6 +415,7 @@ async function analyzeImport(session: PesertaSession, evt: PesertaEvent, text: s
       }
     } else if (origin_name) origin_type = SCHOOL_RE.test(origin_name) ? "sekolah" : "komunitas";
     if (klub) origin_type = "klub";
+    else if (level !== "error" && evt.registration_mode !== "umum") warn("Tanpa klub: dicatat sebagai peserta tanpa klub.");
     const scope = scopeError(evt, klub ?? null, session);
     if (scope && level !== "error") fail(scope);
 
