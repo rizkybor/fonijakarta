@@ -165,6 +165,42 @@ async function bandJpeg(): Promise<Buffer> {
   return bandCache;
 }
 
+/**
+ * Latar putih bertekstur emboss: gelombang sejajar (wave) yang tampak timbul — tiap garis digambar
+ * dua kali (bayangan abu kanan-bawah + kilau putih kiri-atas) di atas dasar putih keabuan. Vektor, jadi PDF tetap kecil.
+ * Kontras sengaja rendah agar teks & QR tetap terbaca. Anggota & pengurus memakai irama gelombang berbeda.
+ */
+const EMBOSS_BASE = rgb(0.966, 0.97, 0.98), EMBOSS_SHADOW = rgb(0.83, 0.85, 0.9);
+const waveCache = new Map<string, string[]>();
+function wavePaths(variant: "anggota" | "pengurus"): string[] {
+  const hit = waveCache.get(variant);
+  if (hit) return hit;
+  const v = variant === "anggota"
+    ? { gap: 5.2, amp: 2.6, len: 46, drift: 0.22, swell: 0.9 }
+    : { gap: 5.2, amp: 3.2, len: 58, drift: -0.18, swell: 1.3 };
+  const out: string[] = [];
+  const step = 1.5;
+  for (let k = -2, y0 = -2 * v.gap; y0 < H + 2 * v.gap; k++, y0 = k * v.gap) {
+    let d = "";
+    for (let x = -2; x <= W + 2; x += step) {
+      // Gelombang utama + ayunan lambat ke bawah kartu, fase bergeser per baris → pola mengalir.
+      const y = y0 + v.amp * Math.sin((2 * Math.PI * x) / v.len + k * v.drift) + v.swell * Math.sin((2 * Math.PI * (x + y0 * 0.6)) / (W * 1.4));
+      d += `${d ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`;
+    }
+    out.push(d);
+  }
+  waveCache.set(variant, out);
+  return out;
+}
+function embossBackground(page: PDFPage, variant: "anggota" | "pengurus") {
+  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: EMBOSS_BASE });
+  const d = 0.26; // jarak bayangan/kilau (pt)
+  for (const path of wavePaths(variant)) {
+    page.drawSvgPath(path, { x: d, y: H - d, borderColor: EMBOSS_SHADOW, borderWidth: 0.34, borderOpacity: 0.6 });
+    page.drawSvgPath(path, { x: -d, y: H + d, borderColor: WHITE, borderWidth: 0.34, borderOpacity: 0.95 });
+  }
+}
+
 /** Teks kapital berjarak lebar, rata tengah pada cx; mengecil bila melebihi maxW. Mengembalikan lebar. */
 function spacedCenter(page: PDFPage, font: PDFFont, text: string, cx: number, y: number, size: number, color: ReturnType<typeof rgb>, maxW: number, track = 0.16) {
   const t = text.toUpperCase();
@@ -191,7 +227,7 @@ export async function buildIdCard(p: CardPerson): Promise<Uint8Array> {
   const photo: PDFImage | null = photoBuf ? await pdf.embedJpg(photoBuf) : null;
 
   const f = pdf.addPage([W, H]);
-  f.drawRectangle({ x: 0, y: 0, width: W, height: H, color: WHITE });
+  embossBackground(f, "anggota");
 
   // ---- kepala: strip navy tipis + aksen oranye, wordmark kiri, logo FONI kanan ----
   f.drawRectangle({ x: 0, y: H - 3, width: W, height: 3, color: NAVY });
@@ -306,7 +342,7 @@ export async function buildPengurusCard(p: PengurusCard): Promise<Uint8Array> {
   const qr = await pdf.embedPng(await QRCode.toBuffer(p.verifyUrl, { type: "png", errorCorrectionLevel: "M", margin: 0, scale: 6, color: { dark: "#0b0b3b", light: "#ffffff" } }));
 
   const f = pdf.addPage([W, H]);
-  f.drawRectangle({ x: 0, y: 0, width: W, height: H, color: WHITE });
+  embossBackground(f, "pengurus");
 
   // ---- kepala (sama dengan FiDi anggota) ----
   f.drawRectangle({ x: 0, y: H - 3, width: W, height: 3, color: NAVY });
