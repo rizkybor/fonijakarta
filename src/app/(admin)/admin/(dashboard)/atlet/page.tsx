@@ -56,7 +56,7 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
   const sort = filters.sort ?? "name", dir = filters.dir === "desc" ? "desc" : "asc";
   const thProps = { current: sort, dir, params: filters as Record<string, string | undefined>, pathname: "/admin/atlet" } as const;
   const desc = scope.klubId ? `Seluruh atlet ${session.klubName ?? "klub Anda"}.` : scope.region ? `Seluruh atlet klub di ${scope.region}.` : "Seluruh atlet semua klub di DKI Jakarta.";
-  const colSpan = 8 + systems.length + (showKlub ? 1 : 0);
+  const colSpan = 9 + systems.length + (showKlub ? 1 : 0);
   const filtered = Boolean(filters.q || filters.region || filters.klub || filters.gender || filters.class || filters.status);
 
   const tiles = [
@@ -97,6 +97,7 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
                 <Th align="right">No</Th>
                 <SortTh label="Atlet" sortKey="name" {...thProps} />
                 <SortTh label="Kelas" sortKey="class" {...thProps} />
+                <SortTh label="Usia" sortKey="age" {...thProps} />
                 {showKlub ? <SortTh label="Klub" sortKey="klub" className="hidden md:table-cell" {...thProps} /> : null}
                 <Th className="hidden lg:table-cell">Status</Th>
                 {systems.map((s) => <SortTh key={s.id} label={s.name} sortKey={`points:${s.id}`} align="right" defaultDir="desc" className="hidden sm:table-cell" {...thProps} />)}
