@@ -40,3 +40,11 @@ export function fitClass(cls: string | null | undefined, classes: readonly strin
 
 /** Teks singkat untuk catatan: "M14 → M18 (M14 tidak dibuka)". */
 export const movedNote = (from: string, to: string) => `${from} → ${to} (${from} tidak dibuka)`;
+
+/**
+ * Kelas peserta di event (aturan migrasi 6900): kelas sesuai usia pada tanggal event bila kelas itu dibuka,
+ * selain itu kelas dibuka terdekat. Tanpa usia → kelas yang diisi (tetap dicek terhadap kelas dibuka).
+ */
+export function eventClassFor(ageClass: string | null, fallback: string | null, classes: readonly string[] | null | undefined): ClassFit {
+  return fitClass(ageClass ?? fallback, classes);
+}

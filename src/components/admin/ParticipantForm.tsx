@@ -179,12 +179,16 @@ export default function ParticipantForm({
           </FormField>
         </div>
         <div className="grid grid-cols-1 gap-4 @md:grid-cols-3">
-          <FormField label="Kelas" htmlFor="class" error={fe.class} hint={classes ? `Hanya kelas yang dibuka di event ini.${rawAuto && auto && rawAuto !== auto ? ` Otomatis ${rawAuto} → ${auto}.` : ""}` : `Otomatis dari jenis kelamin & umur di tahun ${eventYear}.`}>
-            <select id="class" name="class" className={selectClass} value={cls} onChange={(e) => setCls(e.target.value)}>
-              <option value="">{auto ? `Otomatis (${auto})` : "Otomatis"}</option>
-              {initial?.class && !options.includes(initial.class) ? <option value={initial.class}>{initial.class} (tidak dibuka)</option> : null}
-              {options.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+          <FormField label="Kelas" htmlFor="class" error={fe.class}
+            hint={auto ? `Otomatis dari usia di tahun ${eventYear}${rawAuto && rawAuto !== auto ? ` (${rawAuto} tidak dibuka → ${auto})` : ""}; tanggal lahir atlet SISDAT dipakai bila ada.` : "Isi tahun lahir agar kelas dihitung otomatis dari usia."}>
+            {auto ? (
+              <div id="class" className="flex h-9 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] font-semibold text-slate-800">{auto}<span className="ml-1.5 text-[11.5px] font-normal text-slate-400">otomatis</span></div>
+            ) : (
+              <select id="class" name="class" className={selectClass} value={cls} onChange={(e) => setCls(e.target.value)}>
+                <option value="">Pilih kelas</option>
+                {options.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            )}
           </FormField>
           <FormField label="Nomor dada" htmlFor="bib" error={fe.bib} hint="Opsional; bisa dibuat otomatis.">
             <input id="bib" name="bib" className={inputClass} defaultValue={initial?.bib ?? ""} maxLength={12} />

@@ -99,9 +99,12 @@ export const isClass = (v: string) => CLASS_SET.has(v);
  * ≤ 20 → kelas junior terdekat (10, 12, …, 20); 21–34 → 21; ≥ 35 → kelas veteran kelipatan 5 (35 … 60).
  */
 export function suggestClass(gender: string | null | undefined, birthYear: number | null | undefined, eventYear: number): string | null {
-  if (!birthYear || (gender !== "L" && gender !== "P")) return null;
-  const age = eventYear - birthYear;
-  if (age < 4 || age > 110) return null;
+  return birthYear ? classForAge(gender, eventYear - birthYear) : null;
+}
+
+/** Kelas sesuai usia (sama dengan fungsi database age_class, migrasi 6900). */
+export function classForAge(gender: string | null | undefined, age: number | null | undefined): string | null {
+  if (age == null || (gender !== "L" && gender !== "P") || age < 4 || age > 110) return null;
   const n = age <= 10 ? 10 : age <= 20 ? (age % 2 === 0 ? age : age + 1) : age < 35 ? 21 : Math.min(60, Math.floor(age / 5) * 5);
   return `${gender === "P" ? "W" : "M"}${n}`;
 }
@@ -199,9 +202,3 @@ export const rupiah = (n: number | null | undefined) => (n == null ? "–" : `Rp
 
 /** Tagihan peserta: biaya khusus peserta, atau biaya event. */
 export const amountDue = (p: { fee_amount?: number | null }, evt: { fee_amount?: number | null }) => p.fee_amount ?? evt.fee_amount ?? 0;
-
-/** Kelas asal peserta (kelas di data atlet klub, atau kelas otomatis dari tahun lahir) bila berbeda dari kelas di event; selain itu null. */
-export function classMovedFrom(p: { class: string | null; gender: string | null; birth_year: number | null; athlete?: { class?: string | null } | null }, eventYear: number): string | null {
-  const base = normalizeClass(p.athlete?.class) ?? suggestClass(p.gender, p.birth_year, eventYear);
-  return p.class && base && base !== p.class ? base : null;
-}
