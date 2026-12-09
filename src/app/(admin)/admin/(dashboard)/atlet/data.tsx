@@ -49,10 +49,34 @@ export async function fetchRecap(filters: AtletFilters, page: number, session: A
 }
 
 async function queryRecap(filters: AtletFilters, page: number, session: AdminSession, withIof: boolean) {
-  const supabase = await createServerSupabase();
   const [from, to] = pageRangePlusOne(page);
+  const { data, error } = await recapQuery(await createServerSupabase(), filters, session, withIof).range(from, to);
+  if (error) throw new Error(error.message);
+  return splitPage((data ?? []) as RecapRow[]);
+}
+
+/** Semua baris sesuai filter & urutan aktif (untuk ekspor), maksimal `max` baris. */
+export async function fetchRecapAll(filters: AtletFilters, session: AdminSession, max = 5000): Promise<{ rows: RecapRow[]; truncated: boolean }> {
+  const supabase = await createServerSupabase();
+  const run = async (withIof: boolean) => {
+    const rows: RecapRow[] = [];
+    for (let from = 0; from < max; from += 1000) {
+      const { data, error } = await recapQuery(supabase, filters, session, withIof).range(from, Math.min(from + 999, max - 1));
+      if (error) throw new Error(error.message);
+      rows.push(...((data ?? []) as RecapRow[]));
+      if (!data || data.length < 1000) return { rows, truncated: false };
+    }
+    return { rows, truncated: true };
+  };
+  try { return await run(true); } catch (e) {
+    if (e instanceof Error && e.message.includes("iof_id")) return run(false);
+    throw e;
+  }
+}
+
+function recapQuery(supabase: Awaited<ReturnType<typeof createServerSupabase>>, filters: AtletFilters, session: AdminSession, withIof: boolean) {
   const scope = recapScope(session);
-  let q = supabase.from("athlete_recap").select("*").range(from, to);
+  let q = supabase.from("athlete_recap").select("*");
   if (scope.region) q = q.eq("region", scope.region); else if (filters.region) q = q.eq("region", filters.region);
   if (scope.klubId) q = q.eq("klub_id", scope.klubId); else if (filters.klub) q = q.eq("klub_id", filters.klub);
   if (filters.q) q = q.or(`name.ilike.${likePattern(filters.q)},klub_name.ilike.${likePattern(filters.q)},si_card.ilike.${likePattern(filters.q)},${withIof ? `iof_id.ilike.${likePattern(filters.q)},` : ""}member_no.ilike.${likePattern(filters.q)}`);
@@ -69,9 +93,7 @@ async function queryRecap(filters: AtletFilters, page: number, session: AdminSes
     q = q.order(s.column, { ascending: dir === "asc", nullsFirst: s.nulls === "first" });
   }
   if (sort !== "name") q = q.order("name");
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-  return splitPage((data ?? []) as RecapRow[]);
+  return q;
 }
 
 /** Ringkasan angka sesuai cakupan & filter wilayah/klub (tanpa filter teks). */

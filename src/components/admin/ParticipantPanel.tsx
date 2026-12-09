@@ -142,9 +142,9 @@ const usePanel = () => {
   return c;
 };
 
-export function AddParticipantButton() {
+export function AddParticipantButton({ className, label = "Tambah peserta" }: { className?: string; label?: string } = {}) {
   const { openAdd } = usePanel();
-  return <button type="button" onClick={openAdd} className={buttonClass("secondary", "md")}><Plus className="h-4 w-4" /> Tambah peserta</button>;
+  return <button type="button" onClick={openAdd} className={className ?? buttonClass("secondary", "md")} title="Tambah peserta manual"><Plus className="h-4 w-4" /> {label}</button>;
 }
 
 /** Tombol Ubah (variant "button") atau nama peserta yang bisa diklik (variant "name"). */

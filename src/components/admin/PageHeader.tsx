@@ -16,7 +16,7 @@ export default function PageHeader({
         <span className="mt-1 block h-0.5 w-8 rounded-full bg-foni-orange" aria-hidden="true" />
         {description ? <p className="mt-1.5 text-[13px] text-slate-500">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div> : null}
     </div>
   );
 }

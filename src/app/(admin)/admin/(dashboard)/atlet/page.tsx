@@ -3,6 +3,7 @@ import { Users, UserRound, Flag, Activity } from "lucide-react";
 import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
+import ExportButtons from "@/components/admin/ExportButtons";
 import FilterBar, { type FilterField } from "@/components/admin/FilterBar";
 import InfiniteTable from "@/components/admin/InfiniteTable";
 import SortTh from "@/components/admin/SortTh";
@@ -68,7 +69,7 @@ export default async function RekapAtletPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Rekap atlet" description={desc} />
+      <PageHeader title="Rekap atlet" description={desc} actions={<ExportButtons base="/admin/atlet/export" xlsxTitle="Unduh Excel sesuai filter & urutan yang aktif" params={filters as Record<string, string | undefined>} />} />
       {error ? <div className="mb-4"><Notice tone="danger">Gagal memuat: {error}. Pastikan migrasi database (lihat supabase/README.md) sudah dijalankan.</Notice></div> : null}
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

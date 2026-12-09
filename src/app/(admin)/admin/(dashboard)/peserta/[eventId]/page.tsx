@@ -20,6 +20,9 @@ import PendingRegistrations, { type PendingRow } from "@/components/admin/Pendin
 import { reviewRegistrations } from "../registrationActions";
 import type { ParticipantStatus } from "@/lib/participants";
 
+/** Tombol aksi kepala: grid 2 kolom di ponsel (tinggi nyaman disentuh), satu baris ringkas di desktop. */
+const BTN = "h-9 justify-center whitespace-nowrap sm:h-8 sm:justify-start";
+
 export const metadata: Metadata = { title: "Peserta event" };
 
 type Filters = { q?: string; klub?: string; class?: string; status?: string; note?: string; pay?: string; saved?: string };
@@ -105,15 +108,15 @@ export default async function PesertaEventPage({ params, searchParams }: { param
         title={evt.title}
         description={`${evt.date ?? evt.starts_at ?? ""}${evt.location ? ` · ${evt.location}` : ""} · Pendaftaran: ${mode.label}${evt.is_paid ? ` · Berbayar ${rupiah(evt.fee_amount)}/peserta` : ""}${session.role === "cabang" && !session.organizer ? ` · menampilkan peserta dari klub di ${session.region}` : ""}`}
         actions={
-          <div className="flex flex-wrap gap-2">
-            {session.canCheckin ? <Link href={`/admin/peserta/${eventId}/registrasi-ulang`} className={buttonClass("primary", "md")}><ClipboardCheck className="h-4 w-4" /> Registrasi ulang</Link> : null}
-            <AddParticipantButton />
-            <Link href={`/admin/peserta/${eventId}/pilih`} className={buttonClass("secondary", "md")}><Users className="h-4 w-4" /> Pilih dari klub & atlet</Link>
-            <Link href={`/admin/peserta/${eventId}/sinkron`} className={buttonClass("secondary", "md")}><RefreshCw className="h-4 w-4" /> Sinkronkan data</Link>
-            <Link href={`/admin/peserta/${eventId}/tiket`} className={buttonClass("secondary", "md")}><Ticket className="h-4 w-4" /> Tiket</Link>
-            {session.canResults ? <Link href={`/admin/peserta/${eventId}/hasil`} className={buttonClass("secondary", "md")}><Trophy className="h-4 w-4" /> Hasil & sertifikat</Link> : null}
-            <Link href={`/admin/peserta/${eventId}/impor`} className={buttonClass("secondary", "md")}><FileSpreadsheet className="h-4 w-4" /> Impor</Link>
-            <a href={`/admin/peserta/${eventId}/ekspor${exportQs ? `?${exportQs}` : ""}`} className={buttonClass("secondary", "md")}><Download className="h-4 w-4" /> Ekspor Excel</a>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap xl:flex-nowrap">
+            {session.canCheckin ? <Link href={`/admin/peserta/${eventId}/registrasi-ulang`} className={buttonClass("primary", "sm", BTN)} title="Registrasi ulang peserta di lokasi"><ClipboardCheck className="h-4 w-4" /> Registrasi ulang</Link> : null}
+            <AddParticipantButton className={buttonClass("secondary", "sm", BTN)} />
+            <Link href={`/admin/peserta/${eventId}/pilih`} className={buttonClass("secondary", "sm", BTN)} title="Pilih dari klub & atlet"><Users className="h-4 w-4" /> Pilih atlet</Link>
+            <Link href={`/admin/peserta/${eventId}/sinkron`} className={buttonClass("secondary", "sm", BTN)} title="Sinkronkan data peserta dengan data atlet"><RefreshCw className="h-4 w-4" /> Sinkronkan</Link>
+            <Link href={`/admin/peserta/${eventId}/tiket`} className={buttonClass("secondary", "sm", BTN)} title="Tiket peserta"><Ticket className="h-4 w-4" /> Tiket</Link>
+            {session.canResults ? <Link href={`/admin/peserta/${eventId}/hasil`} className={buttonClass("secondary", "sm", BTN)} title="Hasil & sertifikat"><Trophy className="h-4 w-4" /> Hasil</Link> : null}
+            <Link href={`/admin/peserta/${eventId}/impor`} className={buttonClass("secondary", "sm", BTN)} title="Impor peserta dari Excel"><FileSpreadsheet className="h-4 w-4" /> Impor</Link>
+            <a href={`/admin/peserta/${eventId}/ekspor${exportQs ? `?${exportQs}` : ""}`} className={buttonClass("secondary", "sm", BTN)} title="Ekspor peserta ke Excel (sesuai filter)"><Download className="h-4 w-4" /> Ekspor</a>
           </div>
         }
       />
