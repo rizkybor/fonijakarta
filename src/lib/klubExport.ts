@@ -8,10 +8,12 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { fetchActivePointSystems, pointsBySystem, type AthletePointRow, type PointSystem } from "@/lib/points";
 import { likePattern } from "@/lib/paging";
 import { buildXlsx, type XlsxCell } from "@/lib/xlsx";
+import { checkClass } from "@/lib/athleteClass";
 
 /**
  * Ekspor Klub & atlet (Excel / PDF A4). Hanya data yang memang boleh dilihat pengelola:
- * profil & kontak publik klub, nama pengurus (tanpa nomor WhatsApp), atlet (tanpa data diri).
+ * profil & kontak publik klub, nama pengurus (tanpa nomor WhatsApp), atlet (tanpa data diri; hanya usia
+ * yang dihitung dari tanggal lahir, dibaca lewat RLS athlete_profiles).
  * Cakupan mengikuti RLS + scope wilayah (Pengurus Cabang hanya wilayahnya).
  */
 export type ExportFilters = { q?: string; region?: string; registered?: string; account?: string; klub?: string };
@@ -21,8 +23,9 @@ type Club = {
   instagram: string | null; website: string | null; officer_period_start: number | null; officer_period_end: number | null;
   chair_name: string | null; secretary_name: string | null; treasurer_name: string | null;
 };
-type Athlete = { id: string; klub_id: string; name: string; gender: string; class: string; status: string | null; iof_id: string | null; member_no: string | null; athlete_points?: AthletePointRow[] };
-export type ExportData = { clubs: Club[]; athletes: Athlete[]; systems: PointSystem[]; accounts: Map<string, string>; scopeLabel: string; generatedAt: Date };
+type Athlete = { id: string; klub_id: string; name: string; gender: string; class: string; status: string | null; iof_id: string | null; member_no: string | null; athlete_points?: AthletePointRow[]; birth_date?: string | null };
+/** legal: jumlah dokumen legalitas per klub; null bila tabel legalitas belum ada (migrasi 6400). */
+export type ExportData = { clubs: Club[]; athletes: Athlete[]; systems: PointSystem[]; accounts: Map<string, string>; legal: Map<string, number> | null; scopeLabel: string; generatedAt: Date };
 
 const CLUB_COLS_FULL = "id, name, region, registered, founded_at, address, phone, email, instagram, website, officer_period_start, officer_period_end, chair_name, secretary_name, treasurer_name";
 const CLUB_COLS_BASIC = "id, name, region, registered";
@@ -61,14 +64,44 @@ export async function fetchExportData(filters: ExportFilters, scope: string | nu
       if (!aerr) { athletes = (data ?? []) as unknown as Athlete[]; break; }
     }
   }
+  // Usia: tanggal lahir dari athlete_profiles (RLS: hanya pengurus berwenang); tidak ikut diekspor, hanya usianya.
+  if (athletes.length) {
+    const ids = athletes.map((a) => a.id);
+    for (let i = 0; i < ids.length; i += 500) {
+      const { data: pd } = await supabase.from("athlete_profiles").select("athlete_id, birth_date").in("athlete_id", ids.slice(i, i + 500));
+      const birth = new Map((pd ?? []).map((r) => [r.athlete_id as string, r.birth_date as string | null]));
+      for (const a of athletes) if (birth.has(a.id)) a.birth_date = birth.get(a.id) ?? null;
+    }
+  }
+
+  let legal: Map<string, number> | null = null;
+  if (clubs.length) {
+    const { data: ld, error: lerr } = await supabase.from("klub_legal_docs").select("klub_id").in("klub_id", clubs.map((c) => c.id));
+    if (!lerr) { legal = new Map(); for (const r of ld ?? []) legal.set(r.klub_id as string, (legal.get(r.klub_id as string) ?? 0) + 1); }
+  }
   const scopeLabel = filters.klub ? (clubs[0]?.name ?? "Klub") : (scope ?? filters.region ?? "Semua wilayah");
-  return { clubs, athletes, systems, accounts, scopeLabel, generatedAt: new Date() };
+  return { clubs, athletes, systems, accounts, legal, scopeLabel, generatedAt: new Date() };
 }
 
 const wib = (d: Date) => `${d.toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
 const period = (c: Club) => (c.officer_period_start || c.officer_period_end ? `${c.officer_period_start ?? "?"}–${c.officer_period_end ?? "?"}` : "");
 const genderLabel = (g: string) => (g === "L" ? "L" : g === "P" ? "P" : g);
 const statusLabel = (s: string | null) => (s === "inactive" ? "Nonaktif" : "Aktif");
+/** Usia hari ini (WIB) + catatan kelas bila tidak sesuai / segera naik kelas. */
+const ageInfo = (a: Athlete) => {
+  const c = checkClass(a.class, a.birth_date ?? null);
+  if (!c) return { age: null as number | null, note: "" };
+  return { age: c.age, note: c.status === "invalid" ? `Ganti ke ${c.suggested}` : c.status === "soon" ? `${c.days} hari lagi naik ke ${c.suggested}` : "" };
+};
+/** "Sudah" / "Belum" (atau "–" bila fitur legalitas belum aktif). */
+const legalLabel = (d: ExportData, id: string) => (d.legal ? ((d.legal.get(id) ?? 0) > 0 ? "Sudah" : "Belum") : "–");
+const legalCount = (d: ExportData, id: string) => (d.legal ? d.legal.get(id) ?? 0 : null);
+/** Ringkasan: "Legalitas: 3 sudah, 12 belum". */
+const legalSummary = (d: ExportData) => {
+  if (!d.legal) return "";
+  const done = d.clubs.filter((c) => (d.legal!.get(c.id) ?? 0) > 0).length;
+  return `legalitas ${done} sudah, ${d.clubs.length - done} belum`;
+};
 
 export function filterSummary(f: ExportFilters, scope: string | null): string {
   const parts = [scope ?? f.region ?? "Semua wilayah"];
@@ -85,7 +118,7 @@ export function buildKlubXlsx(d: ExportData): Uint8Array {
   const clubName = new Map(d.clubs.map((c) => [c.id, c]));
   const clubRows: XlsxCell[][] = d.clubs.map((c, i) => {
     const list = byClub.get(c.id) ?? [];
-    return [i + 1, c.name, c.region, c.registered ? "Terdaftar resmi" : "Belum terdaftar", list.length, list.filter((a) => a.gender === "L").length, list.filter((a) => a.gender === "P").length,
+    return [i + 1, c.name, c.region, c.registered ? "Terdaftar resmi" : "Belum terdaftar", legalLabel(d, c.id), legalCount(d, c.id), list.length, list.filter((a) => a.gender === "L").length, list.filter((a) => a.gender === "P").length,
       c.chair_name ?? "", c.secretary_name ?? "", c.treasurer_name ?? "", period(c), c.phone ?? "", c.email ?? "", c.instagram ?? "", c.website ?? "", c.address ?? "", c.founded_at ?? "", d.accounts.get(c.id) ?? ""];
   });
   const athleteRows: XlsxCell[][] = d.athletes
@@ -93,18 +126,19 @@ export function buildKlubXlsx(d: ExportData): Uint8Array {
     .sort((x, y) => (x.c?.region ?? "").localeCompare(y.c?.region ?? "") || (x.c?.name ?? "").localeCompare(y.c?.name ?? "") || x.a.name.localeCompare(y.a.name))
     .map(({ a, c }, i) => {
       const pts = pointsBySystem(a.athlete_points);
-      return [i + 1, a.name, c?.name ?? "", c?.region ?? "", genderLabel(a.gender), a.class, a.iof_id ?? "", a.member_no ?? "", statusLabel(a.status), ...d.systems.map((s) => pts[s.id] ?? null)];
+      const ai = ageInfo(a);
+      return [i + 1, a.name, c?.name ?? "", c?.region ?? "", genderLabel(a.gender), a.class, ai.age, ai.note, a.iof_id ?? "", a.member_no ?? "", statusLabel(a.status), ...d.systems.map((s) => pts[s.id] ?? null)];
     });
   return buildXlsx([
     { name: "Klub", columns: [
-      { header: "No", width: 5 }, { header: "Nama klub", width: 28 }, { header: "Wilayah", width: 16 }, { header: "Status", width: 15 }, { header: "Jumlah atlet", width: 11 },
+      { header: "No", width: 5 }, { header: "Nama klub", width: 28 }, { header: "Wilayah", width: 16 }, { header: "Status", width: 15 }, { header: "Legalitas", width: 10 }, { header: "Dokumen legalitas", width: 10 }, { header: "Jumlah atlet", width: 11 },
       { header: "Putra", width: 7 }, { header: "Putri", width: 7 }, { header: "Ketua", width: 20 }, { header: "Sekretaris", width: 20 }, { header: "Bendahara", width: 20 },
       { header: "Periode", width: 11 }, { header: "Telepon klub", width: 16 }, { header: "Email klub", width: 26 }, { header: "Instagram", width: 18 }, { header: "Situs web", width: 24 },
       { header: "Sekretariat", width: 32 }, { header: "Tanggal berdiri", width: 14 }, { header: "Akun Pengurus Klub", width: 28 },
     ], rows: clubRows },
     { name: "Atlet", columns: [
       { header: "No", width: 5 }, { header: "Nama atlet", width: 28 }, { header: "Klub", width: 24 }, { header: "Wilayah", width: 16 }, { header: "L/P", width: 5 },
-      { header: "Kelas", width: 8 }, { header: "IOF ID", width: 10 }, { header: "No. anggota FIDI", width: 20 }, { header: "Status", width: 10 },
+      { header: "Kelas", width: 8 }, { header: "Usia", width: 6 }, { header: "Catatan kelas", width: 22 }, { header: "IOF ID", width: 10 }, { header: "No. anggota FIDI", width: 20 }, { header: "Status", width: 10 },
       ...d.systems.map((s) => ({ header: `Poin ${s.code.toUpperCase()}`, width: 10 })),
     ], rows: athleteRows },
   ]);
@@ -173,7 +207,7 @@ export async function buildKlubPdf(d: ExportData, filterText: string): Promise<U
   y -= 16;
   const totalL = d.athletes.filter((a) => a.gender === "L").length, totalP = d.athletes.filter((a) => a.gender === "P").length;
   text(`Filter: ${filterText}`, M.left, y, 8.5, font, MUTED); y -= 12;
-  text(`Dicetak: ${wib(d.generatedAt)} · ${d.clubs.length} klub · ${d.athletes.length} atlet (putra ${totalL}, putri ${totalP})`, M.left, y, 8.5, font, MUTED); y -= 20;
+  text(`Dicetak: ${wib(d.generatedAt)} · ${d.clubs.length} klub${d.legal ? ` (${legalSummary(d)})` : ""} · ${d.athletes.length} atlet (putra ${totalL}, putri ${totalP})`, M.left, y, 8.5, font, MUTED); y -= 20;
 
   const byClub = new Map<string, Athlete[]>();
   for (const a of d.athletes) (byClub.get(a.klub_id) ?? byClub.set(a.klub_id, []).get(a.klub_id)!).push(a);
@@ -182,20 +216,20 @@ export async function buildKlubPdf(d: ExportData, filterText: string): Promise<U
   if (d.clubs.length > 1) {
     text("Ringkasan klub", M.left, y, 11.5, bold, NAVY); y -= 10;
     table([
-      { header: "No", width: 26, align: "right" }, { header: "Klub", width: 190 }, { header: "Wilayah", width: 100 }, { header: "Status", width: 92 },
-      { header: "Atlet", width: 37, align: "right" }, { header: "L", width: 35, align: "right" }, { header: "P", width: W - 26 - 190 - 100 - 92 - 37 - 35, align: "right" },
-    ], d.clubs.map((c, i) => { const l = byClub.get(c.id) ?? []; return [String(i + 1), c.name, c.region, c.registered ? "Terdaftar resmi" : "Belum terdaftar", String(l.length), String(l.filter((a) => a.gender === "L").length), String(l.filter((a) => a.gender === "P").length)]; }));
+      { header: "No", width: 26, align: "right" }, { header: "Klub", width: 150 }, { header: "Wilayah", width: 88 }, { header: "Status", width: 90 }, { header: "Legalitas", width: 62, align: "center" },
+      { header: "Atlet", width: 35, align: "right" }, { header: "L", width: 32, align: "right" }, { header: "P", width: W - 26 - 150 - 88 - 90 - 62 - 35 - 32, align: "right" },
+    ], d.clubs.map((c, i) => { const l = byClub.get(c.id) ?? []; const n = legalCount(d, c.id); return [String(i + 1), c.name, c.region, c.registered ? "Terdaftar resmi" : "Belum terdaftar", n === null ? "–" : n > 0 ? `Sudah (${n})` : "Belum", String(l.length), String(l.filter((a) => a.gender === "L").length), String(l.filter((a) => a.gender === "P").length)]; }));
     y -= 18;
   }
 
   // Bagian per klub
   const sysCols: Col[] = d.systems.map((s) => ({ header: s.code.toUpperCase(), width: 40, align: "right" as const }));
-  const fixed = 24 + 26 + 36 + 48 + 92 + 44 + sysCols.reduce((n, c) => n + c.width, 0);
+  const fixed = 24 + 26 + 36 + 30 + 48 + 92 + 44 + sysCols.reduce((n, c) => n + c.width, 0);
   const nameW = Math.max(110, W - fixed);
   d.clubs.forEach((c, idx) => {
     const list = byClub.get(c.id) ?? [];
     const infoLines = [
-      `${c.region} · ${c.registered ? "Terdaftar resmi" : "Belum terdaftar"} · ${list.length} atlet (putra ${list.filter((a) => a.gender === "L").length}, putri ${list.filter((a) => a.gender === "P").length})`,
+      `${c.region} · ${c.registered ? "Terdaftar resmi" : "Belum terdaftar"}${d.legal ? ` · Legalitas: ${(d.legal.get(c.id) ?? 0) > 0 ? `sudah (${d.legal.get(c.id)} dokumen)` : "belum"}` : ""} · ${list.length} atlet (putra ${list.filter((a) => a.gender === "L").length}, putri ${list.filter((a) => a.gender === "P").length})`,
       [c.chair_name && `Ketua: ${c.chair_name}`, c.secretary_name && `Sekretaris: ${c.secretary_name}`, c.treasurer_name && `Bendahara: ${c.treasurer_name}`, period(c) && `Periode ${period(c)}`].filter(Boolean).join(" · "),
       [c.phone && `Telp ${c.phone}`, c.email, c.instagram && `IG ${c.instagram}`, c.website].filter(Boolean).join(" · "),
       c.address ? `Sekretariat: ${c.address}` : "",
@@ -208,9 +242,9 @@ export async function buildKlubPdf(d: ExportData, filterText: string): Promise<U
     y -= 4;
     if (!list.length) { text("Belum ada atlet terdaftar.", M.left, y, 8.5, font, MUTED); y -= 22; return; }
     table([
-      { header: "No", width: 24, align: "right" }, { header: "Nama atlet", width: nameW }, { header: "L/P", width: 26, align: "center" }, { header: "Kelas", width: 36, align: "center" },
+      { header: "No", width: 24, align: "right" }, { header: "Nama atlet", width: nameW }, { header: "L/P", width: 26, align: "center" }, { header: "Kelas", width: 36, align: "center" }, { header: "Usia", width: 30, align: "center" },
       { header: "IOF ID", width: 48 }, { header: "No. FIDI", width: 92 }, { header: "Status", width: 44 }, ...sysCols,
-    ], list.map((a, i) => { const pts = pointsBySystem(a.athlete_points); return [String(i + 1), a.name, genderLabel(a.gender), a.class, a.iof_id ?? "", a.member_no ?? "", statusLabel(a.status), ...d.systems.map((s) => (pts[s.id] ? String(pts[s.id]) : "–"))]; }));
+    ], list.map((a, i) => { const pts = pointsBySystem(a.athlete_points); const ai = ageInfo(a); return [String(i + 1), ai.note ? `${a.name} (${ai.note})` : a.name, genderLabel(a.gender), a.class, ai.age === null ? "–" : String(ai.age), a.iof_id ?? "", a.member_no ?? "", statusLabel(a.status), ...d.systems.map((s) => (pts[s.id] ? String(pts[s.id]) : "–"))]; }));
     y -= 20;
   });
   if (!d.clubs.length) text("Tidak ada klub sesuai filter.", M.left, y, 10, font, MUTED);
