@@ -67,7 +67,7 @@ export function renderPetaRows(rows: Row[], page: number, viewer?: { role: strin
       <Td align="right">
         <div className="flex items-center justify-end gap-0.5">
           {owns(row) ? <>
-            <Link href={`/admin/peta/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+            <Link href={`/admin/peta/${row.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah" aria-label="Ubah"><Pencil className="h-3.5 w-3.5" /></Link>
             <DeleteButton label={row.name} action={deletePeta.bind(null, row.id)} />
           </> : <Link href={`/admin/peta/${row.id}`} className={buttonClass("ghost", "sm")} title="Dibuat Pengurus Provinsi; hanya bisa dilihat"><Lock className="h-3.5 w-3.5" /> Lihat</Link>}
         </div>

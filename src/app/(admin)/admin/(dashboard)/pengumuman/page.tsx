@@ -49,7 +49,7 @@ export default async function PengumumanPage({ searchParams }: { searchParams: P
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
                       <ActionButton action={toggleAnnouncement.bind(null, a.id, !a.is_active)} title={a.is_active ? "Nonaktifkan?" : "Aktifkan?"} confirm={a.is_active ? "Banner disembunyikan dari semua dashboard." : "Banner tampil sesuai penerima dan jadwal."} confirmLabel={a.is_active ? "Nonaktifkan" : "Aktifkan"}><Power className="h-3.5 w-3.5" /> {a.is_active ? "Nonaktifkan" : "Aktifkan"}</ActionButton>
-                      <Link href={`/admin/pengumuman/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+                      <Link href={`/admin/pengumuman/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah" aria-label="Ubah"><Pencil className="h-3.5 w-3.5" /></Link>
                       <DeleteButton label={a.title} action={deleteAnnouncement.bind(null, a.id)} />
                     </div>
                   </Td>

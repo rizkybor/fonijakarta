@@ -14,13 +14,22 @@ function revalidate() {
   revalidatePath("/admin/pengurus");
 }
 
+/** Nomor FiDi pengurus = DKI-<Urutan> (migrasi 6800), jadi Urutan harus unik di antara pengurus yang berhak FiDi. */
+function saveError(error: { code?: string; message: string }, order: number): PengurusFormState {
+  if (error.code === "23505" && /member_no/.test(error.message)) {
+    const msg = `Urutan ${order} sudah dipakai pengurus lain. Nomor FiDi diambil dari Urutan (DKI-${String(order).padStart(3, "0")}), jadi pakai angka lain.`;
+    return { fieldErrors: { sort_order: msg }, error: msg };
+  }
+  return { error: `Gagal menyimpan: ${error.message}` };
+}
+
 export async function createPengurus(_prev: PengurusFormState, formData: FormData): Promise<PengurusFormState> {
   await requirePermission("pengurus.manage");
   const { data, state } = parseForm(pengurusSchema, formData);
   if (!data) return state;
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("pengurus").insert(data);
-  if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  if (error) return saveError(error, data.sort_order);
   revalidate();
   redirect("/admin/pengurus?saved=1");
 }
@@ -31,7 +40,7 @@ export async function updatePengurus(id: string, _prev: PengurusFormState, formD
   if (!data) return state;
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("pengurus").update(data).eq("id", id).select("id").maybeSingle();
-  if (error) return { error: `Gagal menyimpan: ${error.message}` };
+  if (error) return saveError(error, data.sort_order);
   if (!row) return { error: "Data tidak ditemukan." };
   revalidate();
   redirect("/admin/pengurus?saved=1");

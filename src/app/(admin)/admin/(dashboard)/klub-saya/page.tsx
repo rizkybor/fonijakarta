@@ -112,7 +112,7 @@ export default async function KlubSayaPage({
                     <div className="flex items-center justify-end gap-0.5">
                       <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
                       <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
-                      <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ajukan ubah</Link>
+                      <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ajukan ubah" aria-label="Ajukan ubah"><Pencil className="h-3.5 w-3.5" /></Link>
                       <ActionButton action={submitAthleteDelete.bind(null, a.id)} title="Ajukan penghapusan?" confirm={`Atlet ${a.name} dihapus setelah disetujui pengurus cabang. Nomor FiDi-nya hangus dan tidak dipakai lagi. Untuk atlet yang berhenti atau pindah, cukup ubah statusnya menjadi Nonaktif. Atlet yang sudah pernah ikut event tidak bisa dihapus.`} confirmLabel="Ajukan" variant="danger">
                         <Trash2 className="h-3.5 w-3.5" /> Ajukan hapus
                       </ActionButton>

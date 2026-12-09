@@ -99,7 +99,7 @@ export function renderEventRows(session: AdminSession, rows: Row[], page: number
             {approval === "approved" ? <Link href={`/events/${row.id}`} target="_blank" title="Lihat di situs" className={buttonClass("ghost", "sm", "px-2")}><ExternalLink className="h-3.5 w-3.5" /></Link> : null}
             {showPeserta || ownsEvent(session, row) ? <Link href={`/admin/peserta/${row.id}`} title="Peserta & registrasi ulang" className={buttonClass("ghost", "sm", "px-2")}><ClipboardList className="h-3.5 w-3.5" /></Link> : null}
             {editable
-              ? <Link href={`/admin/events/${row.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+              ? <Link href={`/admin/events/${row.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah" aria-label="Ubah"><Pencil className="h-3.5 w-3.5" /></Link>
               : <Link href={`/admin/events/${row.id}`} className={buttonClass(reviewNow ? "secondary" : "ghost", "sm")}><Eye className="h-3.5 w-3.5" /> {reviewNow ? "Tinjau" : "Lihat"}</Link>}
             {canDelete ? <DeleteButton label={row.title} action={deleteEvent.bind(null, row.id)} /> : null}
           </div>

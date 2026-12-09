@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/admin/ui";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 
 /** `note`: keterangan tambahan di dialog konfirmasi (mis. dampak ke nomor FiDi). */
-export default function DeleteButton({ label, action, note, iconOnly }: { label: string; action: () => Promise<{ error?: string }>; note?: ReactNode; /** Tampilkan ikon saja (label jadi tooltip). */ iconOnly?: boolean }) {
+export default function DeleteButton({ label, action, note, iconOnly = true }: { label: string; action: () => Promise<{ error?: string }>; note?: ReactNode; /** Ikon saja (bawaan; label "Hapus" jadi tooltip). false = tampilkan teks. */ iconOnly?: boolean }) {
   const router = useRouter();
   const confirm = useConfirm();
   const [pending, start] = useTransition();

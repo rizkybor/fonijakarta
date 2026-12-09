@@ -93,7 +93,7 @@ function GroupRows({ level, members, start }: { level: string; members: Row[]; s
           <Td align="right">
             <div className="flex items-center justify-end gap-0.5">
               {m.member_no && eligible ? <a href={`/admin/pengurus/${m.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FiDi pengurus (PDF)"><IdCard className="h-3.5 w-3.5" /> FiDi</a> : null}
-              <Link href={`/admin/pengurus/${m.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ubah</Link>
+              <Link href={`/admin/pengurus/${m.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah" aria-label="Ubah"><Pencil className="h-3.5 w-3.5" /></Link>
               <DeleteButton label={m.name} action={deletePengurus.bind(null, m.id)} />
             </div>
           </Td>
