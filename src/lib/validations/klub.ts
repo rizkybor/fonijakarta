@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { checkClass } from "@/lib/athleteClass";
 import { REGIONS } from "@/lib/regions";
 import { checkbox, optionalText, optionalUrl } from "./parse";
 import { IOF_ID_RE } from "@/lib/iof";
@@ -84,7 +85,10 @@ export const athleteProfileSchema = z.object({
   si_card: optionalText(20),
   notes: optionalText(500),
 });
-export const athleteFormSchema = athleteSchema.extend(athleteProfileSchema.shape);
+export const athleteFormSchema = athleteSchema.extend(athleteProfileSchema.shape).superRefine((d, ctx) => {
+  const chk = checkClass(d.class, d.birth_date);
+  if (chk?.status === "invalid") ctx.addIssue({ code: "custom", path: ["class"], message: chk.message });
+});
 export type AthleteInput = z.infer<typeof athleteFormSchema>;
 export type AthleteProfileInput = z.infer<typeof athleteProfileSchema>;
 export const PROFILE_KEYS = Object.keys(athleteProfileSchema.shape) as (keyof AthleteProfileInput)[];

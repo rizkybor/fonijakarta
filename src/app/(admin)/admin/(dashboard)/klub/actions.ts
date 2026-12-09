@@ -4,10 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { accountScope, regionScope, assertRegion, requirePermission, assertOwner, type AdminSession } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { iofIdTaken, athleteSaveError } from "@/lib/athleteIof";
 import { athleteFormSchema, klubSchema, splitAthleteInput, splitKlubInput, type AthleteInput, type KlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
+import { checkClass } from "@/lib/athleteClass";
+import { LEGAL_ACCEPT, LEGAL_MAX_BYTES, LEGAL_MAX_FILES } from "@/lib/klubLegal";
+import { ATHLETE_HISTORY_MSG, KLUB_HISTORY_MSG, athleteHasHistory, isHistoryBlock } from "@/lib/athleteDelete";
 
 export type KlubFormState = FormState<KlubInput>;
 export type AthleteFormState = FormState<AthleteInput>;
@@ -104,8 +108,14 @@ export async function deleteKlub(id: string): Promise<{ error?: string }> {
   await assertKlubInScope(session, id, true);
   const supabase = await createServerSupabase();
   const { data: row, error } = await supabase.from("klub").delete().eq("id", id).select("id").maybeSingle();
-  if (error) return { error: `Gagal menghapus: ${error.message}` };
+  if (error) return { error: isHistoryBlock(error.message) ? KLUB_HISTORY_MSG : `Gagal menghapus: ${error.message}` };
   if (!row) return { error: "Klub tidak ditemukan." };
+  // Baris legalitas ikut terhapus (cascade); bersihkan berkasnya dengan service role (RLS butuh klub yang masih ada).
+  try {
+    const admin = createAdminSupabase();
+    const { data: objs } = await admin.storage.from("dokumen").list(`legalitas/${id}`, { limit: 100 });
+    if (objs?.length) await admin.storage.from("dokumen").remove(objs.map((o) => `legalitas/${id}/${o.name}`));
+  } catch {}
 
   revalidateKlub(id);
   return {};
@@ -188,9 +198,11 @@ export async function deleteAthlete(klubId: string, athleteId: string): Promise<
   await assertKlubInScope(session, klubId);
   await assertAthleteOwner(session, athleteId);
   const supabase = await createServerSupabase();
+  // Atlet yang pernah ikut event/delegasi tidak dihapus (nomor FiDi permanen); trigger 6200 juga menjaganya.
+  if (await athleteHasHistory(supabase, athleteId)) return { error: ATHLETE_HISTORY_MSG };
   const { data: row, error } = await supabase
     .from("athletes").delete().eq("id", athleteId).eq("klub_id", klubId).select("id").maybeSingle();
-  if (error) return { error: `Gagal menghapus: ${error.message}` };
+  if (error) return { error: isHistoryBlock(error.message) ? ATHLETE_HISTORY_MSG : `Gagal menghapus: ${error.message}` };
   if (!row) return { error: "Atlet tidak ditemukan." };
 
   revalidateKlub(klubId);
@@ -203,4 +215,64 @@ export async function loadMoreKlub(filters: import("./data").KlubFilters, page: 
   const accounts = await fetchKlubAccounts();
   const { rows, hasMore } = await fetchKlub(filters, page, regionScope(session), accounts);
   return { rows: renderKlubRows(rows, page, accounts, session.role, session.userId, accountScope(session) !== null), hasMore };
+}
+
+/** Ganti kelas atlet (pengcab: klub di wilayahnya, termasuk atlet yang tidak ia input; pengprov: semua). */
+export async function setAthleteClass(klubId: string, athleteId: string, cls: string): Promise<{ error?: string }> {
+  const session = await requirePermission("klub.manage");
+  await assertKlubInScope(session, klubId);
+  const supabase = await createServerSupabase();
+  const { data: prof } = await supabase.from("athlete_profiles").select("birth_date").eq("athlete_id", athleteId).maybeSingle();
+  const chk = checkClass(cls, prof?.birth_date ?? null);
+  if (chk?.status === "invalid") return { error: chk.message };
+  const { error } = await supabase.rpc("set_athlete_class", { p_athlete_id: athleteId, p_class: cls });
+  if (error) {
+    if (/set_athlete_class/.test(error.message) && /function|schema cache/i.test(error.message)) return { error: "Fitur ganti kelas belum aktif: jalankan migrasi 20261209006300 terlebih dahulu." };
+    return { error: error.message };
+  }
+  revalidateKlub(klubId);
+  revalidatePath(`/admin/klub/${klubId}`);
+  return {};
+}
+
+// ---- Dokumen legalitas klub (pengcab wilayahnya / pengprov; klub hanya melihat) ----
+const LEGAL_PATH_RE = /^legalitas\/([a-f0-9-]{36})\/[a-f0-9-]{36}\.(pdf|jpe?g|png|webp)$/i;
+
+/** Daftarkan berkas yang sudah diunggah klien ke legalitas/<klub>/<uuid>.<ext>. */
+export async function addLegalDoc(klubId: string, file: { path: string; name: string }): Promise<{ error?: string }> {
+  const session = await requirePermission("klub.manage");
+  if (session.role === "klub") return { error: "Akun klub hanya dapat melihat dokumen legalitas." };
+  await assertKlubInScope(session, klubId);
+  const m = LEGAL_PATH_RE.exec(file.path);
+  if (!m || m[1] !== klubId) return { error: "Lokasi berkas tidak valid." };
+  const supabase = await createServerSupabase();
+  const base = file.path.split("/").pop()!;
+  const { data: objs, error: lerr } = await supabase.storage.from("dokumen").list(`legalitas/${klubId}`, { limit: 100, search: base });
+  const obj = objs?.find((o) => o.name === base);
+  if (lerr || !obj) return { error: "Berkas tidak ditemukan di penyimpanan. Coba unggah ulang." };
+  const size = Number(obj.metadata?.size ?? 0), mime = String(obj.metadata?.mimetype ?? "");
+  const drop = async (msg: string) => { await supabase.storage.from("dokumen").remove([file.path]); return { error: msg }; };
+  if (!LEGAL_ACCEPT[mime]) return drop("Format tidak didukung. Gunakan PDF, JPG, PNG, atau WebP.");
+  if (size <= 0 || size > LEGAL_MAX_BYTES) return drop("Ukuran berkas maksimal 1 MB.");
+  const { error } = await supabase.from("klub_legal_docs").insert({ klub_id: klubId, path: file.path, name: String(file.name || base).slice(0, 120), size, mime });
+  if (error) return drop(/LEGAL_LIMIT/.test(error.message) ? `Maksimal ${LEGAL_MAX_FILES} dokumen legalitas per klub.` : /klub_legal_docs/.test(error.message) && /exist|schema cache/i.test(error.message) ? "Fitur legalitas belum aktif: jalankan migrasi 20261209006400." : `Gagal menyimpan: ${error.message}`);
+  revalidatePath(`/admin/klub/${klubId}`);
+  revalidatePath("/admin/klub");
+  revalidatePath("/admin/klub-saya");
+  return {};
+}
+
+export async function deleteLegalDoc(klubId: string, docId: string): Promise<{ error?: string }> {
+  const session = await requirePermission("klub.manage");
+  if (session.role === "klub") return { error: "Akun klub hanya dapat melihat dokumen legalitas." };
+  await assertKlubInScope(session, klubId);
+  const supabase = await createServerSupabase();
+  const { data: row, error } = await supabase.from("klub_legal_docs").delete().eq("id", docId).eq("klub_id", klubId).select("path").maybeSingle();
+  if (error) return { error: `Gagal menghapus: ${error.message}` };
+  if (!row) return { error: "Dokumen tidak ditemukan." };
+  await supabase.storage.from("dokumen").remove([row.path]);
+  revalidatePath(`/admin/klub/${klubId}`);
+  revalidatePath("/admin/klub");
+  revalidatePath("/admin/klub-saya");
+  return {};
 }

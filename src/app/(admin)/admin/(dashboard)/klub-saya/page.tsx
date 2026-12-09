@@ -6,6 +6,9 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AnnouncementBanner from "@/components/admin/AnnouncementBanner";
 import Avatar from "@/components/Avatar";
+import KlubLegalDocs from "@/components/admin/KlubLegalDocs";
+import { fetchLegalDocs } from "@/lib/klubLegalServer";
+import { AgeCell, ClassAgeNotice, checkClass, fetchBirthDates } from "@/components/admin/ClassAge";
 import ActionButton from "@/components/admin/ActionButton";
 import RowLink from "@/components/admin/RowLink";
 import RequestCard from "@/components/admin/RequestCard";
@@ -39,10 +42,13 @@ export default async function KlubSayaPage({
   ]);
   const klub = klubData as KlubRow | null;
   const athletes = (athletesData ?? []) as AthleteRow[];
+  const births = await fetchBirthDates(supabase, athletes.map((a) => a.id));
+  const checks = new Map(athletes.map((a) => [a.id, checkClass(a.class, births.get(a.id))]));
   const requests = (requestsData ?? []) as ChangeRequestRow[];
   const events = await fetchStatusHistory("change_requests", requests.map((c) => c.id));
   const pendingTargets = new Set(requests.filter((r) => r.status === "pending").map((r) => r.target_id).filter(Boolean));
 
+  const legalDocs = klub ? await fetchLegalDocs(supabase, klub.id) : null;
   if (!klub) return <PageHeader title="Klub saya" description="Akun ini belum terhubung ke klub. Hubungi pengurus cabang." />;
 
   return (
@@ -61,12 +67,20 @@ export default async function KlubSayaPage({
       {submitted ? <div className="mb-4"><Notice tone="success">Pengajuan terkirim dan menunggu persetujuan pengurus cabang.</Notice></div> : null}
       <AnnouncementBanner />
 
+      {legalDocs !== null ? (
+        <Panel className="mb-6">
+          <PanelHeader title={`Dokumen legalitas (${legalDocs.length})`} description="Diunggah oleh Pengurus Cabang atau Pengurus Provinsi. Akun klub hanya dapat melihat." />
+          <KlubLegalDocs klubId={klub.id} docs={legalDocs} canManage={false} />
+        </Panel>
+      ) : null}
+
       <Panel className="mb-6">
         <PanelHeader title={`Atlet (${athletes.length})`} actions={athletes.length ? <>
           <ButtonLink href={`/admin/atlet/kartu?klub=${klubId}&mode=zip`} size="sm" variant="secondary" target="_blank" title="ZIP berisi PDF FIDI per atlet"><IdCard className="h-3.5 w-3.5" /> FIDI semua ({athletes.length})</ButtonLink>
           <ButtonLink href={`/admin/atlet/kartu?klub=${klubId}&mode=pdf`} size="sm" variant="ghost" target="_blank" title="Satu PDF gabungan untuk dicetak">Cetak 1 PDF</ButtonLink>
         </> : undefined} />
-        <TableWrap>
+        <ClassAgeNotice who="klub" rows={athletes.map((a) => ({ name: a.name, class: a.class, check: checks.get(a.id) ?? null }))} />
+          <TableWrap>
           <Table className="min-w-[560px]">
             <thead>
               <tr>
@@ -74,13 +88,14 @@ export default async function KlubSayaPage({
                 <Th>Nama</Th>
                 <Th>L/P</Th>
                 <Th>Kelas</Th>
+                <Th>Usia</Th>
                 {systems.map((sys) => <Th key={sys.id} align="right" className="hidden sm:table-cell">{sys.name}</Th>)}
                 <Th />
               </tr>
             </thead>
             <tbody>
               {athletes.length === 0 ? (
-                <tr><td colSpan={5 + systems.length}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Ajukan atlet pertama klub Anda; tampil setelah disetujui cabang." action={<ButtonLink href="/admin/klub-saya/atlet/new" size="sm">Ajukan atlet baru</ButtonLink>} /></td></tr>
+                <tr><td colSpan={6 + systems.length}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Ajukan atlet pertama klub Anda; tampil setelah disetujui cabang." action={<ButtonLink href="/admin/klub-saya/atlet/new" size="sm">Ajukan atlet baru</ButtonLink>} /></td></tr>
               ) : athletes.map((a, i) => (
                 <RowLink key={a.id} href={`/admin/klub-saya/atlet/${a.id}`} className={trClass}>
                   <IndexTd n={i + 1} />
@@ -91,13 +106,14 @@ export default async function KlubSayaPage({
                   </Td>
                   <Td>{a.gender}</Td>
                   <Td>{a.class}</Td>
+                  <Td><AgeCell check={checks.get(a.id) ?? null} /></Td>
                   {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
                       <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
                       <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
                       <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm")}><Pencil className="h-3.5 w-3.5" /> Ajukan ubah</Link>
-                      <ActionButton action={submitAthleteDelete.bind(null, a.id)} title="Ajukan penghapusan?" confirm={`Atlet ${a.name} dihapus setelah disetujui pengurus cabang.`} confirmLabel="Ajukan" variant="danger">
+                      <ActionButton action={submitAthleteDelete.bind(null, a.id)} title="Ajukan penghapusan?" confirm={`Atlet ${a.name} dihapus setelah disetujui pengurus cabang. Nomor FiDi-nya hangus dan tidak dipakai lagi. Untuk atlet yang berhenti atau pindah, cukup ubah statusnya menjadi Nonaktif. Atlet yang sudah pernah ikut event tidak bisa dihapus.`} confirmLabel="Ajukan" variant="danger">
                         <Trash2 className="h-3.5 w-3.5" /> Ajukan hapus
                       </ActionButton>
                     </div>

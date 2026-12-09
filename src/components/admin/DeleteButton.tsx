@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
 import { buttonClass } from "@/components/admin/ui";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 
-export default function DeleteButton({ label, action }: { label: string; action: () => Promise<{ error?: string }> }) {
+/** `note`: keterangan tambahan di dialog konfirmasi (mis. dampak ke nomor FiDi). */
+export default function DeleteButton({ label, action, note }: { label: string; action: () => Promise<{ error?: string }>; note?: ReactNode }) {
   const router = useRouter();
   const confirm = useConfirm();
   const [pending, start] = useTransition();
@@ -31,7 +32,7 @@ export default function DeleteButton({ label, action }: { label: string; action:
         title="Hapus"
         className={buttonClass("danger", "sm")}
         onClick={async () => {
-          const ok = await confirm({ title: "Hapus data?", description: <>Anda akan menghapus <span className="font-semibold text-slate-900">{label}</span>. Tindakan ini tidak bisa dibatalkan.</>, confirmLabel: "Ya, hapus", tone: "danger" });
+          const ok = await confirm({ title: "Hapus data?", description: <>Anda akan menghapus <span className="font-semibold text-slate-900">{label}</span>. Tindakan ini tidak bisa dibatalkan.{note ? <span className="mt-2 block">{note}</span> : null}</>, confirmLabel: "Ya, hapus", tone: "danger" });
           if (!ok) return;
           setError(null);
           start(async () => {

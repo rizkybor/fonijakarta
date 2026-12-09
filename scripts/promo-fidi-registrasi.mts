@@ -1,6 +1,6 @@
 /**
  * Carousel feed Instagram (1080×1350): cara mendapatkan FIDI + alur registrasi ulang
- * Pra Seleksi I – Road to FORNAS IX 2027 (Minggu, 13 Desember 2026, GOR Ciracas).
+ * Pra Seleksi I – Road to FORNAS IX 2027 (Minggu, 13 Desember 2026, Universitas Budi Luhur).
  * Gaya selaras dengan scripts/promo-praseleksi.mts. Mockup kartu FIDI = desain src/lib/idcard.ts (data contoh).
  * Keluaran: assets/promo/fidi-registrasi/ (gitignored)
  * Jalankan: npx tsx scripts/promo-fidi-registrasi.mts
@@ -61,7 +61,7 @@ const ICON = {
 const icon = (k: keyof typeof ICON, x: number, y: number, col = NAVY, s = 1) =>
   `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</g>`;
 
-const EVENT = { hari: "Minggu", tgl: "13", bln: "Desember 2026", jam: "06.00 WIB", tempat: "GOR Ciracas", alamat: "Jl. Raya Bogor No. 25–26, Ciracas, Jakarta Timur 13750" };
+const EVENT = { hari: "Minggu", tgl: "13", bln: "Desember 2026", jam: "06.00 WIB", tempat: "Universitas Budi Luhur", alamat: "Jl. Ciledug Raya, Pesanggrahan, Jakarta Selatan 12260" };
 
 // ---------- Mockup kartu FIDI (vektor; satuan pt kartu, y ke bawah) ----------
 const CW = 153.07, CH = 242.65, M = 11, BAND = 46;
@@ -291,7 +291,7 @@ const s6 = slide({
   body: `${card(110, 590, 860, 620)}
     ${scanVisual()}
     ${hr(896)}
-    ${stepSm(952, 1, "Datang ke meja registrasi ulang", "Di GOR Ciracas, sebelum kegiatan dimulai.")}
+    ${stepSm(952, 1, "Datang ke meja registrasi ulang", "Di Universitas Budi Luhur, sebelum kegiatan dimulai.")}
     ${stepSm(1042, 2, "Tunjukkan QR FiDi kamu", "Dari layar HP atau kartu cetak.")}
     ${stepSm(1132, 3, "Tercatat hadir", "Petugas memindai, namamu masuk daftar hadir.")}`,
 });
@@ -379,7 +379,7 @@ Nomor diberikan otomatis dan tidak berubah selama jadi anggota.
 ✅ FiDi digunakan untuk registrasi ulang Kegiatan Pra Seleksi I
 🗓 ${EVENT.hari}, ${EVENT.tgl} ${EVENT.bln}
 ⏰ Kegiatan dimulai ${EVENT.jam}, datang lebih awal
-📍 ${EVENT.tempat}, ${EVENT.alamat}
+📍 ${EVENT.tempat}, Jl. Ciledug Raya, RT.10/RW.2, Petukangan Utara, Kec. Pesanggrahan, Kota Jakarta Selatan, DKI Jakarta 12260
 
 Tunjukkan QR FiDi, petugas memindai, kamu langsung tercatat hadir.
 HP / kartu tertinggal? Sebutkan nama, nomor FiDi, atau klub ke petugas registrasi ulang.
@@ -408,7 +408,7 @@ console.log(`${OUT}/caption.md`);
     ${card(110, 1210, 860, 430)}
     ${row(1248, "cal", "Hari & tanggal", `${EVENT.hari}, ${EVENT.tgl} ${EVENT.bln}`, `Kegiatan dimulai ${EVENT.jam}`)}
     ${hr(1364)}
-    ${row(1392, "pin", "Lokasi", EVENT.tempat, "Jl. Raya Bogor No. 25–26, Jakarta Timur")}
+    ${row(1392, "pin", "Lokasi", EVENT.tempat, "Jl. Ciledug Raya, Pesanggrahan, Jakarta Selatan")}
     ${hr(1508)}
     ${flag(150, 1542, 34)}${t(204, 1568, 26, NAVY, "Belum punya FiDi? Minta ke pengurus klubmu.", 700)}
     ${t(204, 1606, 22, SUB, "HP / kartu tertinggal? Sebutkan nama atau nomor FiDi.", 500)}
