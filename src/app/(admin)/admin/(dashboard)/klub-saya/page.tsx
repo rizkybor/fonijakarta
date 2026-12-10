@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Plus, Pencil, ExternalLink, Trash2, X, Inbox, ArrowUpRight, IdCard, CalendarDays, UserPlus, Trophy } from "lucide-react";
+import { Plus, Pencil, ExternalLink, Trash2, X, Inbox, IdCard, CalendarDays, UserPlus, Trophy } from "lucide-react";
 import { requireRole, hasPermission } from "@/lib/auth/admin";
 import EventThumb from "@/components/admin/EventThumb";
 import { ActionPanel } from "@/components/admin/DashboardPanels";
@@ -168,7 +168,7 @@ export default async function KlubSayaPage({
               {athletes.length === 0 ? (
                 <tr><td colSpan={6 + systems.length}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Ajukan atlet pertama klub Anda; tampil setelah disetujui cabang." action={<ButtonLink href="/admin/klub-saya/atlet/new" size="sm">Ajukan atlet baru</ButtonLink>} /></td></tr>
               ) : athletes.map((a, i) => (
-                <RowLink key={a.id} href={`/admin/klub-saya/atlet/${a.id}`} className={trClass}>
+                <RowLink key={a.id} href={`/admin/atlet/${a.id}`} className={trClass}>
                   <IndexTd n={i + 1} />
                   <Td>
                     <span className="flex items-center gap-2.5">
@@ -186,7 +186,6 @@ export default async function KlubSayaPage({
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
                       <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
-                      <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm")} title="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /> Detail</Link>
                       <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ajukan ubah" aria-label="Ajukan ubah"><Pencil className="h-3.5 w-3.5" /></Link>
                       <ActionButton action={submitAthleteDelete.bind(null, a.id)} title="Ajukan penghapusan?" confirm={`Atlet ${a.name} dihapus setelah disetujui pengurus cabang. Nomor FiDi-nya hangus dan tidak dipakai lagi. Untuk atlet yang berhenti atau pindah, cukup ubah statusnya menjadi Nonaktif. Atlet yang sudah pernah ikut event tidak bisa dihapus.`} confirmLabel="Ajukan" variant="danger">
                         <Trash2 className="h-3.5 w-3.5" /> Ajukan hapus

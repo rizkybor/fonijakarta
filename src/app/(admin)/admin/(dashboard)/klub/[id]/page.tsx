@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Plus, Pencil, Inbox, ArrowUpRight, IdCard, Lock, BadgeCheck } from "lucide-react";
+import { Plus, Pencil, Inbox, IdCard, Lock, BadgeCheck } from "lucide-react";
 import { regionScope, assertRegion, requirePermission, canManageRow } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -124,7 +124,7 @@ export default async function EditKlubPage({
                 {athletes.length === 0 ? (
                   <tr><td colSpan={6 + systems.length}><EmptyState icon={<Inbox />} title="Belum ada atlet" description="Tambahkan atlet pertama klub ini." action={<ButtonLink href={`/admin/klub/${klub.id}/atlet/new`} size="sm">Tambah atlet</ButtonLink>} /></td></tr>
                 ) : athletes.map((a, i) => (
-                  <RowLink key={a.id} href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={trClass}>
+                  <RowLink key={a.id} href={`/admin/atlet/${a.id}`} className={trClass}>
                     <IndexTd n={i + 1} />
                     <Td><span className="flex items-center gap-2.5"><Avatar src={a.photo} alt="" size={32} className="rounded-lg" /><span className="min-w-0"><span className="block font-medium text-slate-900">{a.name}</span><AthleteIds fidi={a.member_no} iof={a.iof_id} /></span></span></Td>
                     <Td>{a.gender}</Td>
@@ -134,7 +134,6 @@ export default async function EditKlubPage({
                     <Td align="right">
                       <div className="flex items-center justify-end gap-0.5">
                         <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm", "px-2")} title="Unduh FiDi (PDF)" aria-label="Unduh FiDi"><IdCard className="h-3.5 w-3.5" /></a>
-                        <Link href={`/admin/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Detail atlet" aria-label="Detail atlet"><ArrowUpRight className="h-3.5 w-3.5" /></Link>
                         {canManageRow(session, a.created_by) ? <>
                           <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah atlet" aria-label="Ubah atlet"><Pencil className="h-3.5 w-3.5" /></Link>
                           <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} note={FIDI_DELETE_NOTE} iconOnly />
