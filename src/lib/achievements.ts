@@ -138,8 +138,8 @@ export function computeAchievements(input: { events: EventResult[]; delegations:
   out.push({ key: "podium-delegasi", title: "Kebanggaan DKI", description: "Naik podium (peringkat 1–3) saat mewakili DKI Jakarta.", icon: "star", tier: "gold", earned: delegPodium.length >= 1,
     progress: { value: Math.min(delegPodium.length, 1), target: 1 }, earnedAt: at(delegPodium[0]), count: delegPodium.length,
     steps: one("Naik podium (peringkat 1–3) saat mewakili DKI Jakarta", delegPodium.length >= 1) });
-  // 9. Atlet terdaftar IOF
-  out.push({ key: "iof", title: "Atlet Internasional", description: "Memiliki IOF ID (terdaftar di International Orienteering Federation).", icon: "globe", tier: "special", earned: Boolean(input.iofId),
+  // 9. Delegasi Internasional
+  out.push({ key: "iof", title: "Delegasi Internasional", description: "Memiliki IOF ID (terdaftar di International Orienteering Federation).", icon: "globe", tier: "special", earned: Boolean(input.iofId),
     progress: { value: input.iofId ? 1 : 0, target: 1 }, earnedAt: null,
     steps: one("Memiliki IOF ID yang tercantum di profil atlet", Boolean(input.iofId)) });
 
@@ -147,7 +147,7 @@ export function computeAchievements(input: { events: EventResult[]; delegations:
   {
     const pool = out.filter((a) => a.key !== "iof");
     const n = pool.filter((a) => a.earned).length, need = 6;
-    out.push({ key: "legenda", title: "Legenda Orienteering DKI", description: `Lencana tertinggi: kumpulkan minimal ${need} dari ${pool.length} lencana prestasi lain (Atlet Internasional tidak dihitung).`, icon: "star", tier: "legend", earned: n >= need,
+    out.push({ key: "legenda", title: "Legenda Orienteering DKI", description: `Lencana tertinggi: kumpulkan minimal ${need} dari ${pool.length} lencana prestasi lain (Delegasi Internasional tidak dihitung).`, icon: "star", tier: "legend", earned: n >= need,
       progress: { value: Math.min(n, need), target: need }, earnedAt: null, count: n,
       steps: one(`Kumpulkan minimal ${need} dari ${pool.length} lencana prestasi lain (tingkat Perunggu sudah dihitung)`, n >= need) });
   }

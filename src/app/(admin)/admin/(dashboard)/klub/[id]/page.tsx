@@ -23,6 +23,8 @@ import ActionButton from "@/components/admin/ActionButton";
 import AuditTrail from "@/components/admin/AuditTrail";
 import ReadOnlyNotice from "@/components/admin/ReadOnlyNotice";
 import AthleteIds from "@/components/admin/AthleteIds";
+import { KlubAchievementSummary } from "@/components/admin/KlubAchievements";
+import { computeAchievements, type Achievement, type EventResult } from "@/lib/achievements";
 
 const FIDI_DELETE_NOTE = "Nomor FiDi atlet ini hangus dan tidak dipakai lagi. Untuk atlet yang berhenti atau pindah, ubah statusnya menjadi Nonaktif. Atlet yang sudah pernah ikut event tidak bisa dihapus.";
 
@@ -60,6 +62,26 @@ export default async function EditKlubPage({
   const checks = new Map(athletes.map((a) => [a.id, checkClass(a.class, births.get(a.id))]));
   const ownsKlub = canManageRow(session, klub.created_by);
   const legalDocs = await fetchLegalDocs(supabase, klub.id);
+
+  // Lencana atlet: hasil event seluruh atlet klub (migrasi 7500) + riwayat delegasi
+  const ids = athletes.map((a) => a.id);
+  const [resRes, delRes] = await Promise.all([
+    supabase.rpc("klub_athlete_results", { p_klub_id: klub.id }),
+    ids.length
+      ? supabase.from("delegation_athletes").select("athlete_id, result_status, result_rank, delegations(starts_at, name)").in("athlete_id", ids)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const achievementsReady = !resRes.error;
+  const evBy = new Map<string, EventResult[]>();
+  for (const r of (resRes.data ?? []) as (EventResult & { athlete_id: string })[]) evBy.set(r.athlete_id, [...(evBy.get(r.athlete_id) ?? []), r]);
+  type DelRow = { athlete_id: string; result_status: string; result_rank: number | null; delegations: { starts_at: string | null; name: string } | null };
+  const delBy = new Map<string, DelRow[]>();
+  for (const d of (delRes.data ?? []) as unknown as DelRow[]) delBy.set(d.athlete_id, [...(delBy.get(d.athlete_id) ?? []), d]);
+  const achievements = new Map<string, Achievement[]>(athletes.map((a) => [a.id, computeAchievements({
+    events: evBy.get(a.id) ?? [],
+    delegations: (delBy.get(a.id) ?? []).map((d) => ({ starts_at: d.delegations?.starts_at ?? null, result_status: d.result_status, result_rank: d.result_rank, name: d.delegations?.name ?? "" })),
+    iofId: a.iof_id,
+  })]));
   const canManageLegal = session.role !== "klub";
 
   return (
@@ -67,6 +89,7 @@ export default async function EditKlubPage({
       <PageHeader title={klub.name} description={`${klub.region} · ${klub.registered ? "Terdaftar resmi" : "Belum terdaftar"}`} actions={<ExportButtons params={{ klub: klub.id }} />} />
       <SavedNotice show={Boolean(saved)} />
       {ownsKlub ? null : <ReadOnlyNotice what="Profil klub ini" />}
+      {athletes.length && achievementsReady ? <KlubAchievementSummary className="mb-5" athletes={athletes} byAthlete={achievements} /> : null}
       {legalDocs && legalDocs.length === 0 ? <div className="mb-4"><Notice tone="warning"><b>Dokumen legalitas belum diunggah.</b> Unggah di panel Dokumen legalitas di bawah.</Notice></div> : null}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">

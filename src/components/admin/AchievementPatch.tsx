@@ -368,7 +368,7 @@ function Bangga({ uid, tier }: P) {
   </>;
 }
 
-/* 9. Atlet Internasional – lingkaran: dari Jakarta (Nusantara) ke bendera kontrol dunia. */
+/* 9. Delegasi Internasional – lingkaran: dari Jakarta (Nusantara) ke bendera kontrol dunia. */
 function Internasional({ uid, tier }: P) {
   const C = 68;
   return <>
