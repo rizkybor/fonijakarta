@@ -7,9 +7,9 @@ import { fmtDate } from "@/lib/datetime";
 import type { ActionItem, ActiveDelegation, ClassIssue, UpcomingEvent } from "@/lib/dashboard";
 
 const TONE = {
-  danger: { dot: "bg-red-500", icon: AlertTriangle, text: "text-red-600" },
-  warning: { dot: "bg-amber-400", icon: AlertTriangle, text: "text-amber-600" },
-  info: { dot: "bg-sky-500", icon: Info, text: "text-sky-600" },
+  danger: { chip: "bg-red-50 text-red-600 ring-red-100", icon: AlertTriangle },
+  warning: { chip: "bg-amber-50 text-amber-700 ring-amber-100", icon: AlertTriangle },
+  info: { chip: "bg-sky-50 text-sky-700 ring-sky-100", icon: Info },
 } as const;
 
 /** "Perlu tindakan": hanya item dengan jumlah > 0; kosong = semua beres. */
@@ -21,15 +21,15 @@ export function ActionPanel({ items }: { items: ActionItem[] }) {
       {list.length === 0 ? (
         <div className="flex items-center gap-2.5 px-4 py-4 text-[13.5px] text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Semua beres, tidak ada yang menunggu tindakan Anda.</div>
       ) : (
-        <ul className="grid grid-cols-1 gap-px bg-slate-100 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((i) => {
             const t = TONE[i.tone];
             return (
-              <li key={i.label} className="bg-white">
-                <Link href={i.href} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-foni-navy/[0.03]">
-                  <span className={`font-display min-w-8 text-[20px] tabular-nums leading-none ${t.text}`}>{i.count}</span>
+              <li key={i.label}>
+                <Link href={i.href} className="group flex h-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 transition-all hover:border-foni-navy/25 hover:shadow-sm">
+                  <span className={`font-display flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg px-2 text-[17px] tabular-nums ring-1 ring-inset ${t.chip}`}>{i.count}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-medium leading-snug text-slate-800">{i.label}</span>
+                    <span className="block truncate text-[13.5px] font-medium leading-snug text-slate-800">{i.label}</span>
                     {i.hint ? <span className="block truncate text-[12px] text-slate-400">{i.hint}</span> : null}
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-foni-orange" />
@@ -141,7 +141,7 @@ export function RegionBarsPanel({ rows }: { rows: { region: string; count: numbe
   return (
     <Panel>
       <PanelHeader title="Atlet aktif per wilayah" description={`${total} atlet aktif`} />
-      <table className="sr-only"><caption>Atlet aktif per wilayah</caption><tbody>{rows.map((r) => <tr key={r.region}><th>{r.region}</th><td>{r.count}</td></tr>)}</tbody></table>
+      <div className="sr-only"><table><tbody>{rows.map((r) => <tr key={r.region}><th scope="row">{r.region}</th><td>{r.count} atlet</td></tr>)}</tbody></table></div>
       <ul className="space-y-2 px-4 py-3" aria-hidden="true">
         {rows.map((r) => (
           <li key={r.region} className="group grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-2 text-[12.5px]" title={`${r.region}: ${r.count} atlet (${Math.round((r.count / total) * 100)}%)`}>

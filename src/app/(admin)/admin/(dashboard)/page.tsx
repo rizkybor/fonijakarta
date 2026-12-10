@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
-  Newspaper, CalendarDays, Map, Users, BadgeCheck, ClipboardCheck, ArrowRight, Plus, Trophy, KeyRound, Network, UserRound, ShieldCheck,
+  Newspaper, CalendarDays, Map, Users, BadgeCheck, ClipboardCheck, Plus, Trophy, KeyRound, Network, UserRound, ShieldCheck,
   Images, Megaphone, LayoutTemplate, Handshake, CalendarRange, Plane,
 } from "lucide-react";
 import { requireAdmin, regionScope, hasPermission, accountScope, canManageRoles, type AdminSession } from "@/lib/auth/admin";
@@ -134,15 +134,14 @@ export default async function AdminDashboardPage({
 
       <ActionPanel items={actions} />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 md:grid-cols-4 ${stats.length > 4 ? "xl:grid-cols-7" : ""}`}>
         {stats.map((s) => (
-          <Link key={s.label} href={s.href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-all hover:-translate-y-px hover:border-foni-navy/30 hover:shadow-md hover:shadow-foni-navy/5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-foni-navy text-foni-orange"><s.icon className="h-4 w-4" /></span>
+          <Link key={s.label} href={s.href} className="group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-3 transition-all hover:-translate-y-px hover:border-foni-navy/30 hover:shadow-md hover:shadow-foni-navy/5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-foni-navy text-foni-orange"><s.icon className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12.5px] text-slate-500">{s.label}</span>
-              <span className="font-display block text-[20px] tabular-nums leading-tight text-foni-navy">{s.value}</span>
+              <span className="block truncate text-[12px] text-slate-500">{s.label}</span>
+              <span className="font-display block text-[19px] tabular-nums leading-tight text-foni-navy">{s.value}</span>
             </span>
-            <ArrowRight className="hidden h-4 w-4 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-foni-orange sm:block" />
           </Link>
         ))}
       </div>
