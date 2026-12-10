@@ -206,10 +206,12 @@ export const GUIDE: GuideSection[] = [
     steps: [
       "Pengurus Provinsi: klik Buat delegasi, isi nama agenda, penyelenggara, lokasi, tanggal; tautkan ke event bila ada.",
       "Tambahkan kategori lomba (misalnya Sprint M21, Relay MIXED).",
-      "Cari atlet dari klub mana pun lalu Masukkan ke kategori. Pengurus Cabang wilayah asal dan akun klubnya langsung mendapat notifikasi.",
-      "Setelah lomba, klik Isi hasil pada tiap atlet: status Finish dengan urutan dan waktu, atau DNF, DSQ, DNS. Notifikasi hasil terkirim ke cabang dan klub.",
+      "Cari atlet (hanya atlet Aktif dari klub berstatus terdaftar) lalu Masukkan ke kategori. Pengurus Cabang wilayah asal dan akun klubnya langsung mendapat notifikasi.",
+      "Bila kontingen sudah pasti, klik Kunci daftar (status Final): kategori dan atlet tidak bisa ditambah atau dikeluarkan lagi, tetapi no. dada dan hasil tetap bisa diisi. Klik Buka kunci bila perlu perubahan.",
+      "Setelah lomba, klik Isi hasil pada tiap atlet: status Finish dengan urutan dan waktu, atau DNF, DSQ, DNS. Notifikasi hasil terkirim ke cabang dan klub. Klik Tandai selesai untuk mengunci hasil (Buka kunci hasil bila perlu koreksi).",
+      "Klik Ekspor untuk mengunduh daftar kontingen: Excel (daftar atlet dengan tempat/tanggal lahir, No. FIDI, IOF ID, SI card, telepon; per kategori & hasil; rekap per Pengcab) atau PDF A4 untuk administrasi keberangkatan.",
     ],
-    tips: ["Pengurus Cabang dan akun klub hanya melihat atlet dari wilayah atau klubnya sendiri, tanpa bisa mengubah.", "Atlet berlomba atas nama FONI DKI Jakarta, bukan atas nama klub."],
+    tips: ["Pengurus Cabang dan akun klub hanya melihat atlet dari wilayah atau klubnya sendiri, tanpa bisa mengubah; ekspor mereka juga hanya berisi atlet tersebut.", "Atlet berlomba atas nama FONI DKI Jakarta, bukan atas nama klub.", "Delegasi hanya bisa dihapus saat berstatus Draf."],
   },
   {
     id: "galeri", title: "Galeri kegiatan", roles: PROV, perms: ["galeri.manage"], href: "/admin/galeri",

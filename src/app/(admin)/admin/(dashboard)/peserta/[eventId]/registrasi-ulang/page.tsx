@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import CheckinBoard from "@/components/admin/CheckinBoard";
+import EventThumb from "@/components/admin/EventThumb";
 import { eventYear, fetchPesertaEvent, fetchScopedKlubs, requirePeserta } from "../../data";
 import { checkinPay, checkinRows, checkinSet, klubAthletes, onsiteParticipantInline } from "../../actions";
 import { rupiah } from "@/lib/participants";
@@ -22,8 +23,13 @@ export default async function RegistrasiUlangPage({ params, searchParams }: { pa
       header={
         <div className="mb-2 min-w-0">
           <Link href={session.canManage ? `/admin/peserta/${eventId}` : "/admin/peserta"} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> {session.canManage ? "Daftar peserta" : "Semua event"}</Link>
-          <h1 className="mt-1 truncate text-[18px] font-bold text-slate-900">Registrasi ulang · {evt.title}</h1>
+          <div className="mt-1.5 flex min-w-0 items-start gap-3">
+          <EventThumb src={evt.image} alt={`Poster ${evt.title}`} width={48} />
+          <div className="min-w-0">
+          <h1 className="truncate text-[18px] font-bold text-slate-900">Registrasi ulang · {evt.title}</h1>
           <p className="text-[12.5px] text-slate-500">{evt.date ?? evt.starts_at}{evt.location ? ` · ${evt.location}` : ""}{evt.is_paid ? <> · <span className="font-semibold text-foni-navy">Berbayar {rupiah(evt.fee_amount)}{evt.onsite_payment ? " · bisa bayar di tempat" : ""}</span></> : null}</p>
+          </div>
+          </div>
         </div>
       }
       initial={first.rows}

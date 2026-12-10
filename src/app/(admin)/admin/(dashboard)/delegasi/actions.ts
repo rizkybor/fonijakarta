@@ -39,6 +39,17 @@ export async function updateDelegation(id: string, _prev: DelegationFormState, f
   redirect(`/admin/delegasi/${id}?saved=1`);
 }
 
+/** Ubah status cepat dari halaman detail: Draf (buka kunci) → Final (kunci daftar) → Selesai (kunci hasil). */
+export async function setDelegationStatus(id: string, status: "draft" | "final" | "completed"): Promise<{ error?: string }> {
+  await requirePermission("delegasi.manage");
+  const supabase = await createServerSupabase();
+  const { data: row, error } = await supabase.from("delegations").update({ status }).eq("id", id).select("id").maybeSingle();
+  if (error) return { error: error.message };
+  if (!row) return { error: "Delegasi tidak ditemukan." };
+  revalidate(id);
+  return {};
+}
+
 export async function deleteDelegation(id: string): Promise<{ error?: string }> {
   await requirePermission("delegasi.manage");
   const supabase = await createServerSupabase();
@@ -77,7 +88,9 @@ export type AthleteHit = { id: string; name: string; gender: string; class: stri
 export async function searchAthletes(q: string): Promise<AthleteHit[]> {
   await requirePermission("delegasi.manage");
   const supabase = await createServerSupabase();
-  let query = supabase.from("athletes").select("id, name, gender, class, photo, klub!inner(name, region)").order("name").limit(20);
+  // Hanya atlet Aktif dari klub berstatus terdaftar (aturan yang sama ditegakkan trigger migrasi 7300).
+  let query = supabase.from("athletes").select("id, name, gender, class, photo, klub!inner(name, region, registered)")
+    .eq("status", "active").eq("klub.registered", true).order("name").limit(20);
   if (q.trim()) query = query.ilike("name", likePattern(q));
   const { data } = await query;
   return (data ?? []) as unknown as AthleteHit[];
