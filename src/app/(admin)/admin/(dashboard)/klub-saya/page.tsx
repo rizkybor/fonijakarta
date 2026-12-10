@@ -1,7 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Plus, Pencil, ExternalLink, Trash2, X, Inbox, ArrowUpRight, IdCard } from "lucide-react";
-import { requireRole } from "@/lib/auth/admin";
+import { Plus, Pencil, ExternalLink, Trash2, X, Inbox, ArrowUpRight, IdCard, CalendarDays, UserPlus, Trophy } from "lucide-react";
+import { requireRole, hasPermission } from "@/lib/auth/admin";
+import EventThumb from "@/components/admin/EventThumb";
+import { ActionPanel } from "@/components/admin/DashboardPanels";
+import { fetchKlubHome, type ActionItem } from "@/lib/dashboard";
+import { fmtDate } from "@/lib/datetime";
+import { todayJakarta } from "@/lib/events";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import AnnouncementBanner from "@/components/admin/AnnouncementBanner";
@@ -54,6 +59,21 @@ export default async function KlubSayaPage({
 
   const legalDocs = klub ? await fetchLegalDocs(supabase, klub.id) : null;
   if (!klub) return <PageHeader title="Klub saya" description="Akun ini belum terhubung ke klub. Hubungi pengurus cabang." />;
+  const canRegister = hasPermission(session, "events.register");
+  const home = canRegister ? await fetchKlubHome(supabase, session, Boolean(klub.registered)) : null;
+  const since = Date.parse(`${todayJakarta()}T00:00:00+07:00`) - 30 * 86_400_000;
+  const invalidCount = [...checks.values()].filter((c) => c?.status === "invalid").length;
+  const soonCount = [...checks.values()].filter((c) => c?.status === "soon").length;
+  const actions: ActionItem[] = [
+    { label: "Atlet tidak sesuai kelas usianya", count: invalidCount, href: "#atlet", tone: "danger", hint: "Ajukan ubah kelas" },
+    { label: "Atlet segera harus naik kelas", count: soonCount, href: "#atlet", tone: "info", hint: "Dalam 60 hari ke depan" },
+    { label: "Pengajuan ditolak (30 hari terakhir)", count: requests.filter((r) => r.status === "rejected" && r.reviewed_at && Date.parse(r.reviewed_at) > since).length, href: "#pengajuan", tone: "warning", hint: "Lihat alasan penolakan" },
+    { label: "Pengajuan menunggu persetujuan", count: requests.filter((r) => r.status === "pending").length, href: "#pengajuan", tone: "info", hint: `Ditinjau Pengcab ${klub.region}` },
+    ...(home ? [
+      { label: "Pendaftaran event ditolak panitia", count: home.rejected, href: "/admin/daftar-event", tone: "warning" as const, hint: "Lihat alasan & daftarkan ulang bila perlu" },
+      { label: "Pendaftaran event menunggu konfirmasi", count: home.pending, href: "/admin/daftar-event", tone: "info" as const },
+    ] : []),
+  ];
 
   return (
     <>
@@ -70,6 +90,52 @@ export default async function KlubSayaPage({
       />
       {submitted ? <div className="mb-4"><Notice tone="success">Pengajuan terkirim dan menunggu persetujuan pengurus cabang.</Notice></div> : null}
       <AnnouncementBanner />
+      <ActionPanel items={actions} />
+      {home ? (
+        <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <Panel className="xl:col-span-2">
+            <PanelHeader title="Event yang bisa diikuti" description="Event yang sedang membuka pendaftaran." actions={<ButtonLink href="/admin/daftar-event" size="sm" variant="secondary">Semua</ButtonLink>} />
+            {home.open.length === 0 ? (
+              <EmptyState icon={<CalendarDays />} title="Belum ada event yang membuka pendaftaran" description="Event yang membuka pendaftaran akan tampil di sini." />
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {home.open.map((e) => (
+                  <li key={e.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <EventThumb src={e.image} alt={`Poster ${e.title}`} width={40} />
+                      <div className="min-w-0">
+                        <div className="truncate text-[13.5px] font-semibold text-slate-900">{e.title}</div>
+                        <div className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-slate-500">
+                          <span>{e.date ?? e.startsAt ?? "–"}</span>
+                          {e.deadline ? <span>Daftar s.d. {fmtDate(e.deadline)}</span> : null}
+                          {e.registered ? <span className="font-medium text-emerald-700">{e.registered} atlet terdaftar</span> : null}
+                          {e.pending ? <span className="font-medium text-amber-600">{e.pending} menunggu konfirmasi</span> : null}
+                          {e.rejected ? <span className="font-medium text-red-600">{e.rejected} ditolak</span> : null}
+                        </div>
+                      </div>
+                    </div>
+                    {e.closed ? <Badge tone="neutral">{e.closed}</Badge> : <ButtonLink href={`/admin/daftar-event/${e.id}`} size="sm"><UserPlus className="h-3.5 w-3.5" /> Daftarkan atlet</ButtonLink>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <Panel className="self-start">
+            <PanelHeader title="Hasil terakhir" description={home.latest ? `${home.latest.title}${home.latest.date ? ` · ${home.latest.date}` : ""}` : undefined} />
+            {home.latest ? (
+              <ul className="divide-y divide-slate-100">
+                {home.latest.rows.slice(0, 8).map((r, i) => (
+                  <li key={i} className="flex items-center gap-2.5 px-4 py-2 text-[13px]">
+                    <span className={`w-8 text-right font-display tabular-nums ${r.rank && r.rank <= 3 ? "text-foni-orange" : "text-slate-400"}`}>{r.rank ? `#${r.rank}` : (r.status ?? "").toUpperCase()}</span>
+                    <span className="min-w-0 flex-1 truncate"><span className="font-medium text-slate-800">{r.name}</span> <span className="text-slate-400">· {r.class ?? "–"}</span></span>
+                    {r.time ? <span className="tabular-nums text-slate-500">{r.time}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : <EmptyState icon={<Trophy />} title="Belum ada hasil" description="Hasil atlet klub tampil setelah panitia menerbitkan hasil event." />}
+          </Panel>
+        </div>
+      ) : null}
 
       {legalDocs !== null ? (
         <Panel className="mb-6">
@@ -78,7 +144,7 @@ export default async function KlubSayaPage({
         </Panel>
       ) : null}
 
-      <Panel className="mb-6">
+      <Panel id="atlet" className="mb-6">
         <PanelHeader title={`Atlet (${athletes.length})`} actions={athletes.length ? <>
           <ButtonLink href={`/admin/atlet/kartu?klub=${klubId}&mode=zip`} size="sm" variant="secondary" target="_blank" title="ZIP berisi PDF FIDI per atlet"><IdCard className="h-3.5 w-3.5" /> FIDI semua ({athletes.length})</ButtonLink>
           <ButtonLink href={`/admin/atlet/kartu?klub=${klubId}&mode=pdf`} size="sm" variant="ghost" target="_blank" title="Satu PDF gabungan untuk dicetak">Cetak 1 PDF</ButtonLink>
@@ -129,7 +195,7 @@ export default async function KlubSayaPage({
         </TableWrap>
       </Panel>
 
-      <h2 className="mb-3 text-[15px] font-semibold text-slate-900">Riwayat pengajuan</h2>
+      <h2 id="pengajuan" className="mb-3 scroll-mt-20 text-[15px] font-semibold text-slate-900">Riwayat pengajuan</h2>
       {requests.length === 0 ? (
         <Panel><EmptyState icon={<Inbox />} title="Belum ada pengajuan" description="Riwayat pengajuan perubahan klub dan atlet akan tampil di sini." /></Panel>
       ) : (
