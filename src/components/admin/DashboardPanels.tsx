@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, Info, MapPin, Plane, Users } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, Info, MapPin, Plane, Trophy, Users } from "lucide-react";
 import EventThumb from "@/components/admin/EventThumb";
 import { Badge, EmptyState, Panel, PanelHeader, buttonClass } from "@/components/admin/ui";
 import { DELEGATION_STATUS, type DelegationStatus } from "@/lib/validations/delegasi";
 import { fmtDate } from "@/lib/datetime";
-import type { ActionItem, ActiveDelegation, ClassIssue, UpcomingEvent } from "@/lib/dashboard";
+import type { ActionItem, ActiveDelegation, ClassIssue, SeasonStandings, UpcomingEvent } from "@/lib/dashboard";
 
 const TONE = {
   danger: { chip: "bg-red-50 text-red-600 ring-red-100", icon: AlertTriangle },
@@ -153,6 +153,78 @@ export function RegionBarsPanel({ rows }: { rows: { region: string; count: numbe
           </li>
         ))}
       </ul>
+    </Panel>
+  );
+}
+
+/** Medali peringkat 1–3, angka biasa untuk sisanya. */
+function RankDot({ n }: { n: number }) {
+  const tone = n === 1 ? "bg-amber-400 text-amber-950" : n === 2 ? "bg-slate-300 text-slate-800" : n === 3 ? "bg-orange-300 text-orange-950" : "bg-slate-100 text-slate-500";
+  return <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11.5px] font-bold tabular-nums ${tone}`}>{n}</span>;
+}
+const tallyText = (t: { wins: number; podiums: number }) => [t.wins ? `${t.wins}× juara 1` : null, t.podiums ? `${t.podiums} podium` : null].filter(Boolean).join(" · ");
+
+/** Klub & atlet terbaik satu musim; pilihan musim lewat ?musim=YYYY. */
+export function SeasonPanel({ data, years, scope }: { data: SeasonStandings | null; years: number[]; scope: string | null }) {
+  if (data === null) {
+    return (
+      <Panel>
+        <PanelHeader title="Terbaik musim ini" />
+        <div className="p-4 text-[12.5px] text-slate-500">Klasemen musim belum aktif. Jalankan migrasi 20261211007600_season_standings.sql.</div>
+      </Panel>
+    );
+  }
+  const empty = !data.athletes.length && !data.clubs.length;
+  return (
+    <Panel>
+      <PanelHeader
+        title={`Terbaik musim ${data.year}`}
+        description={`Dari event FONI DKI ${data.year} yang memakai sistem poin dan hasilnya sudah diterbitkan${scope ? ` · wilayah ${scope}` : ""}.`}
+        actions={years.length > 1 ? (
+          <div className="flex flex-wrap gap-1">
+            {years.map((y) => (
+              <Link key={y} href={`/admin?musim=${y}`} scroll={false} aria-current={y === data.year ? "page" : undefined}
+                className={`rounded-md px-2 py-1 text-[12px] font-semibold tabular-nums ${y === data.year ? "bg-foni-navy text-white" : "text-slate-500 hover:bg-slate-100 hover:text-foni-navy"}`}>{y}</Link>
+            ))}
+          </div>
+        ) : undefined}
+      />
+      {empty ? (
+        <EmptyState icon={<Trophy />} title={`Belum ada poin musim ${data.year}`} description="Klasemen muncul setelah hasil event yang memakai sistem poin diterbitkan. Event tanpa sistem poin tidak dihitung." />
+      ) : (
+        <div className="grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-2 md:divide-x md:divide-y-0">
+          <section className="px-4 py-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{data.clubs.length} klub terbaik</h3>
+            <ol className="mt-2 space-y-2.5">
+              {data.clubs.map((k, i) => (
+                <li key={k.id} className="flex items-center gap-2.5">
+                  <RankDot n={i + 1} />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/admin/klub/${k.id}`} className="block truncate text-[13.5px] font-medium text-slate-900 hover:text-foni-navy hover:underline">{k.name}</Link>
+                    <div className="truncate text-[11.5px] text-slate-400">{[scope ? null : k.region, `${k.athletes} atlet`, tallyText(k)].filter(Boolean).join(" · ")}</div>
+                  </div>
+                  <div className="text-right"><div className="font-display text-[16px] leading-none tabular-nums text-foni-navy">{k.points}</div><div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">poin</div></div>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="px-4 py-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{data.athletes.length} atlet terbaik</h3>
+            <ol className="mt-2 space-y-2.5">
+              {data.athletes.map((a, i) => (
+                <li key={a.id} className="flex items-center gap-2.5">
+                  <RankDot n={i + 1} />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/admin/atlet/${a.id}`} className="block truncate text-[13.5px] font-medium text-slate-900 hover:text-foni-navy hover:underline">{a.name}</Link>
+                    <div className="truncate text-[11.5px] text-slate-400">{[a.klub, tallyText(a)].filter(Boolean).join(" · ")}</div>
+                  </div>
+                  <div className="text-right"><div className="font-display text-[16px] leading-none tabular-nums text-foni-navy">{a.points}</div><div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">poin</div></div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      )}
     </Panel>
   );
 }

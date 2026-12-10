@@ -93,6 +93,54 @@ export async function fetchActiveDelegations(supabase: SupabaseClient): Promise<
     .map((d) => ({ id: d.id, name: d.name, status: d.status, startsAt: d.starts_at, athletes: d.delegation_athletes?.[0]?.count ?? 0 }));
 }
 
+/* ---------- Klasemen musim (Pengprov & Pengcab) ---------- */
+type StandingRow = { athlete_id: string; athlete_name: string; klub_id: string; klub_name: string; region: string; points: number; events: number; wins: number; podiums: number };
+type Tally = { points: number; wins: number; podiums: number };
+export type SeasonAthlete = Tally & { id: string; name: string; klub: string; region: string; events: number };
+export type SeasonKlub = Tally & { id: string; name: string; region: string; athletes: number };
+export type SeasonStandings = { year: number; athletes: SeasonAthlete[]; clubs: SeasonKlub[] };
+
+/** Urutan: poin, lalu juara 1, lalu podium. */
+const byTally = (a: Tally, b: Tally) => b.points - a.points || b.wins - a.wins || b.podiums - a.podiums;
+
+/**
+ * Atlet & klub terbaik satu musim (tahun kalender) dari event BERPOIN yang hasilnya sudah terbit (migrasi 7600).
+ * Wilayah Pengurus Cabang dikunci di database. null = fungsi belum ada (migrasi belum dijalankan).
+ */
+export async function fetchSeasonStandings(supabase: SupabaseClient, year: number, topAthletes = 5, topClubs = 3): Promise<SeasonStandings | null> {
+  const { data, error } = await supabase.rpc("season_standings", { p_year: year });
+  if (error) return null;
+  const rows = (data ?? []) as StandingRow[];
+
+  // Atlet bisa tercatat di >1 klub dalam semusim (pindah klub): gabungkan, tampilkan klub dengan poin terbesar.
+  const ath = new Map<string, SeasonAthlete & { best: number }>();
+  const klub = new Map<string, SeasonKlub & { ids: Set<string> }>();
+  for (const r of rows) {
+    const a = ath.get(r.athlete_id) ?? { id: r.athlete_id, name: r.athlete_name, klub: r.klub_name, region: r.region, events: 0, points: 0, wins: 0, podiums: 0, best: -1 };
+    a.points += r.points; a.wins += r.wins; a.podiums += r.podiums; a.events += r.events;
+    if (r.points > a.best) { a.best = r.points; a.klub = r.klub_name; a.region = r.region; }
+    ath.set(r.athlete_id, a);
+    const k = klub.get(r.klub_id) ?? { id: r.klub_id, name: r.klub_name, region: r.region, athletes: 0, points: 0, wins: 0, podiums: 0, ids: new Set<string>() };
+    k.points += r.points; k.wins += r.wins; k.podiums += r.podiums; k.ids.add(r.athlete_id); k.athletes = k.ids.size;
+    klub.set(r.klub_id, k);
+  }
+  // Hanya yang benar-benar punya poin (event berpoin); tanpa poin tidak masuk klasemen.
+  const scored = (t: Tally) => t.points > 0;
+  return {
+    year,
+    athletes: [...ath.values()].filter(scored).sort(byTally).slice(0, topAthletes).map((a): SeasonAthlete => ({ id: a.id, name: a.name, klub: a.klub, region: a.region, events: a.events, points: a.points, wins: a.wins, podiums: a.podiums })),
+    clubs: [...klub.values()].filter(scored).sort(byTally).slice(0, topClubs).map((k): SeasonKlub => ({ id: k.id, name: k.name, region: k.region, athletes: k.athletes, points: k.points, wins: k.wins, podiums: k.podiums })),
+  };
+}
+
+/** Tahun yang punya event berpoin dengan hasil terbit (untuk pilihan musim), terbaru dulu; tahun ini selalu ada. */
+export async function fetchSeasonYears(supabase: SupabaseClient, current: number): Promise<number[]> {
+  const { data } = await supabase.from("events").select("starts_at, point_system_ids").not("results_published_at", "is", null).not("starts_at", "is", null);
+  const years = new Set<number>([current]);
+  for (const e of (data ?? []) as { starts_at: string; point_system_ids: string[] | null }[]) if (e.point_system_ids?.length) years.add(Number(e.starts_at.slice(0, 4)));
+  return [...years].filter((y) => y >= 2000 && y <= current + 1).sort((a, b) => b - a);
+}
+
 /** Jumlah atlet aktif per wilayah (Pengprov). */
 export async function fetchAthletesPerRegion(supabase: SupabaseClient): Promise<{ region: string; count: number }[]> {
   const m = new Map<string, number>();
