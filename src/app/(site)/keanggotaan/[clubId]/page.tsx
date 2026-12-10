@@ -75,9 +75,9 @@ export default async function ClubDetailPage({ params }: { params: Promise<{ clu
         ) : (
           <DefaultClubBanner region={club.region} />
         )}
-        <div className="absolute inset-x-0 top-4 mx-auto max-w-6xl px-6">
-          <Link href="/keanggotaan" className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-black/30 px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest text-white backdrop-blur-md transition-colors hover:bg-black/45">
-            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Semua klub
+        <div className="absolute inset-x-0 top-3 mx-auto max-w-6xl px-4 md:top-4 md:px-6">
+          <Link href="/keanggotaan" className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white backdrop-blur-md transition-colors hover:bg-black/45 md:gap-2 md:px-3.5 md:py-1.5 md:text-xs md:tracking-widest">
+            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1 md:h-4 md:w-4" /> Semua klub
           </Link>
         </div>
       </div>

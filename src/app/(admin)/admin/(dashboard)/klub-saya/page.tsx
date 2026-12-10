@@ -24,6 +24,7 @@ import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
 import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
 import type { ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { cancelRequest, submitAthleteDelete } from "./actions";
+import AthleteIds from "@/components/admin/AthleteIds";
 
 export const metadata: Metadata = { title: "Klub Saya" };
 
@@ -170,9 +171,13 @@ export default async function KlubSayaPage({
                 <RowLink key={a.id} href={`/admin/klub-saya/atlet/${a.id}`} className={trClass}>
                   <IndexTd n={i + 1} />
                   <Td>
-                    <Avatar src={a.photo} alt="" size={32} className="mr-2.5 rounded-lg align-middle" />
-                    <span className="font-medium text-slate-900">{a.name}</span>
-                    {pendingTargets.has(a.id) ? <Badge tone="warning" className="ml-2">ada pengajuan</Badge> : null}
+                    <span className="flex items-center gap-2.5">
+                      <Avatar src={a.photo} alt="" size={32} className="rounded-lg" />
+                      <span className="min-w-0">
+                        <span className="block font-medium text-slate-900">{a.name}{pendingTargets.has(a.id) ? <Badge tone="warning" className="ml-2">ada pengajuan</Badge> : null}</span>
+                        <AthleteIds fidi={a.member_no} iof={a.iof_id} />
+                      </span>
+                    </span>
                   </Td>
                   <Td>{a.gender}</Td>
                   <Td>{a.class}</Td>

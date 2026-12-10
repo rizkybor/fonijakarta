@@ -104,6 +104,8 @@ export type AthleteRow = z.infer<typeof athleteSchema> & {
   updated_at: string;
   created_by?: string | null;
   updated_by?: string | null;
+  /** Nomor anggota FiDi (dibuat otomatis oleh database). */
+  member_no?: string | null;
   /** relasi athlete_points(system_id, points) bila di-select */
   athlete_points?: { system_id: string; points: number }[];
   /** relasi athlete_profiles bila di-select (object atau array tergantung PostgREST) */
