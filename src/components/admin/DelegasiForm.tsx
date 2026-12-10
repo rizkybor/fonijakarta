@@ -29,7 +29,7 @@ export default function DelegasiForm({
               {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
             </select>
           </FormField>
-          <FormField label="Status" htmlFor="status" error={fe.status}>
+          <FormField label="Status" htmlFor="status" error={fe.status} hint="Draf: semua bisa diubah · Final: daftar atlet terkunci, hasil bisa diisi · Selesai: daftar & hasil terkunci.">
             <select id="status" name="status" className={selectClass} defaultValue={initial?.status ?? "draft"}>
               {Object.entries(DELEGATION_STATUS).map(([v, s]) => <option key={v} value={v}>{s.label}</option>)}
             </select>

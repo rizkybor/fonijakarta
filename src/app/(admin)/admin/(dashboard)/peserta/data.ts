@@ -49,6 +49,8 @@ export type PesertaEvent = {
   is_paid: boolean; fee_amount: number | null; payment_info: string | null; onsite_payment: boolean;
   /** Kelas yang dibuka (migrasi 6700); null = semua. */
   classes: string[] | null;
+  /** Poster / gambar event. */
+  image: string | null;
   /** Relay (migrasi 7200). */
   relay: { enabled: boolean; mode: "same" | "mix"; min: number; max: number | null };
 };
@@ -66,6 +68,7 @@ export async function fetchPesertaEvent(id: string): Promise<PesertaEvent | null
     registration_mode: ((e.registration_mode as RegistrationMode) ?? "antar_klub"), owner_klub_id: (e.owner_klub_id as string) ?? null,
     is_paid: Boolean(e.is_paid), fee_amount: (e.fee_amount as number) ?? null, payment_info: (e.payment_info as string) ?? null, onsite_payment: e.onsite_payment !== false,
     classes: eventClassList(e.classes as string[] | null),
+    image: (e.image as string) ?? null,
     relay: { enabled: Boolean(e.relay_enabled), mode: e.relay_class_mode === "mix" ? "mix" : "same", min: Number(e.relay_min) || 3, max: (e.relay_max as number | null) ?? null },
   };
 }

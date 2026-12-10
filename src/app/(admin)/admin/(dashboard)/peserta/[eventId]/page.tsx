@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw, ArrowUpDown, Repeat } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
+import EventThumb from "@/components/admin/EventThumb";
 import FilterBar from "@/components/admin/FilterBar";
 import DeleteButton from "@/components/admin/DeleteButton";
 import ActionButton from "@/components/admin/ActionButton";
@@ -125,6 +126,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
     >
       <Link href="/admin/peserta" className="mb-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> Semua event</Link>
       <PageHeader
+        thumb={<EventThumb src={evt.image} alt={`Poster ${evt.title}`} width={56} />}
         title={evt.title}
         description={`${evt.date ?? evt.starts_at ?? ""}${evt.location ? ` · ${evt.location}` : ""} · Pendaftaran: ${mode.label}${evt.is_paid ? ` · Berbayar ${rupiah(evt.fee_amount)}/peserta` : ""}${session.role === "cabang" && !session.organizer ? ` · menampilkan peserta dari klub di ${session.region}` : ""}`}
         actions={

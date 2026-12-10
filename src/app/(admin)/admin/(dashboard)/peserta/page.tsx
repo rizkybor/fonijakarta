@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, ClipboardCheck, Users, MapPin } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
+import EventThumb from "@/components/admin/EventThumb";
 import FilterBar from "@/components/admin/FilterBar";
 import { Badge, EmptyState, Notice, Panel, buttonClass } from "@/components/admin/ui";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -14,7 +15,7 @@ import { ownsEvent } from "../events/access";
 
 export const metadata: Metadata = { title: "Peserta event" };
 
-type Row = { id: string; title: string; date: string | null; starts_at: string | null; ends_at: string | null; location: string | null; registration_mode?: string | null; is_paid?: boolean | null; fee_amount?: number | null;
+type Row = { id: string; title: string; date: string | null; starts_at: string | null; ends_at: string | null; location: string | null; image?: string | null; registration_mode?: string | null; is_paid?: boolean | null; fee_amount?: number | null;
   owner_level?: "provinsi" | "cabang" | "klub" | null; owner_region?: string | null; owner_klub_id?: string | null; approval_status?: string | null };
 
 export default async function PesertaIndexPage({ searchParams }: { searchParams: Promise<{ q?: string; time?: string }> }) {
@@ -73,6 +74,8 @@ export default async function PesertaIndexPage({ searchParams }: { searchParams:
               const c = counts.get(e.id), isToday = e.starts_at != null && e.starts_at <= today && (e.ends_at ?? e.starts_at) >= today;
               return (
                 <li key={e.id} className="flex flex-col gap-3 px-4 py-3.5 md:flex-row md:items-center md:justify-between">
+                  <div className="flex min-w-0 items-start gap-3.5">
+                  <EventThumb src={e.image} alt={`Poster ${e.title}`} width={52} />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link href={`/admin/peserta/${e.id}`} className="text-[14px] font-semibold text-slate-900 hover:text-foni-navy hover:underline">{e.title}</Link>
@@ -88,6 +91,7 @@ export default async function PesertaIndexPage({ searchParams }: { searchParams:
                       {e.location ? <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{e.location}</span> : null}
                       {manageOf(e) ? <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{c ? `${c.total} peserta · ${c.hadir} hadir` : "Belum ada peserta"}</span> : null}
                     </div>
+                  </div>
                   </div>
                   <div className="flex shrink-0 gap-2">
                     {manageOf(e) ? <Link href={`/admin/peserta/${e.id}`} className={buttonClass("secondary", "sm")}><Users className="h-3.5 w-3.5" /> Peserta</Link> : null}

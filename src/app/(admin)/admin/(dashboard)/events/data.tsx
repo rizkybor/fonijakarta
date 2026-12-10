@@ -1,5 +1,6 @@
 import "server-only";
 
+import EventThumb from "@/components/admin/EventThumb";
 import Link from "next/link";
 import { Pencil, ExternalLink, ClipboardList, Eye } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -14,7 +15,7 @@ import { canEditEvent, canReviewEvent, eventAccess, ownsEvent } from "./access";
 import { deleteEvent } from "./actions";
 
 export type EventFilters = { q?: string; status?: string; category?: string; time?: string; approval?: string; owner?: string };
-type Row = Pick<EventRow, "id" | "title" | "date" | "starts_at" | "location" | "category" | "status" | "is_past" | "show_in_calendar" | "owner_level" | "owner_region" | "owner_klub_id" | "approval_status">
+type Row = Pick<EventRow, "id" | "title" | "date" | "starts_at" | "location" | "category" | "status" | "is_past" | "show_in_calendar" | "owner_level" | "owner_region" | "owner_klub_id" | "approval_status" | "image">
   & { owner_klub?: { name: string } | null };
 
 /**
@@ -83,8 +84,13 @@ export function renderEventRows(session: AdminSession, rows: Row[], page: number
       <RowLink key={row.id} href={`/admin/events/${row.id}`} className={trClass}>
         <IndexTd n={offset + i + 1} />
         <Td>
-          <div className="font-medium text-slate-900">{row.title}</div>
-          <div className="text-[11.5px] leading-4 text-slate-400">{row.category}{row.is_past ? " · sudah lewat" : ""}{row.show_in_calendar === false ? " · tidak di kalender" : ""}</div>
+          <div className="flex items-center gap-3">
+            <EventThumb src={row.image} alt={`Poster ${row.title}`} width={36} />
+            <div className="min-w-0">
+              <div className="font-medium text-slate-900">{row.title}</div>
+              <div className="text-[11.5px] leading-4 text-slate-400">{row.category}{row.is_past ? " · sudah lewat" : ""}{row.show_in_calendar === false ? " · tidak di kalender" : ""}</div>
+            </div>
+          </div>
         </Td>
         <Td className="hidden md:table-cell whitespace-nowrap">{row.date}</Td>
         <Td className="hidden lg:table-cell">{ownerLabel(row)}</Td>
