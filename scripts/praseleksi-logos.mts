@@ -42,3 +42,12 @@ export function logoRow(cx: number, y: number, h: number, gap: number, maxW = h 
     return out;
   }).join("");
 }
+
+/** Logo tuan rumah lokasi: Universitas Budi Luhur (logo persegi berwarna dengan teks). */
+const BLU_LOGO = await load("Universitas Budi Luhur", "public/logo/supported-logo-budiluhur.png", { white: true });
+/** Logo Budi Luhur berukuran tinggi `h` di (x, y). `plate` = latar putih membulat (untuk latar gelap). */
+export function bluLogo(x: number, y: number, h: number, plate = false) {
+  const w = h * BLU_LOGO.ratio, pad = h * 0.12;
+  return `${plate ? `<rect x="${x - pad}" y="${y - pad}" width="${w + pad * 2}" height="${h + pad * 2}" rx="${h * 0.14}" fill="#fff"/>` : ""}<image href="${BLU_LOGO.uri}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+}
+export const BLU_RATIO = BLU_LOGO.ratio;

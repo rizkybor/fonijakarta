@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Film, Loader2, X } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
+import { useFileDrop, dropZoneTone } from "./useFileDrop";
 
 const MAX_BYTES = 80 * 1024 * 1024;
 const ALLOWED: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm" };
@@ -30,6 +31,7 @@ export default function VideoUpload({ name, defaultValue = "", error }: { name: 
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
   }
   const message = localError ?? error;
+  const { dragging, dropProps } = useFileDrop((f) => void onFile(f[0]), uploading);
   return (
     <div className="space-y-3">
       <input type="hidden" name={name} value={url} />
@@ -39,9 +41,9 @@ export default function VideoUpload({ name, defaultValue = "", error }: { name: 
           <button type="button" onClick={() => setUrl("")} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md bg-white/95 text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-white" aria-label="Hapus video"><X className="h-4 w-4" /></button>
         </div>
       ) : (
-        <label className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-100">
+        <label {...dropProps} className={`flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed px-4 text-center text-slate-500 transition-colors ${dropZoneTone(dragging)}`}>
           {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Film className="h-5 w-5" />}
-          <span className="text-[13.5px] font-medium">{uploading ? "Mengunggah video… (bisa beberapa menit)" : "Pilih video"}</span>
+          <span className="text-[13.5px] font-medium">{uploading ? "Mengunggah video… (bisa beberapa menit)" : dragging ? "Lepaskan untuk mengunggah" : "Pilih atau seret video ke sini"}</span>
           <span className="text-[12px] text-slate-400">MP4 atau WebM, maks 80 MB. Disarankan 1080p, H.264, tanpa suara keras di awal.</span>
           <input ref={fileRef} type="file" accept="video/mp4,video/webm" className="sr-only" disabled={uploading} onChange={(e) => onFile(e.target.files?.[0])} />
         </label>

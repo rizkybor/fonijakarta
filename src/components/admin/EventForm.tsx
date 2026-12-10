@@ -10,6 +10,7 @@ import EventContactsField from "@/components/admin/EventContactsField";
 import EventClassesField from "@/components/admin/EventClassesField";
 import { CERTIFICATE_MODES, EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, REGISTRATION_MODES, type ApprovalStatus, type EventRow } from "@/lib/validations/events";
 import type { EventFormState } from "@/app/(admin)/admin/(dashboard)/events/actions";
+import DropFileInput from "@/components/DropFileInput";
 
 /**
  * owner: diisi bila yang mengisi Pengurus Cabang/Klub (event miliknya; perlu persetujuan).
@@ -231,7 +232,7 @@ export default function EventForm({
                         <input type="checkbox" name={`cert_signer_sig_remove_${i}`} className="h-3.5 w-3.5 accent-foni-navy" /> Hapus tanda tangan tersimpan
                       </label>
                     ) : null}
-                    <input type="file" name={`cert_signer_sig_${i}`} accept="image/png,image/jpeg" className="block w-full text-[12px]" aria-label={`Gambar tanda tangan ${i + 1}`} />
+                    <DropFileInput name={`cert_signer_sig_${i}`} accept="image/png,image/jpeg" size="sm" hint="Tanda tangan PNG transparan / JPG" ariaLabel={`Gambar tanda tangan ${i + 1}`} />
                   </div>
                 ))}
               </div>

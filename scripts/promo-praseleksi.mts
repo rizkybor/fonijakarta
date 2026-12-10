@@ -7,7 +7,7 @@
 import sharp from "sharp";
 import { mkdirSync, statSync } from "node:fs";
 import { topoLines } from "../src/lib/topo";
-import { logoRow } from "./praseleksi-logos.mjs";
+import { bluLogo, logoRow } from "./praseleksi-logos.mjs";
 
 const OUT = "assets/promo/praseleksi-fornas";
 mkdirSync(OUT, { recursive: true });
@@ -74,7 +74,7 @@ const ICON = {
 const icon = (k: keyof typeof ICON, x: number, y: number, col = NAVY, s = 1) =>
   `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</g>`;
 
-const EVENT = { hari: "Minggu", tgl: "13", bln: "Desember 2026", jam: "06.00 WIB s.d. selesai", tempat: "Lokasi diumumkan 10 Desember", alamat: "Kamis, pukul 20.00 WIB · via akun FONI DKI & Pengcab", kota: "Kamis, pukul 20.00 WIB" };
+const EVENT = { hari: "Minggu", tgl: "13", bln: "Desember 2026", jam: "06.00 WIB s.d. selesai", tempat: "Universitas Budi Luhur", alamat: "Petukangan Utara - Jakarta Selatan", kota: "Petukangan Utara, Jaksel" };
 
 // ---------- 1. Cover: foto Labyrinth-O sebagai latar ----------
 const photo = `data:image/jpeg;base64,${(await sharp("assets/promo/praseleksi-fornas/bg-labyrinth.jpg").resize(1080, 920, { fit: "cover", position: "centre" }).sharpen().modulate({ saturation: 1.08 }).jpeg({ quality: 88 }).toBuffer()).toString("base64")}`;
@@ -98,7 +98,7 @@ const s1 = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" v
   ${t(210, 1174, 22, "rgba(255,255,255,0.75)", EVENT.hari, 600, 'text-anchor="middle"')}
   ${icon("clock", 336, 1030, NAVY, 0.9)}${t(388, 1060, 32, TXT, EVENT.jam, 700)}
   <rect x="336" y="1088" width="624" height="2" fill="${LINE}"/>
-  ${icon("pin", 336, 1110, NAVY, 0.9)}${t(388, 1140, 29, TXT, EVENT.tempat, 700)}${t(388, 1176, 22, SUB, `${EVENT.kota} · klub/komunitas terdaftar`, 500)}
+  ${icon("pin", 336, 1110, NAVY, 0.9)}${t(388, 1140, 29, TXT, EVENT.tempat, 700)}${t(388, 1176, 22, SUB, EVENT.alamat, 500)}${bluLogo(880, 1102, 78)}
   ${t(72, 1290, 22, "rgba(255,255,255,0.85)", "FONI Pengprov DKI Jakarta", 600)}${t(1008, 1290, 22, "rgba(255,255,255,0.85)", "Geser ›", 600, 'text-anchor="end"')}
 </svg>`;
 
@@ -115,7 +115,7 @@ const s2 = slide({
     <rect x="150" y="736" width="780" height="2" fill="${LINE}"/>
     ${row(770, "clock", "Waktu", [EVENT.jam])}
     <rect x="150" y="876" width="780" height="2" fill="${LINE}"/>
-    ${row(910, "pin", "Lokasi", ["Diumumkan Kamis, 10 Desember 2026"], "Pukul 20.00 WIB, via akun resmi FONI DKI Jakarta & Pengcab.")}
+    ${row(910, "pin", "Lokasi", [EVENT.tempat], EVENT.alamat)}${bluLogo(826, 902, 118)}
     <rect x="150" y="1050" width="780" height="2" fill="${LINE}"/>
     ${row(1084, "trophy", "Menuju", ["FORNAS IX 2027, Sulawesi Tengah"], "29 Agustus – 5 September 2027")}`,
 });
@@ -232,7 +232,7 @@ const s6 = slide({
 const s7 = slide({
   page: 8, logos: true, eyebrow: "Sampai jumpa",
   title: ["Sampai jumpa", "di garis start."],
-  sub: [`${EVENT.hari}, ${EVENT.tgl} ${EVENT.bln} · ${EVENT.jam}`, "Lokasi diumumkan Kamis, 10 Desember, 20.00 WIB"],
+  sub: [`${EVENT.hari}, ${EVENT.tgl} ${EVENT.bln} · ${EVENT.jam}`, "Universitas Budi Luhur, Petukangan Utara - Jakarta Selatan"],
   bg: contours([{ x: 540, y: 980, r: 560, rings: 10, seed: 11 }], 0.06),
   body: `${course([[250, 760], [400, 900], [680, 860], [820, 1010]], 26)}
     ${card(190, 1080, 700, 150, 32)}

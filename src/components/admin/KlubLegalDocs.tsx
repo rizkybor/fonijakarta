@@ -7,6 +7,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { LEGAL_ACCEPT, LEGAL_MAX_BYTES, LEGAL_MAX_FILES, type LegalDoc } from "@/lib/klubLegal";
 import { fmtDate } from "@/lib/datetime";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
+import { useFileDrop, dropZoneTone } from "./useFileDrop";
 
 const fmt = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
@@ -31,7 +32,7 @@ export default function KlubLegalDocs({
   const input = useRef<HTMLInputElement>(null);
   const left = LEGAL_MAX_FILES - docs.length;
 
-  async function onFiles(list: FileList | null) {
+  async function onFiles(list: FileList | File[] | null) {
     if (!list || !addAction) return;
     setError(null);
     const files = Array.from(list);
@@ -57,6 +58,8 @@ export default function KlubLegalDocs({
     if (input.current) input.current.value = "";
     router.refresh();
   }
+
+  const { dragging, dropProps } = useFileDrop((f) => void onFiles(f), busy > 0 || !canManage || left <= 0);
 
   async function remove(doc: LegalDoc) {
     if (!deleteAction) return;
@@ -93,9 +96,9 @@ export default function KlubLegalDocs({
 
       {canManage ? (
         left > 0 ? (
-          <label className="flex cursor-pointer flex-wrap items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-center text-[13px] text-slate-600 hover:border-slate-400 hover:bg-slate-100">
+          <label {...dropProps} className={`flex cursor-pointer flex-wrap items-center justify-center gap-2 rounded-md border border-dashed px-4 py-3 text-center text-[13px] text-slate-600 transition-colors ${dropZoneTone(dragging)}`}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
-            <span className="font-medium">{busy ? `Mengunggah ${busy} berkas…` : "Pilih dokumen legalitas"}</span>
+            <span className="font-medium">{busy ? `Mengunggah ${busy} berkas…` : dragging ? "Lepaskan untuk mengunggah" : "Pilih atau seret dokumen legalitas"}</span>
             <span className="text-[12px] text-slate-400">PDF, JPG, PNG, WebP · maks 1,5 MB/berkas · {docs.length}/{LEGAL_MAX_FILES}</span>
             <input ref={input} type="file" multiple accept={Object.keys(LEGAL_ACCEPT).join(",")} className="sr-only" disabled={busy > 0} onChange={(e) => onFiles(e.target.files)} />
           </label>

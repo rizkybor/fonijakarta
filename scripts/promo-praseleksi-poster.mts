@@ -7,7 +7,7 @@
 import sharp from "sharp";
 import { writeFileSync, mkdirSync, statSync } from "node:fs";
 import { PDFDocument } from "pdf-lib";
-import { logoRow } from "./praseleksi-logos.mjs";
+import { bluLogo, logoRow } from "./praseleksi-logos.mjs";
 
 const OUT = "assets/promo/praseleksi-fornas";
 mkdirSync(OUT, { recursive: true });
@@ -46,7 +46,7 @@ const cell = (ci: number, y: number, lab: string, main: string, sub?: string, si
 const R1 = 1042, R2 = 1192, R3 = 1340;
 const grid = `${cell(0, R1, "Tanggal", "13 Desember 2026", "Minggu")}
   ${cell(1, R1, "Waktu", "06.00 WIB", "s.d. selesai")}
-  ${cell(2, R1, "Lokasi", "Diumumkan 10 Des", "Kamis, pukul 20.00 WIB")}
+  ${cell(2, R1, "Lokasi", "Univ. Budi Luhur", "Petukangan Utara, Jaksel")}${bluLogo(W - M - 74, R1 - 16, 74)}
   ${vr(COLS[1] - 28, R1 - 18, 116)}${vr(COLS[2] - 28, R1 - 18, 116)}
   ${hr(R2 - 44)}
   ${cell(0, R2, "Jenis lomba", "Labyrinth-O", "Orienteering di dalam labirin")}
