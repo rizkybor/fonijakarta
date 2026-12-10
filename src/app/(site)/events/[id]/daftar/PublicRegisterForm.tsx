@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import type { PublicRegisterState } from "./actions";
+import DropFileInput from "@/components/DropFileInput";
 
 const field = "mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[15px] focus:border-foni-navy focus:outline-none focus:ring-2 focus:ring-foni-navy/15";
 const label = "block text-sm font-semibold text-slate-700";
@@ -69,9 +70,9 @@ export default function PublicRegisterForm({ action, paid, proofAccept, classes 
         <label className={label}>Kontak darurat <span className="font-normal text-slate-400">(opsional)</span><input name="emergency" maxLength={150} placeholder="Nama & nomor" defaultValue={v.emergency} className={field} /></label>
       </div>
       {paid ? (
-        <label className={label}>Bukti bayar <span className="font-normal text-slate-400">(opsional, PDF/JPG/PNG maks 1,5 MB)</span>
-          <input type="file" name="proof" accept={proofAccept} className="mt-1 block w-full text-sm" />
-        </label>
+        <div className={label}>Bukti bayar <span className="font-normal text-slate-400">(opsional)</span>
+          <DropFileInput name="proof" accept={proofAccept} hint="PDF, JPG, atau PNG · maks 1,5 MB" ariaLabel="Bukti bayar" />
+        </div>
       ) : null}
       <label className="flex items-start gap-2.5 text-sm text-slate-600">
         <input type="checkbox" name="agree" required className="mt-0.5 h-4 w-4 accent-foni-navy" />

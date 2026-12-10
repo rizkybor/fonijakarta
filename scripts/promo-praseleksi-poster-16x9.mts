@@ -7,7 +7,7 @@
  */
 import sharp from "sharp";
 import { writeFileSync, mkdirSync, statSync } from "node:fs";
-import { logoRow } from "./praseleksi-logos.mjs";
+import { bluLogo, logoRow } from "./praseleksi-logos.mjs";
 
 const OUT = "assets/promo/praseleksi-fornas";
 mkdirSync(OUT, { recursive: true });
@@ -45,7 +45,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
   ${cell(M, 420, "Tanggal", "Minggu, 13 Desember 2026")}${cell(C2, 420, "Waktu", "06.00 WIB s.d. selesai")}
   ${vr(C2 - 22, 404, 70)}
   ${hr(494)}
-  ${cell(M, 530, "Lokasi", "Diumumkan Kamis, 10 Desember 2026", "Pukul 20.00 WIB via akun resmi FONI DKI & Pengcab · GOR Ciracas tidak digunakan")}
+  ${cell(M, 530, "Lokasi", "Universitas Budi Luhur", "Petukangan Utara - Jakarta Selatan")}${bluLogo(PANEL - M - 92, 512, 92)}
   ${hr(620)}
   ${cell(M, 656, "Fasilitas", "1× makan · Sertifikat terbaik 1–3", "Untuk peserta terbaik di masing-masing kelas", 22)}
   ${cell(C2, 656, "Perlengkapan", "Kompas (jika ada) · Botol minum", "Dresscode pakaian olahraga & bersepatu", 22)}

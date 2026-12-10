@@ -7,6 +7,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { compressImage, extOf } from "@/lib/compressImage";
 import { IMAGE_GUIDES, guideWarning, type GuideKind } from "@/lib/imageGuides";
 import ImageGuideNote from "./ImageGuideNote";
+import { useFileDrop, dropZoneTone } from "./useFileDrop";
 
 /** Folder foto (bukan logo transparan) yang diperkecil otomatis sebelum diunggah. */
 const COMPRESS_FOLDERS = new Set(["berita", "events", "beranda"]);
@@ -86,6 +87,7 @@ export default function ImageUpload({
   }
 
   const message = localError ?? error;
+  const { dragging, dropProps } = useFileDrop((files) => void onFile(files[0]), uploading);
 
   return (
     <div className="space-y-3">
@@ -121,10 +123,19 @@ export default function ImageUpload({
           </button>
         </div>
       ) : (
-        <label className={`flex ${box} ${boxWidth} w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 text-center text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-100`}>
-          {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-          <span className="text-[13.5px] font-medium">{uploading ? "Mengunggah..." : "Pilih gambar"}</span>
-          <span className="text-[11.5px] leading-snug text-slate-400">{g ? <>Ideal {g.ideal}<br />Maks 5 MB</> : <>JPG, PNG, WebP, GIF, SVG<br />Maks 5 MB</>}</span>
+        <label
+          {...dropProps}
+          className={`flex w-full ${boxWidth} cursor-pointer items-center justify-center rounded-lg border border-dashed px-4 py-6 text-center text-slate-500 transition-colors ${guide === "foto" || guide === "logo" ? box : "min-h-[132px]"} ${dropZoneTone(dragging)}`}
+        >
+          <span className="flex flex-col items-center gap-1.5">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-full ${dragging ? "bg-foni-navy/10" : "bg-white ring-1 ring-slate-200"}`}>
+              {uploading ? <Loader2 className="h-5 w-5 animate-spin text-foni-navy" /> : <ImagePlus className="h-5 w-5 text-slate-500" />}
+            </span>
+            <span className="text-[13.5px] font-semibold text-slate-700">
+              {uploading ? "Mengunggah..." : dragging ? "Lepaskan untuk mengunggah" : <>Seret gambar ke sini atau <span className="text-foni-navy underline underline-offset-2">pilih berkas</span></>}
+            </span>
+            <span className="text-[12px] leading-snug text-slate-400">{g ? `Ideal ${g.ideal} · maks 5 MB` : "JPG, PNG, WebP, GIF, SVG · maks 5 MB"}</span>
+          </span>
           <input
             ref={fileRef}
             type="file"
@@ -138,7 +149,7 @@ export default function ImageUpload({
 
       {message ? <p className="text-[12.5px] text-red-600">{message}</p> : null}
       {warn ? <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-800">{warn} Gambar tetap terunggah; ganti bila hasilnya kurang pas.</p> : null}
-      {guide ? <ImageGuideNote kind={guide} open={!url} /> : null}
+      {guide ? <ImageGuideNote kind={guide} /> : null}
     </div>
   );
 }

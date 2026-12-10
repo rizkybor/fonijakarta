@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Search, Send, Upload } from "lucide-react";
 import { Button, Notice, inputClass, textareaClass } from "@/components/admin/ui";
+import DropFileInput from "@/components/DropFileInput";
 
 export type RegisterAthlete = { id: string; name: string; gender: "L" | "P" | null; class: string | null; member_no: string | null; suggested: string | null; inactive: boolean };
 type State = { error?: string; ok?: string } | undefined;
@@ -52,10 +53,10 @@ export default function KlubRegisterForm({ athletes, action, paid, proofAccept }
         })}
       </ul>
       {paid ? (
-        <label className="block">
-          <span className="text-[13px] font-medium text-slate-800">Bukti bayar <span className="font-normal text-slate-400">(opsional, PDF/JPG/PNG maks 1,5 MB; satu bukti untuk semua atlet yang dipilih)</span></span>
-          <span className="mt-1 flex items-center gap-2"><Upload className="h-4 w-4 text-slate-400" /><input type="file" name="proof" accept={proofAccept} className="text-[13px]" /></span>
-        </label>
+        <div className="block">
+          <span className="text-[13px] font-medium text-slate-800">Bukti bayar <span className="font-normal text-slate-400">(opsional; satu bukti untuk semua atlet yang dipilih)</span></span>
+          <DropFileInput name="proof" accept={proofAccept} hint="PDF, JPG, atau PNG · maks 1,5 MB" />
+        </div>
       ) : null}
       <label className="block">
         <span className="text-[13px] font-medium text-slate-800">Catatan untuk panitia <span className="font-normal text-slate-400">(opsional)</span></span>
@@ -75,8 +76,8 @@ export function AttachProofForm({ action, proofAccept, count }: { action: (prev:
   useEffect(() => { if (state?.ok) router.refresh(); }, [state, router]);
   return (
     <form action={formAction} className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <input type="file" name="proof" accept={proofAccept} required className="text-[13px]" />
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-[240px] flex-1"><DropFileInput name="proof" accept={proofAccept} required size="sm" hint="PDF, JPG, atau PNG · maks 1,5 MB" ariaLabel="Bukti bayar" /></div>
         <Button type="submit" size="sm" variant="secondary" disabled={pending}>{pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Kirim bukti ({count} peserta)</Button>
       </div>
       {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}

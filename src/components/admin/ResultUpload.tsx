@@ -5,6 +5,7 @@ import { FileText, ImageIcon, Loader2, Paperclip, Sheet, X } from "lucide-react"
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { RESULT_ACCEPT, RESULT_MAX_BYTES, RESULT_MAX_COUNT, fmtSize, resultKind } from "@/lib/validations/results";
 import ImageGuideNote from "./ImageGuideNote";
+import { useFileDrop } from "./useFileDrop";
 
 type Item = { path: string; name: string; size: number; mime: string };
 
@@ -31,7 +32,7 @@ export default function ResultUpload({ eventId, name = "files" }: { eventId: str
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  async function onFiles(list: FileList | null) {
+  async function onFiles(list: FileList | File[] | null) {
     if (!list) return;
     setError(null);
     const files = Array.from(list);
@@ -56,14 +57,15 @@ export default function ResultUpload({ eventId, name = "files" }: { eventId: str
     setItems((it) => it.filter((x) => x.path !== item.path));
     try { await createBrowserSupabase().storage.from("hasil").remove([item.path]); } catch {}
   }
+  const { dragging, dropProps } = useFileDrop((f) => void onFiles(f), busy > 0);
   const Icon = (mime: string) => { const k = resultKind(mime); return k === "pdf" ? FileText : k === "image" ? ImageIcon : Sheet; };
 
   return (
     <div className="space-y-2">
       <input type="hidden" name={name} value={JSON.stringify(items)} />
-      <label className="flex cursor-pointer flex-wrap items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-white px-4 py-4 text-[13px] text-slate-600 transition-colors hover:border-foni-navy/40 hover:bg-foni-navy/[0.03]">
+      <label {...dropProps} className={`flex cursor-pointer flex-wrap items-center justify-center gap-2 rounded-md border border-dashed px-4 py-4 text-[13px] transition-colors ${dragging ? "border-foni-navy bg-foni-navy/5 text-foni-navy ring-2 ring-foni-navy/15" : "border-slate-300 bg-white text-slate-600 hover:border-foni-navy/40 hover:bg-foni-navy/[0.03]"}`}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
-        <span className="font-medium">{busy ? `Mengunggah ${busy} berkas…` : "Pilih berkas hasil"}</span>
+        <span className="font-medium">{busy ? `Mengunggah ${busy} berkas…` : dragging ? "Lepaskan untuk mengunggah" : "Pilih atau seret berkas hasil"}</span>
         <span className="text-[12px] text-slate-400">PDF, gambar, CSV/Excel · maks 2 MB/berkas · gambar besar dikompres otomatis</span>
         <input ref={input} type="file" multiple accept={Object.keys(RESULT_ACCEPT).join(",")} className="sr-only" disabled={busy > 0} onChange={(e) => onFiles(e.target.files)} />
       </label>

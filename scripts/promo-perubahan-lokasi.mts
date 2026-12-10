@@ -1,6 +1,6 @@
 /**
  * Pengumuman perubahan lokasi Pra Seleksi I (13 Desember 2026): GOR Ciracas tidak lagi digunakan;
- * lokasi baru BELUM diumumkan (diumumkan Kamis, 10 Desember 2026 pukul 20.00 WIB). Jangan tampilkan nama/alamat lokasi baru di sini.
+ * lokasi baru: Universitas Budi Luhur, Petukangan Utara - Jakarta Selatan (diumumkan Kamis, 10 Desember 2026).
  * Keluaran: feed 1080×1350, story 1080×1920, caption.md di assets/promo/perubahan-lokasi/ (gitignored).
  * Gaya selaras dengan scripts/promo-praseleksi.mts.
  * Jalankan: npx tsx scripts/promo-perubahan-lokasi.mts
@@ -8,7 +8,7 @@
 import sharp from "sharp";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { topoLines } from "../src/lib/topo";
-import { logoRow } from "./praseleksi-logos.mjs";
+import { bluLogo, logoRow } from "./praseleksi-logos.mjs";
 
 const OUT = "assets/promo/perubahan-lokasi";
 mkdirSync(OUT, { recursive: true });
@@ -29,7 +29,7 @@ const cal = (x: number, y: number) =>
   `<g transform="translate(${x} ${y})" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="32" height="28" rx="6"/><path d="M4 16 H36 M12 4 V11 M28 4 V11"/></g>`;
 
 const LAMA = { tempat: "GOR Ciracas", kota: "Jakarta Timur" };
-const UMUM = { hari: "Kamis, 10 Desember 2026", jam: "20.00 WIB" };
+const BARU = { tempat: "Universitas Budi Luhur", area: "Petukangan Utara - Jakarta Selatan" };
 const WAKTU = { tgl: "Minggu, 13 Desember 2026", jam: "06.00 WIB s.d. selesai" };
 
 /** Isi kartu lokasi (lama dicoret → baru) mulai y; kembalikan markup. Lebar kartu 860 di x=110. */
@@ -43,9 +43,9 @@ const locationCard = (y: number) => {
     <rect x="130" y="${y + 222}" width="820" height="246" rx="26" fill="#fff4e0"/>
     ${t(170, y + 274, 20, EYE, "LOKASI BARU", 800, 'letter-spacing="2.5"')}
     ${pin(166, y + 300, NAVY, 1.15)}
-    ${t(226, y + 336, 42, NAVY, "Diumumkan Kamis,", 800, 'letter-spacing="-0.5"')}
-    ${t(226, y + 386, 42, NAVY, "10 Desember 2026", 800, 'letter-spacing="-0.5"')}
-    <text x="226" y="${y + 434}" ${FONT}><tspan font-size="26" font-weight="800" fill="${EYE}">Pukul ${UMUM.jam}</tspan><tspan font-size="23" font-weight="500" fill="${TXT}" dx="8">· pantau akun FONI DKI &amp; Pengcab.</tspan></text>
+    ${t(226, y + 340, 42, NAVY, BARU.tempat, 800, 'letter-spacing="-0.5"')}${bluLogo(772, y + 254, 166)}
+    ${t(226, y + 392, 29, TXT, BARU.area, 600)}
+    ${t(226, y + 436, 23, SUB, "Ikuti petunjuk arah panitia di lokasi.", 500)}
     <rect x="150" y="${y + 500}" width="780" height="2" fill="${LINE}"/>
     ${cal(150, y + 528)}
     ${t(212, y + 552, 30, TXT, WAKTU.tgl, 700)}
@@ -61,8 +61,8 @@ const feed = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="1350"
   ${pill(178)}
   ${c(312, 76, TXT, "Pra Seleksi I", 700, 'letter-spacing="-2"')}
   ${c(398, 76, TXT, "pindah lokasi.", 700, 'letter-spacing="-2"')}
-  ${c(462, 28, SUB, "Tanggal dan waktu tetap. Lokasi baru diumumkan", 500)}
-  ${c(502, 28, SUB, "Kamis, 10 Desember 2026, pukul 20.00 WIB.", 500)}
+  ${c(462, 28, SUB, "Tanggal dan waktu tetap. Lokasi baru:", 500)}
+  ${c(502, 28, SUB, `${BARU.tempat}, ${BARU.area}.`, 500)}
   ${locationCard(560)}
   ${t(72, 1290, 22, MUTE, "FONI Pengprov DKI Jakarta", 600)}${t(1008, 1290, 22, MUTE, "fonijakarta.web.id", 600, 'text-anchor="end"')}
 </svg>`;
@@ -77,8 +77,8 @@ const story = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="1920
   ${c(712, 30, SUB, "Tanggal dan waktu tetap.", 500)}
   ${c(754, 30, SUB, "GOR Ciracas tidak lagi digunakan.", 500)}
   ${locationCard(830)}
-  ${c(1560, 28, TXT, "Nantikan info lokasi baru: Kamis, 10 Desember,", 700)}
-  ${c(1600, 28, TXT, "pukul 20.00 WIB.", 700)}
+  ${c(1560, 28, TXT, "Sampai jumpa di Universitas Budi Luhur,", 700)}
+  ${c(1600, 28, TXT, "Minggu, 13 Desember 2026.", 700)}
   ${c(1648, 24, SUB, "Bagikan info ini ke anggota klubmu.", 500)}
 </svg>`;
 
@@ -95,7 +95,7 @@ Yth. seluruh klub dan peserta Pra Seleksi I – Road to FORNAS IX 2027,
 Lokasi kegiatan berpindah. Tanggal dan waktu tetap.
 
 ❌ GOR Ciracas, Jakarta Timur tidak lagi digunakan
-📍 Lokasi baru akan diumumkan pada ${UMUM.hari} pukul ${UMUM.jam} melalui akun resmi FONI DKI Jakarta dan Pengcab di wilayahmu.
+📍 Lokasi baru: ${BARU.tempat}, ${BARU.area}
 
 📅 ${WAKTU.tgl}
 ⏰ ${WAKTU.jam}
@@ -135,8 +135,8 @@ console.log(`${OUT}/caption.md`);
     ${tx(L, 420, 23, MUTED, "Road to FORNAS IX 2027 · Labyrinth-O", 500)}
     ${lines(L, 486, 22, 33, INK, [
       "Kepada seluruh klub/komunitas dan peserta Pra Seleksi I, kami informasikan bahwa",
-      "lokasi kegiatan berpindah. Lokasi baru akan diumumkan pada Kamis, 10 Desember 2026",
-      "pukul 20.00 WIB. Hari, tanggal, waktu, dan ketentuan lomba tetap.",
+      "lokasi kegiatan berpindah ke Universitas Budi Luhur, Petukangan Utara - Jakarta",
+      "Selatan. Hari, tanggal, waktu, dan ketentuan lomba tetap.",
     ])}
 
     <rect x="${L}" y="600" width="410" height="290" rx="18" fill="none" stroke="${RULE}" stroke-width="2"/>
@@ -149,9 +149,9 @@ console.log(`${OUT}/caption.md`);
     <g fill="none" stroke="${ORANGE}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M${L + 428} 745 H${L + 468} M${L + 454} 731 L${L + 468} 745 L${L + 454} 759"/></g>
     <rect x="${L + 486}" y="600" width="${RX - L - 486}" height="290" rx="18" fill="${NAVY}"/>
     ${label(L + 522, 650, "Lokasi baru", ORANGE)}
-    ${lines(L + 522, 702, 34, 42, "#fff", ["Diumumkan Kamis,", "10 Desember 2026,"], 700)}
-    ${tx(L + 522, 786, 34, ORANGE, "pukul 20.00 WIB", 700)}
-    ${lines(L + 522, 830, 19, 27, "#d4d6ee", ["Melalui akun resmi FONI DKI Jakarta", "dan Pengcab di wilayahmu."])}
+    ${lines(L + 522, 708, 38, 46, "#fff", ["Universitas", "Budi Luhur"], 700)}${bluLogo(RX - 168, 650, 132, true)}
+    ${tx(L + 522, 800, 22, ORANGE, "Petukangan Utara", 700)}
+    ${tx(L + 522, 832, 22, ORANGE, "Jakarta Selatan", 700)}
 
     ${rule(934)}
     ${rows.map(([k, v], i) => {
@@ -176,7 +176,7 @@ console.log(`${OUT}/caption.md`);
     }).join("")}
 
     ${rule(1580)}
-    ${tx(L, 1630, 19, MUTED, "Jakarta, 9 Desember 2026", 400)}
+    ${tx(L, 1630, 19, MUTED, "Jakarta, 10 Desember 2026", 400)}
     ${tx(L, 1664, 21, INK, "Bidang Organisasi & Bidang Kompetisi", 700)}
     ${tx(L, 1692, 19, MUTED, "FONI Pengprov DKI Jakarta", 400)}
     ${tx(RX, 1692, 17, MUTED, "fonijakarta.web.id", 500, 'text-anchor="end"')}
