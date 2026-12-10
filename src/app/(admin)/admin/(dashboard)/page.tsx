@@ -13,8 +13,8 @@ import { Badge, ButtonLink, EmptyState, Notice, Panel, PanelHeader } from "@/com
 import { todayJakarta } from "@/lib/events";
 import { CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { fetchMaintenance } from "@/lib/maintenance";
-import { fetchActiveDelegations, fetchAthletesPerRegion, fetchClassIssues, fetchKlubGaps, fetchUpcomingEvents, type ActionItem } from "@/lib/dashboard";
-import { ActionPanel, ClassIssuesPanel, DelegationsPanel, RegionBarsPanel, UpcomingEventsPanel } from "@/components/admin/DashboardPanels";
+import { fetchActiveDelegations, fetchAthletesPerRegion, fetchClassIssues, fetchKlubGaps, fetchSeasonStandings, fetchSeasonYears, fetchUpcomingEvents, type ActionItem } from "@/lib/dashboard";
+import { ActionPanel, ClassIssuesPanel, DelegationsPanel, RegionBarsPanel, SeasonPanel, UpcomingEventsPanel } from "@/components/admin/DashboardPanels";
 import { countPendingReview } from "./events/data";
 import { eventAccess } from "./events/access";
 
@@ -25,12 +25,12 @@ type Stat = { label: string; href: string; icon: typeof Newspaper; value: number
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ forbidden?: string }>;
+  searchParams: Promise<{ forbidden?: string; musim?: string }>;
 }) {
   const session = await requireAdmin();
   if (session.role === "klub") redirect("/admin/klub-saya");
   if (session.role === "bendahara") redirect("/admin/bendahara");
-  const { forbidden } = await searchParams;
+  const { forbidden, musim } = await searchParams;
   if (session.role === "humas") return <HumasDashboard session={session} forbidden={Boolean(forbidden)} />;
   const scope = regionScope(session);
   const isProv = session.role === "superadmin" || session.role === "admin";
@@ -67,7 +67,11 @@ export default async function AdminDashboardPage({
   );
 
   const can = (k: Parameters<typeof hasPermission>[1]) => hasPermission(session, k);
-  const [stats, { data: pendingData }, upcoming, classIssues, klubGaps, delegations, eventReview, perRegion] = await Promise.all([
+  // Klasemen musim: Pengurus Provinsi (seluruh DKI) & Pengurus Cabang (wilayahnya; dikunci di database)
+  const showSeason = isProv || session.role === "cabang";
+  const thisYear = Number(today.slice(0, 4));
+  const seasonYear = /^\d{4}$/.test(musim ?? "") && Number(musim) >= 2000 && Number(musim) <= thisYear + 1 ? Number(musim) : thisYear;
+  const [stats, { data: pendingData }, upcoming, classIssues, klubGaps, delegations, eventReview, perRegion, season, seasonYears] = await Promise.all([
     Promise.all(statPromises),
     can("persetujuan.review") ? supabase.from("change_requests").select("*, klub(name, region)").eq("status", "pending").order("created_at").limit(5) : Promise.resolve({ data: [] }),
     fetchUpcomingEvents(supabase, session, 5),
@@ -76,6 +80,8 @@ export default async function AdminDashboardPage({
     can("delegasi.view") ? fetchActiveDelegations(supabase) : Promise.resolve([]),
     countPendingReview(session),
     isProv && can("atlet.view") ? fetchAthletesPerRegion(supabase) : Promise.resolve([]),
+    showSeason ? fetchSeasonStandings(supabase, seasonYear) : Promise.resolve(null),
+    showSeason ? fetchSeasonYears(supabase, thisYear) : Promise.resolve([] as number[]),
   ]);
   const pending = (pendingData ?? []) as ChangeRequestRow[];
 
@@ -148,6 +154,7 @@ export default async function AdminDashboardPage({
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
+        {showSeason ? <SeasonPanel data={season} years={seasonYears} scope={scope} /> : null}
         <UpcomingEventsPanel events={upcoming} scopeNote={scope ? `Jumlah peserta dari klub di ${scope}.` : undefined} />
         {can("persetujuan.review") ? <Panel>
           <PanelHeader
