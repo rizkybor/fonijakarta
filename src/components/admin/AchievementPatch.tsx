@@ -391,7 +391,7 @@ function Internasional({ uid, tier }: P) {
   </>;
 }
 
-/* 10. Legenda Orienteering DKI – gaya modern premium: siluet mawar kompas 8 arah (emas & holografis),
+/* 10. Jakarta Orienteer (Legend) – gaya modern premium: siluet mawar kompas 8 arah (emas & holografis),
    medali navy berbezel derajat, Monas emas, dan plakat LEGENDA. */
 function Legenda({ uid, fx }: P) {
   const C = 62, R = Math.PI / 180;
