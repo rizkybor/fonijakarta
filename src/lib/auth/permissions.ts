@@ -15,7 +15,7 @@ export type Permission = { key: PermissionKey; label: string; group: string; des
 
 export const PERMISSIONS: Permission[] = [
   { group: "Konten", key: "beranda.manage", label: "Tampilan situs", href: "/admin/beranda", description: "Mengatur bagian utama beranda (video atau slide gambar) dan wilayah yang tampil di Galeri peta serta Keanggotaan." },
-  { group: "Konten", key: "menu.manage", label: "Menu situs & maintenance", href: "/admin/menu", description: "Mengaktifkan mode maintenance (situs publik ditutup sementara) serta mengaktifkan dan menonaktifkan menu di situs publik (Profil, Berita, Event, Galeri, Galeri Peta, Keanggotaan, Hubungi Kami). Menu nonaktif hilang dari navigasi dan halamannya tidak bisa dibuka." },
+  { group: "Pengaturan situs", key: "menu.manage", label: "Menu situs & maintenance", href: "/admin/menu", description: "Mengaktifkan mode maintenance (situs publik ditutup sementara) serta mengaktifkan dan menonaktifkan menu di situs publik (Profil, Berita, Event, Galeri, Galeri Peta, Keanggotaan, Hubungi Kami). Menu nonaktif hilang dari navigasi dan halamannya tidak bisa dibuka." },
   { group: "Konten", key: "berita.manage", label: "Berita", href: "/admin/berita", description: "Menulis, mengubah, dan menghapus berita situs." },
   { group: "Konten", key: "events.manage", label: "Events & dokumen", href: "/admin/events", description: "Mengelola agenda event, dokumen internal, dan hasil lomba yang tampil di situs." },
   { group: "Konten", key: "events.own", label: "Event sendiri", href: "/admin/events", description: "Pengurus Cabang/Klub membuat dan mengelola event milik sendiri, termasuk peserta & registrasi ulang. Event tayang di situs setelah disetujui." },
