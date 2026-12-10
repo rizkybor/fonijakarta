@@ -119,6 +119,31 @@ body {
 /* progress bar navigasi */
 .admin-root .route-progress { position: fixed; top: 0; left: 0; z-index: 60; height: 2px; background: #faae47; box-shadow: 0 0 8px rgba(250, 174, 71, 0.7); transition: width 0.25s ease, opacity 0.3s ease; }
 
+/* ---------- Lencana atlet: animasi kategori Sangat Sulit (elite) & Puncak (legend) ---------- */
+.ap-elite { animation: ap-glow-elite 2.8s ease-in-out infinite; }
+.ap-legend { animation: ap-glow-legend 3.2s ease-in-out infinite; }
+@keyframes ap-glow-elite {
+  0%, 100% { filter: drop-shadow(0 4px 6px rgba(31, 42, 68, 0.22)) drop-shadow(0 0 2px rgba(245, 189, 69, 0.35)); }
+  50% { filter: drop-shadow(0 4px 6px rgba(31, 42, 68, 0.22)) drop-shadow(0 0 9px rgba(245, 189, 69, 0.9)); }
+}
+@keyframes ap-glow-legend {
+  0%, 100% { filter: drop-shadow(0 4px 6px rgba(31, 42, 68, 0.25)) drop-shadow(0 0 4px rgba(127, 233, 255, 0.6)); }
+  50% { filter: drop-shadow(0 4px 6px rgba(31, 42, 68, 0.25)) drop-shadow(0 0 13px rgba(177, 140, 255, 0.95)); }
+}
+/* kilau menyapu (di dalam SVG, dipotong mengikuti siluet lencana) */
+.ap-shine { animation: ap-shine 3.6s ease-in-out infinite; }
+@keyframes ap-shine { 0% { transform: translateX(-70px); } 45%, 100% { transform: translateX(210px); } }
+/* Legend: jarum kompas berayun & bintang berkelip */
+.ap-sway { transform-box: view-box; transform-origin: 60px 62px; animation: ap-sway 6s ease-in-out infinite; }
+@keyframes ap-sway { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(9deg); } 40% { transform: rotate(-6deg); } 60% { transform: rotate(3deg); } 75% { transform: rotate(-1deg); } }
+.ap-twinkle { transform-box: fill-box; transform-origin: center; animation: ap-twinkle 2.2s ease-in-out infinite; }
+@keyframes ap-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.15; transform: scale(0.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .ap-elite, .ap-legend { animation: none; filter: drop-shadow(0 4px 6px rgba(31, 42, 68, 0.22)); }
+  .ap-shine, .ap-sway, .ap-twinkle { animation: none; }
+  .ap-shine { display: none; }
+}
+
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 
 /* ---------- Situs publik: kursor & umpan balik interaksi (berlaku global) ---------- */
