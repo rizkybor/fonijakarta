@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
   Newspaper, CalendarDays, Map, Users, BadgeCheck, ClipboardCheck, ArrowRight, Plus, Trophy, KeyRound, Network, UserRound, ShieldCheck,
-  Images, Megaphone, LayoutTemplate, Handshake, CalendarRange,
+  Images, Megaphone, LayoutTemplate, Handshake, CalendarRange, Plane,
 } from "lucide-react";
 import { requireAdmin, regionScope, hasPermission, accountScope, canManageRoles, type AdminSession } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -13,6 +13,10 @@ import { Badge, ButtonLink, EmptyState, Notice, Panel, PanelHeader } from "@/com
 import { todayJakarta } from "@/lib/events";
 import { CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { fetchMaintenance } from "@/lib/maintenance";
+import { fetchActiveDelegations, fetchAthletesPerRegion, fetchClassIssues, fetchKlubGaps, fetchUpcomingEvents, type ActionItem } from "@/lib/dashboard";
+import { ActionPanel, ClassIssuesPanel, DelegationsPanel, RegionBarsPanel, UpcomingEventsPanel } from "@/components/admin/DashboardPanels";
+import { countPendingReview } from "./events/data";
+import { eventAccess } from "./events/access";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -62,17 +66,40 @@ export default async function AdminDashboardPage({
     count("galeripeta", (q) => (scope ? q.eq("region", scope) : q)).then((v) => ({ label: "Peta", href: "/admin/peta", icon: Map, value: v })),
   );
 
-  const [stats, { data: pendingData }] = await Promise.all([
+  const can = (k: Parameters<typeof hasPermission>[1]) => hasPermission(session, k);
+  const [stats, { data: pendingData }, upcoming, classIssues, klubGaps, delegations, eventReview, perRegion] = await Promise.all([
     Promise.all(statPromises),
-    supabase.from("change_requests").select("*, klub(name, region)").eq("status", "pending").order("created_at").limit(5),
+    can("persetujuan.review") ? supabase.from("change_requests").select("*, klub(name, region)").eq("status", "pending").order("created_at").limit(5) : Promise.resolve({ data: [] }),
+    fetchUpcomingEvents(supabase, session, 5),
+    can("atlet.view") ? fetchClassIssues(supabase, scope) : Promise.resolve([]),
+    can("klub.manage") ? fetchKlubGaps(supabase, scope) : Promise.resolve(null),
+    can("delegasi.view") ? fetchActiveDelegations(supabase) : Promise.resolve([]),
+    countPendingReview(session),
+    isProv && can("atlet.view") ? fetchAthletesPerRegion(supabase) : Promise.resolve([]),
   ]);
   const pending = (pendingData ?? []) as ChangeRequestRow[];
+
+  // ---- perlu tindakan ----
+  const regPending = upcoming.filter((e) => e.canManage && e.pending);
+  const invalid = classIssues.filter((i) => i.status === "invalid").length;
+  const actions: ActionItem[] = [
+    { label: "Pengajuan data atlet & klub", count: can("persetujuan.review") ? session.pendingCount : 0, href: "/admin/persetujuan", tone: "warning", hint: scope ? `Dari klub di ${scope}` : "Tambah, ubah, hapus atlet & profil klub" },
+    { label: "Event menunggu persetujuan", count: eventReview, href: "/admin/events?approval=pending", tone: "warning", hint: scope ? "Event klub di wilayah Anda" : "Event dari Pengurus Cabang & klub" },
+    { label: "Pendaftaran peserta menunggu konfirmasi", count: regPending.reduce((n, e) => n + e.pending, 0), href: regPending[0] ? `/admin/peserta/${regPending[0].id}#konfirmasi` : "/admin/peserta", tone: "warning", hint: regPending.map((e) => e.title).join(", ") },
+    { label: "Pengajuan umum", count: session.submissionCount, href: "/admin/pengajuan?status=pending", tone: "warning", hint: scope ? "Dari klub di wilayah Anda" : "Dari Pengurus Cabang" },
+    { label: "Laporan menunggu tinjauan", count: session.reportCount, href: "/admin/laporan?view=review&status=submitted", tone: "info" },
+    { label: "Atlet tidak sesuai kelas usianya", count: invalid, href: "/admin/atlet", tone: "danger", hint: "Perlu ganti kelas" },
+    { label: "Atlet segera harus naik kelas", count: classIssues.length - invalid, href: "/admin/atlet", tone: "info", hint: "Dalam 60 hari ke depan" },
+    { label: "Klub belum punya dokumen legalitas", count: klubGaps?.noLegal ?? 0, href: "/admin/klub?legal=0", tone: "info", hint: `dari ${klubGaps?.total ?? 0} klub` },
+    { label: "Klub belum punya akun", count: klubGaps?.noAccount ?? 0, href: "/admin/klub?account=0", tone: "info", hint: "Klub belum bisa mengajukan data sendiri" },
+  ];
 
   // ---- aksi cepat sesuai peran ----
   const quick = isProv
     ? [
-        { href: "/admin/berita/new", label: "Tulis berita", icon: Newspaper },
         { href: "/admin/events/new", label: "Tambah event", icon: CalendarDays },
+        { href: "/admin/berita/new", label: "Tulis berita", icon: Newspaper },
+        ...(can("delegasi.manage") ? [{ href: "/admin/delegasi/new", label: "Buat delegasi", icon: Plane }] : []),
         { href: "/admin/klub/new", label: "Tambah klub", icon: Users },
         { href: "/admin/sistem-poin", label: "Sistem poin", icon: Trophy },
         ...(accountScope(session) === "all" ? [{ href: "/admin/akun", label: "Kelola akun", icon: KeyRound }] : []),
@@ -80,6 +107,7 @@ export default async function AdminDashboardPage({
         ...(session.permissions.includes("pengurus.manage") ? [{ href: "/admin/pengurus", label: "Pengurus", icon: Network }] : []),
       ]
     : [
+        ...(eventAccess(session).own ? [{ href: "/admin/events/new", label: "Tambah event", icon: CalendarDays }] : []),
         { href: "/admin/klub/new", label: "Tambah klub", icon: Users },
         { href: "/admin/sdm/new", label: "Tambah tenaga ahli", icon: BadgeCheck },
         { href: "/admin/peta/new", label: "Tambah peta", icon: Map },
@@ -104,31 +132,7 @@ export default async function AdminDashboardPage({
         </div>
       ) : null}
 
-      {/* Perlu tindakan */}
-      {session.reportCount > 0 ? (
-        <div className="mb-3">
-          <Notice tone="info">
-            <span className="font-semibold">{session.reportCount} laporan</span> menunggu tinjauan Anda.{" "}
-            <Link href="/admin/laporan?view=review&status=submitted" className="font-semibold underline underline-offset-2">Buka Laporan</Link>
-          </Notice>
-        </div>
-      ) : null}
-      {session.submissionCount > 0 ? (
-        <div className="mb-3">
-          <Notice tone="warning">
-            <span className="font-semibold">{session.submissionCount} pengajuan</span> {scope ? "dari klub di wilayah Anda" : "dari cabang"} menunggu tinjauan.{" "}
-            <Link href="/admin/pengajuan?status=pending" className="font-semibold underline underline-offset-2">Buka Pengajuan</Link>
-          </Notice>
-        </div>
-      ) : null}
-      {pending.length > 0 ? (
-        <div className="mb-4">
-          <Notice tone="warning">
-            <span className="font-semibold">{session.pendingCount} pengajuan data atlet</span> dari akun klub menunggu persetujuan Anda.{" "}
-            <Link href="/admin/persetujuan" className="font-semibold underline underline-offset-2">Tinjau sekarang</Link>
-          </Notice>
-        </div>
-      ) : null}
+      <ActionPanel items={actions} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {stats.map((s) => (
@@ -144,7 +148,9 @@ export default async function AdminDashboardPage({
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Panel className="xl:col-span-2">
+        <div className="space-y-6 xl:col-span-2">
+        <UpcomingEventsPanel events={upcoming} scopeNote={scope ? `Jumlah peserta dari klub di ${scope}.` : undefined} />
+        {can("persetujuan.review") ? <Panel>
           <PanelHeader
             title="Pengajuan menunggu"
             description={scope ? `Dari klub di ${scope}.` : "Dari seluruh akun klub."}
@@ -165,8 +171,10 @@ export default async function AdminDashboardPage({
               ))}
             </ul>
           )}
-        </Panel>
+        </Panel> : null}
+        </div>
 
+        <div className="space-y-6">
         <Panel>
           <PanelHeader title="Aksi cepat" />
           <ul className="p-2">
@@ -181,6 +189,10 @@ export default async function AdminDashboardPage({
             ))}
           </ul>
         </Panel>
+        <ClassIssuesPanel issues={classIssues} showRegion={!scope} />
+        <DelegationsPanel items={delegations} scopeNote={scope ? `Jumlah atlet dari wilayah ${scope}.` : undefined} />
+        <RegionBarsPanel rows={perRegion} />
+        </div>
       </div>
     </>
   );
@@ -194,7 +206,8 @@ async function HumasDashboard({ session, forbidden }: { session: AdminSession; f
   const head = (table: string) => supabase.from(table).select("id", { count: "exact", head: true });
   const n = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
 
-  const [published, drafts, upcoming, albums, agenda, { data: latest }] = await Promise.all([
+  const since = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86_400_000).toISOString();
+  const [published, drafts, upcoming, albums, agenda, { data: latest }, nextEvents, resultsOut, delegDone] = await Promise.all([
     can("berita.manage") ? n(head("berita").eq("is_published", true)) : Promise.resolve(-1),
     can("berita.manage") ? n(head("berita").eq("is_published", false)) : Promise.resolve(-1),
     can("events.manage") ? n(head("events").gte("starts_at", today)) : Promise.resolve(-1),
@@ -203,7 +216,15 @@ async function HumasDashboard({ session, forbidden }: { session: AdminSession; f
     can("berita.manage")
       ? supabase.from("berita").select("id, title, is_published, published_at").order("published_at", { ascending: false }).limit(6)
       : Promise.resolve({ data: [] as { id: string; title: string; is_published: boolean; published_at: string }[] }),
+    fetchUpcomingEvents(supabase, session, 4),
+    n(head("events").gte("results_published_at", since)),
+    can("delegasi.view") ? n(head("delegations").eq("status", "completed").gte("updated_at", since)) : Promise.resolve(0),
   ]);
+  const actions: ActionItem[] = [
+    { label: "Draf berita belum terbit", count: Math.max(drafts, 0), href: "/admin/berita?status=draft", tone: "warning" },
+    { label: "Hasil event terbit 30 hari terakhir", count: resultsOut, href: "/admin/events?time=past", tone: "info", hint: "Bahan berita hasil lomba" },
+    { label: "Delegasi selesai 30 hari terakhir", count: delegDone, href: "/admin/delegasi", tone: "info", hint: "Bahan berita prestasi kontingen" },
+  ];
 
   const stats: Stat[] = ([
     { label: "Berita terbit", href: "/admin/berita?status=published", icon: Newspaper, value: published },
@@ -238,6 +259,7 @@ async function HumasDashboard({ session, forbidden }: { session: AdminSession; f
           </Notice>
         </div>
       ) : null}
+      <ActionPanel items={actions} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {stats.map((s) => (
           <Link key={s.label} href={s.href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-all hover:-translate-y-px hover:border-foni-navy/30 hover:shadow-md hover:shadow-foni-navy/5">
@@ -250,7 +272,9 @@ async function HumasDashboard({ session, forbidden }: { session: AdminSession; f
         ))}
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Panel className="xl:col-span-2">
+        <div className="space-y-6 xl:col-span-2">
+        <UpcomingEventsPanel events={nextEvents} />
+        <Panel>
           <PanelHeader title="Berita terbaru" description="Terbit maupun draf." actions={items.length ? <ButtonLink href="/admin/berita" variant="secondary" size="sm">Lihat semua</ButtonLink> : undefined} />
           {items.length === 0 ? (
             <EmptyState icon={<Newspaper />} title="Belum ada berita" description="Tulis berita pertama untuk ditampilkan di situs." />
@@ -270,7 +294,8 @@ async function HumasDashboard({ session, forbidden }: { session: AdminSession; f
             </ul>
           )}
         </Panel>
-        <Panel>
+        </div>
+        <Panel className="self-start">
           <PanelHeader title="Aksi cepat" />
           <ul className="p-2">
             {quick.map((q) => (

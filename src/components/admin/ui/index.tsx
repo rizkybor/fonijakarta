@@ -55,8 +55,8 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
 }
 
 /* ---------- Panel ---------- */
-export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(8,8,89,0.04)]", className)}>{children}</section>;
+export function Panel({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={cn("scroll-mt-20 rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(8,8,89,0.04)]", className)}>{children}</section>;
 }
 export function PanelHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (

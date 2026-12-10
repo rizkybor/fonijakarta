@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Paperclip, Plus, Wallet } from "lucide-react";
 import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -18,11 +19,11 @@ export const metadata: Metadata = { title: "Kas Pengprov" };
 
 type Tx = { id: string; tanggal: string; tipe: "pemasukan" | "pengeluaran"; kategori: string; keterangan: string; jumlah: number; pic: string | null; nota_url: string | null; kas_files: { count: number }[] };
 
-export default async function BendaharaPage({ searchParams }: { searchParams: Promise<{ q?: string; year?: string; tipe?: string; kategori?: string; deleted?: string }> }) {
+export default async function BendaharaPage({ searchParams }: { searchParams: Promise<{ q?: string; year?: string; tipe?: string; kategori?: string; bukti?: string; deleted?: string }> }) {
   const session = await requirePermission("kas.manage");
   // Tarik perubahan dari spreadsheet bila sinkron terakhir sudah lewat 3 menit
   await syncKasIfStale(session.userId).catch(() => null);
-  const { q, year, tipe, kategori, deleted } = await searchParams;
+  const { q, year, tipe, kategori, bukti, deleted } = await searchParams;
   const supabase = await createServerSupabase();
   const [{ data, error }, { data: syncRow }] = await Promise.all([
     supabase.from("kas_transactions").select("id, tanggal, tipe, kategori, keterangan, jumlah, pic, nota_url, kas_files(count)").order("tanggal").order("created_at"),
@@ -39,7 +40,15 @@ export default async function BendaharaPage({ searchParams }: { searchParams: Pr
   const thisYear = todayJakarta().slice(0, 4);
   const y = year === "semua" ? null : year && /^\d{4}$/.test(year) ? year : thisYear;
   const needle = q?.trim().toLowerCase();
+  const hasProof = (t: Tx) => Boolean(t.kas_files?.[0]?.count || t.nota_url);
+  const noProof = all.filter((t) => t.tipe === "pengeluaran" && !hasProof(t));
+  const month = todayJakarta().slice(0, 7);
+  const inMonth = all.filter((t) => t.tanggal.startsWith(month));
+  const monthIn = inMonth.filter((t) => t.tipe === "pemasukan").reduce((n, t) => n + Number(t.jumlah), 0);
+  const monthOut = inMonth.filter((t) => t.tipe === "pengeluaran").reduce((n, t) => n + Number(t.jumlah), 0);
+  const monthLabel = new Date(`${month}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
   const rows = withSaldo.filter((t) => (!y || t.tanggal.startsWith(y)) && (!tipe || t.tipe === tipe) && (!kategori || t.kategori === kategori)
+    && (bukti !== "0" || (t.tipe === "pengeluaran" && !hasProof(t))) && (bukti !== "1" || hasProof(t))
     && (!needle || `${t.keterangan} ${t.kategori} ${t.pic ?? ""}`.toLowerCase().includes(needle)));
   const masuk = rows.filter((t) => t.tipe === "pemasukan").reduce((n, t) => n + Number(t.jumlah), 0);
   const keluar = rows.filter((t) => t.tipe === "pengeluaran").reduce((n, t) => n + Number(t.jumlah), 0);
@@ -50,6 +59,7 @@ export default async function BendaharaPage({ searchParams }: { searchParams: Pr
     { name: "year", label: "Tahun", type: "select", options: [{ value: "semua", label: "Semua tahun" }, ...years.map((v) => ({ value: v, label: v }))] },
     { name: "tipe", label: "Tipe", type: "select", options: [{ value: "pemasukan", label: "Pemasukan" }, { value: "pengeluaran", label: "Pengeluaran" }] },
     { name: "kategori", label: "Kategori", type: "select", options: cats.map((c) => ({ value: c, label: c })) },
+    { name: "bukti", label: "Bukti", type: "select", options: [{ value: "1", label: "Ada bukti/nota" }, { value: "0", label: "Pengeluaran tanpa bukti" }] },
   ];
   const status = (syncRow?.value ?? { ok: null, at: null, error: null, rows: 0 }) as { ok: boolean | null; at: string | null; error: string | null; rows: number };
   const card = (label: string, value: number, tone: string, Icon: typeof Wallet, hint: string) => (
@@ -65,6 +75,13 @@ export default async function BendaharaPage({ searchParams }: { searchParams: Pr
       <SavedNotice show={Boolean(deleted)} message="Transaksi dihapus dan spreadsheet diperbarui." />
       {error ? <div className="mb-4"><Notice tone="danger">{/kas_transactions/.test(error.message) ? "Tabel buku kas belum ada. Jalankan migrasi 20261207004300_bendahara.sql di Supabase." : `Gagal memuat: ${error.message}`}</Notice></div> : null}
       <KasSyncPanel status={status} sheetUrl={kasSheetUrl} configured={sheetsConfigured()} serviceEmail={serviceAccountEmail()} />
+      <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[13px] text-slate-600">
+        <span className="font-semibold text-slate-800">Bulan ini ({monthLabel})</span>
+        <span>Masuk <b className="tabular-nums text-emerald-700">{formatRupiah(monthIn)}</b></span>
+        <span>Keluar <b className="tabular-nums text-rose-600">{formatRupiah(monthOut)}</b></span>
+        <span>{inMonth.length} transaksi</span>
+        {noProof.length ? <Link href="/admin/bendahara?year=semua&bukti=0" className="ml-auto inline-flex items-center gap-1 font-medium text-amber-700 hover:underline"><Paperclip className="h-3.5 w-3.5" /> {noProof.length} pengeluaran belum ada bukti/nota</Link> : <span className="ml-auto text-emerald-700">Semua pengeluaran sudah ada bukti</span>}
+      </div>
       <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
         {card("Saldo kas saat ini", saldoAkhir, saldoAkhir < 0 ? "bg-rose-50 text-rose-600" : "bg-foni-navy text-foni-orange", Wallet, "seluruh transaksi")}
         {card("Pemasukan", masuk, "bg-emerald-50 text-emerald-600", ArrowDownLeft, y ? `tahun ${y}${tipe || kategori || needle ? " · sesuai filter" : ""}` : "semua tahun")}
