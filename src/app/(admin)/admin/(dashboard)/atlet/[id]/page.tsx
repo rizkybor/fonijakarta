@@ -3,7 +3,10 @@ import { checkClass } from "@/lib/athleteClass";
 import { iofProfileUrl } from "@/lib/iof";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Phone, Mail, MapPin, CreditCard, CalendarDays, Flag, ClipboardList, IdCard, ExternalLink } from "lucide-react";
+import { ArrowLeft, Pencil, Phone, Mail, MapPin, CreditCard, CalendarDays, Flag, ClipboardList, IdCard, ExternalLink, Trophy, Award } from "lucide-react";
+import EventThumb from "@/components/admin/EventThumb";
+import { PARTICIPANT_STATUSES, type ParticipantStatus } from "@/lib/participants";
+import { RESULT_STATUSES } from "@/lib/validations/events";
 import { hasPermission, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
@@ -26,6 +29,10 @@ type DelegationRow = { id: string; bib: string | null; result_status: ResultStat
   delegations: { id: string; name: string; location: string | null; starts_at: string | null; status: string } | null;
   delegation_categories: { name: string; class: string } | null };
 
+type EventHistoryRow = { participant_id: string; event_id: string; title: string; starts_at: string | null; ends_at: string | null; location: string | null; image: string | null;
+  class: string | null; bib: string | null; status: string; checked_in_at: string | null; rank: number | null; result_time: string | null; result_status: string | null;
+  points: Record<string, number> | null; cert_code: string | null; results_published: boolean; klub_name: string | null };
+
 const fmtDate = (iso: string | null | undefined, withTime = false) => (withTime ? fmtDateTime(iso, { style: "long" }) : fmtDateLong(iso));
 const CR_TONE: Record<string, "warning" | "success" | "danger"> = { pending: "warning", approved: "success", rejected: "danger" };
 const RES_TONE: Record<ResultStatus, "neutral" | "success" | "warning" | "danger"> = { pending: "neutral", finish: "success", dnf: "warning", dsq: "danger", dns: "neutral" };
@@ -46,11 +53,12 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
   const supabase = await createServerSupabase();
   const scope = recapScope(session);
 
-  const [{ data: rec, error }, systems, deleg, crs] = await Promise.all([
+  const [{ data: rec, error }, systems, deleg, crs, evh] = await Promise.all([
     supabase.from("athlete_recap").select("*").eq("id", id).maybeSingle(),
     fetchActivePointSystems(supabase),
     supabase.from("delegation_athletes").select("id, bib, result_status, result_time, result_rank, notes, delegations(id, name, location, starts_at, status), delegation_categories(name, class)").eq("athlete_id", id),
     supabase.from("change_requests").select("*").eq("target_id", id).order("created_at", { ascending: false }).limit(20),
+    supabase.rpc("athlete_event_history", { p_athlete_id: id }),
   ]);
   const crEvents = await fetchStatusHistory("change_requests", ((crs.data ?? []) as { id: string }[]).map((c) => c.id));
   if (error) return <><PageHeader title="Detail atlet" /><Notice tone="danger">Gagal memuat: {error.message}. Pastikan migrasi database (lihat supabase/README.md) sudah dijalankan.</Notice></>;
@@ -65,6 +73,12 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
   const canSeeProfile = a.phone !== null || a.email !== null || a.birth_date !== null || a.address !== null || a.joined_at !== null || a.si_card !== null || a.notes !== null || a.birth_place !== null;
   const editHref = hasPermission(session, "klub.manage") && session.role !== "klub" ? `/admin/klub/${a.klub_id}/atlet/${a.id}` : session.role === "klub" ? `/admin/klub-saya/atlet/${a.id}` : null;
   const finishes = history.filter((h) => h.result_status === "finish");
+  // Riwayat event FONI DKI (migrasi 7400); null = fungsi belum ada
+  const events = evh.error ? null : ((evh.data ?? []) as EventHistoryRow[]);
+  const attended = (events ?? []).filter((e) => e.status === "checked_in");
+  const eventPodium = (events ?? []).filter((e) => e.rank != null && e.rank <= 3 && (e.result_status ?? "ok") === "ok").length;
+  const canOpenPeserta = hasPermission(session, "peserta.manage") && session.role !== "klub";
+  const systemName = new Map(systems.map((sys) => [sys.id, sys.name]));
   const podium = finishes.filter((h) => (h.result_rank ?? 99) <= 3).length;
 
   return (
@@ -90,18 +104,29 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
               {classCheck && classCheck.status !== "ok" ? (
                 <p className={`mt-2 rounded-md px-3 py-1.5 text-[12.5px] ${classCheck.status === "invalid" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{classCheck.message}</p>
               ) : null}
-              {a.iof_id ? (
-                <a href={iofProfileUrl(a.iof_id)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-0.5 text-[12px] font-semibold text-foni-navy hover:border-foni-navy/40 hover:bg-foni-navy/5">
-                  IOF ID {a.iof_id} <ExternalLink className="h-3 w-3" />
-                </a>
+              {a.member_no || a.iof_id ? (
+                <div className="mt-3 grid w-full grid-cols-2 gap-2 text-left">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                    <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">FiDi ID</div>
+                    <div className="mt-0.5 truncate font-mono text-[12.5px] font-semibold text-slate-800">{a.member_no ?? "–"}</div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                    <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">IOF ID</div>
+                    {a.iof_id ? (
+                      <a href={iofProfileUrl(a.iof_id)} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex max-w-full items-center gap-1 font-mono text-[12.5px] font-semibold text-foni-navy hover:underline" title="Profil di IOF Ranking">
+                        <span className="truncate">{a.iof_id}</span> <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    ) : <div className="mt-0.5 font-mono text-[12.5px] text-slate-400">–</div>}
+                  </div>
+                </div>
               ) : null}
               <div className="mt-3 text-[12.5px] text-slate-500">
                 <Link href={session.role === "klub" ? "/admin/klub-saya" : `/admin/klub/${a.klub_id}`} className="font-medium text-foni-navy hover:underline">{a.klub_name}</Link>
                 <span> · {a.region}</span>{a.klub_registered ? null : <span className="text-amber-600"> · klub belum terdaftar</span>}
               </div>
             </PanelBody>
-            <div className="grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100">
-              {[{ l: "Total poin", v: a.points_total }, { l: "Delegasi", v: a.delegation_count }, { l: "Terbaik", v: a.best_rank ? `#${a.best_rank}` : "–" }].map((t) => (
+            <div className={`grid ${events ? "grid-cols-4" : "grid-cols-3"} divide-x divide-slate-100 border-t border-slate-100`}>
+              {[...(events ? [{ l: "Event", v: events.length }] : []), { l: "Total poin", v: a.points_total }, { l: "Delegasi", v: a.delegation_count }, { l: "Terbaik", v: a.best_rank ? `#${a.best_rank}` : "–" }].map((t) => (
                 <div key={t.l} className="px-2 py-2.5 text-center"><div className="font-display text-[18px] leading-none text-foni-navy tabular-nums">{t.v}</div><div className="mt-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{t.l}</div></div>
               ))}
             </div>
@@ -141,6 +166,58 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
                 ))}
               </div>
             ) : null}
+          </Panel>
+
+          <Panel>
+            <PanelHeader title={`Riwayat event FONI DKI${events ? ` (${events.length})` : ""}`} description={events?.length ? `${attended.length} hadir · ${eventPodium} podium (peringkat 1–3)` : "Event yang diikuti atlet ini di FONI DKI Jakarta."} />
+            {events === null ? (
+              <div className="p-4"><Notice tone="info">Riwayat event belum aktif. Jalankan migrasi 20261210007400_athlete_event_history.sql.</Notice></div>
+            ) : events.length === 0 ? (
+              <EmptyState icon={<Trophy />} title="Belum pernah mengikuti event" description="Riwayat muncul setelah atlet terdaftar sebagai peserta event FONI DKI." />
+            ) : (
+              <TableWrap>
+                <Table className="min-w-[620px]">
+                  <thead><tr><Th>Event</Th><Th>Kelas</Th><Th className="hidden md:table-cell">BIB</Th><Th>Kehadiran</Th><Th>Hasil</Th><Th /></tr></thead>
+                  <tbody>
+                    {events.map((e) => {
+                      const st = PARTICIPANT_STATUSES[e.status as ParticipantStatus];
+                      const pts = Object.entries(e.points ?? {}).filter(([, v]) => Number(v) > 0);
+                      const resultOk = (e.result_status ?? "ok") === "ok";
+                      return (
+                        <tr key={e.participant_id} className={trClass}>
+                          <Td>
+                            <div className="flex items-center gap-3">
+                              <EventThumb src={e.image} alt={e.title} width={32} />
+                              <div className="min-w-0">
+                                <Link href={canOpenPeserta ? `/admin/peserta/${e.event_id}` : `/events/${e.event_id}`} className="font-medium text-slate-900 hover:text-foni-navy hover:underline">{e.title}</Link>
+                                <div className="text-[11.5px] text-slate-400">{[fmtDate(e.starts_at), e.location].filter((x) => x && x !== "–").join(" · ")}</div>
+                              </div>
+                            </div>
+                          </Td>
+                          <Td className="font-semibold">{e.class ?? "–"}</Td>
+                          <Td className="hidden md:table-cell tabular-nums">{e.bib ?? "–"}</Td>
+                          <Td>{st ? <Badge tone={st.tone}>{st.label}</Badge> : <Badge tone="neutral">{e.status}</Badge>}</Td>
+                          <Td>
+                            {e.rank != null || (e.result_status && !resultOk) ? (
+                              <>
+                                <Badge tone={!resultOk ? "warning" : e.rank != null && e.rank <= 3 ? "success" : "info"}>
+                                  {resultOk ? `#${e.rank}${e.result_time ? ` · ${fmtTime(e.result_time)}` : ""}` : (RESULT_STATUSES[e.result_status as keyof typeof RESULT_STATUSES] ?? e.result_status)}
+                                </Badge>
+                                {pts.length ? <div className="mt-1 text-[11px] text-slate-500">{pts.map(([k, v]) => `+${v} ${systemName.get(k) ?? "poin"}`).join(" · ")}</div> : null}
+                                {!e.results_published ? <div className="mt-1 text-[11px] text-amber-600">Hasil belum diterbitkan</div> : null}
+                              </>
+                            ) : <span className="text-[12px] text-slate-400">{e.results_published ? "–" : "Belum ada hasil"}</span>}
+                          </Td>
+                          <Td align="right">
+                            {e.cert_code ? <a href={`/sertifikat/${e.cert_code}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-foni-navy hover:underline" title="Lihat sertifikat"><Award className="h-3.5 w-3.5" /> Sertifikat</a> : null}
+                          </Td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              </TableWrap>
+            )}
           </Panel>
 
           <Panel>
