@@ -269,10 +269,12 @@ export const GUIDE: GuideSection[] = [
     summary: "Pengajuan perubahan dari akun klub: tambah, ubah, hapus atlet (termasuk IOF ID), dan perubahan profil klub (nama, logo, banner, kontak, susunan pengurus).",
     steps: [
       "Buka Persetujuan atlet; pengajuan yang menunggu tampil paling atas.",
-      "Periksa detail yang diajukan, lalu klik Setujui untuk menerapkannya langsung ke data, atau Tolak dengan alasan.",
+      "Saring dengan filter Jenis, Wilayah, dan Klub bila pengajuan banyak.",
+      "Periksa tiap kartu: badge warna menunjukkan jenisnya (hijau Tambah atlet, biru Ubah atlet, merah Hapus atlet, ungu Ubah profil klub). Ubah atlet dan Ubah profil klub menampilkan tabel Sebelum → Sesudah berisi data yang berubah saja; baris Jika disetujui menjelaskan akibatnya.",
+      "Klik Setujui untuk menerapkannya langsung ke data, atau Tolak dengan alasan. Untuk beberapa sekaligus, centang kartunya lalu klik Setujui (n) / Tolak (n) di bilah atas.",
       "Pengaju mendapat notifikasi atas keputusan Anda.",
     ],
-    tips: ["Cabang hanya melihat pengajuan dari klub di wilayahnya."],
+    tips: ["Cabang hanya melihat pengajuan dari klub di wilayahnya.", "Cukup satu peninjau: Pengcab wilayah klub atau Pengprov. Pengajuan yang sudah ditinjau salah satunya tidak perlu ditinjau lagi."],
   },
   {
     id: "pengajuan", title: "Pengajuan", roles: ["superadmin", "admin", "cabang", "klub"], href: "/admin/pengajuan",

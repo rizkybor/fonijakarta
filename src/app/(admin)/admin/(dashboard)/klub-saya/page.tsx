@@ -13,6 +13,7 @@ import ActionButton from "@/components/admin/ActionButton";
 import RowLink from "@/components/admin/RowLink";
 import RequestCard from "@/components/admin/RequestCard";
 import { fetchStatusHistory } from "@/lib/audit";
+import { fetchCurrentData } from "@/lib/changeRequestView";
 import { Badge, ButtonLink, EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, trClass } from "@/components/admin/ui";
 import type { AthleteRow, KlubRow } from "@/lib/validations/klub";
 import { ATHLETE_WITH_POINTS, fetchActivePointSystems, pointsBySystem, withPointsFallback } from "@/lib/points";
@@ -44,8 +45,11 @@ export default async function KlubSayaPage({
   const athletes = (athletesData ?? []) as AthleteRow[];
   const births = await fetchBirthDates(supabase, athletes.map((a) => a.id));
   const checks = new Map(athletes.map((a) => [a.id, checkClass(a.class, births.get(a.id))]));
-  const requests = (requestsData ?? []) as ChangeRequestRow[];
-  const events = await fetchStatusHistory("change_requests", requests.map((c) => c.id));
+  const requests = ((requestsData ?? []) as ChangeRequestRow[]).map((r) => ({ ...r, klub: klub ? { name: klub.name, region: klub.region } : null }));
+  const [events, current] = await Promise.all([
+    fetchStatusHistory("change_requests", requests.map((c) => c.id)),
+    fetchCurrentData(supabase, requests.filter((r) => r.status === "pending")),
+  ]);
   const pendingTargets = new Set(requests.filter((r) => r.status === "pending").map((r) => r.target_id).filter(Boolean));
 
   const legalDocs = klub ? await fetchLegalDocs(supabase, klub.id) : null;
@@ -136,6 +140,7 @@ export default async function KlubSayaPage({
               cr={cr}
               index={i + 1}
               history={events.filter((e) => e.entity_id === cr.id)}
+              current={current.get(cr.id)}
               actions={cr.status === "pending" ? (
                 <ActionButton action={cancelRequest.bind(null, cr.id)} title="Batalkan pengajuan?" confirm="Pengajuan dihapus dan tidak akan ditinjau." confirmLabel="Ya, batalkan"><X className="h-3.5 w-3.5" /> Batalkan</ActionButton>
               ) : null}
