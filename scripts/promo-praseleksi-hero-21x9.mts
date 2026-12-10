@@ -164,7 +164,5 @@ for (const [i, svg] of slides.entries()) {
   const file = `${OUT}/slide-${i + 1}.jpg`;
   const raw = await sharp(Buffer.from(svg), { density: 96 }).resize(W, H).png().toBuffer();
   writeFileSync(file, await sharp(raw).flatten({ background: NAVY }).jpeg({ quality: 78, mozjpeg: true, progressive: true }).toBuffer());
-  // Pratinjau potongan ponsel 4:3 (tidak untuk diunggah)
-  writeFileSync(`${OUT}/.preview-ponsel-${i + 1}.jpg`, await sharp(raw).extract({ left: 450, top: 0, width: 1200, height: 900 }).resize(600).jpeg({ quality: 70 }).toBuffer());
   console.log(file.padEnd(52), `${Math.round(statSync(file).size / 1024)} KB`);
 }
