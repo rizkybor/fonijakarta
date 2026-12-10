@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Pencil, Phone, Mail, MapPin, CreditCard, CalendarDays, Flag, ClipboardList, IdCard, ExternalLink, Trophy, Award } from "lucide-react";
 import EventThumb from "@/components/admin/EventThumb";
+import AchievementBadges from "@/components/admin/AchievementBadges";
+import { computeAchievements } from "@/lib/achievements";
 import { PARTICIPANT_STATUSES, type ParticipantStatus } from "@/lib/participants";
 import { RESULT_STATUSES } from "@/lib/validations/events";
 import { hasPermission, requirePermission } from "@/lib/auth/admin";
@@ -79,6 +81,11 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
   const eventPodium = (events ?? []).filter((e) => e.rank != null && e.rank <= 3 && (e.result_status ?? "ok") === "ok").length;
   const canOpenPeserta = hasPermission(session, "peserta.manage") && session.role !== "klub";
   const systemName = new Map(systems.map((sys) => [sys.id, sys.name]));
+  const achievements = computeAchievements({
+    events: events ?? [],
+    delegations: history.map((h) => ({ starts_at: h.delegations?.starts_at ?? null, result_status: h.result_status, result_rank: h.result_rank, name: h.delegations?.name ?? "" })),
+    iofId: a.iof_id,
+  });
   const podium = finishes.filter((h) => (h.result_rank ?? 99) <= 3).length;
 
   return (
@@ -153,6 +160,8 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
         </div>
 
         <div className="space-y-5 xl:col-span-2">
+          <AchievementBadges items={achievements} note={events === null ? "Lencana dari riwayat event belum aktif (migrasi 7400)." : undefined} />
+
           <Panel>
             <PanelHeader title="Poin" description={systems.length ? "Mengikuti sistem poin yang aktif." : "Belum ada sistem poin aktif."} />
             {systems.length ? (
