@@ -91,9 +91,9 @@ export function computeAchievements(input: { events: EventResult[]; delegations:
   // 1. Juara 1 (bertingkat: 2 / 5 / 10 kali)
   {
     const l = ladder(wins.length, STEPS.juara);
-    out.push({ key: "juara", title: "Juara 1", description: `Meraih peringkat 1 (finis sah) di event FONI DKI. ${tiersText(STEPS.juara)}`, icon: "crown", tier: l.tier, earned: l.earned,
+    out.push({ key: "juara", title: "Juara 1", description: `Meraih peringkat 1 di event FONI DKI. ${tiersText(STEPS.juara)}`, icon: "crown", tier: l.tier, earned: l.earned,
       progress: { value: wins.length, target: l.target }, earnedAt: at(wins[STEPS.juara[0] - 1]), count: wins.length,
-      steps: ladderSteps(wins.length, STEPS.juara, (k) => `${k}× juara 1 (finis sah)`) });
+      steps: ladderSteps(wins.length, STEPS.juara, (k) => `${k}× juara 1`) });
   }
   // 2. Hattrick: juara 1 di 3 event berurutan yang diikuti
   {
@@ -143,11 +143,11 @@ export function computeAchievements(input: { events: EventResult[]; delegations:
     progress: { value: input.iofId ? 1 : 0, target: 1 }, earnedAt: null,
     steps: one("Memiliki IOF ID yang tercantum di profil atlet", Boolean(input.iofId)) });
 
-  // 10. Legenda Orienteering DKI – lencana tertinggi: kumpulkan ≥ 6 dari 8 lencana prestasi lain (IOF tidak dihitung).
+  // 10. Jakarta Orienteer – lencana tertinggi: kumpulkan ≥ 6 dari 8 lencana prestasi lain (IOF tidak dihitung).
   {
     const pool = out.filter((a) => a.key !== "iof");
     const n = pool.filter((a) => a.earned).length, need = 6;
-    out.push({ key: "legenda", title: "Legenda Orienteering DKI", description: `Lencana tertinggi: kumpulkan minimal ${need} dari ${pool.length} lencana prestasi lain (Delegasi Internasional tidak dihitung).`, icon: "star", tier: "legend", earned: n >= need,
+    out.push({ key: "legenda", title: "Jakarta Orienteer", description: `Lencana tertinggi: kumpulkan minimal ${need} dari ${pool.length} lencana prestasi lain (Delegasi Internasional tidak dihitung).`, icon: "star", tier: "legend", earned: n >= need,
       progress: { value: Math.min(n, need), target: need }, earnedAt: null, count: n,
       steps: one(`Kumpulkan minimal ${need} dari ${pool.length} lencana prestasi lain (tingkat Perunggu sudah dihitung)`, n >= need) });
   }
