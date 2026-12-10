@@ -22,6 +22,7 @@ import { fetchLegalDocs } from "@/lib/klubLegalServer";
 import ActionButton from "@/components/admin/ActionButton";
 import AuditTrail from "@/components/admin/AuditTrail";
 import ReadOnlyNotice from "@/components/admin/ReadOnlyNotice";
+import AthleteIds from "@/components/admin/AthleteIds";
 
 const FIDI_DELETE_NOTE = "Nomor FiDi atlet ini hangus dan tidak dipakai lagi. Untuk atlet yang berhenti atau pindah, ubah statusnya menjadi Nonaktif. Atlet yang sudah pernah ikut event tidak bisa dihapus.";
 
@@ -102,7 +103,7 @@ export default async function EditKlubPage({
                 ) : athletes.map((a, i) => (
                   <RowLink key={a.id} href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={trClass}>
                     <IndexTd n={i + 1} />
-                    <Td><span className="flex items-center gap-2.5"><Avatar src={a.photo} alt="" size={32} className="rounded-lg" /><span className="font-medium text-slate-900">{a.name}</span></span></Td>
+                    <Td><span className="flex items-center gap-2.5"><Avatar src={a.photo} alt="" size={32} className="rounded-lg" /><span className="min-w-0"><span className="block font-medium text-slate-900">{a.name}</span><AthleteIds fidi={a.member_no} iof={a.iof_id} /></span></span></Td>
                     <Td>{a.gender}</Td>
                     <Td>{a.class}</Td>
                   <Td><AgeCell check={checks.get(a.id) ?? null} action={(() => { const c = checks.get(a.id); return c && c.status !== "ok" ? <ActionButton action={setAthleteClass.bind(null, klub.id, a.id, c.suggested)} title={`Ganti kelas ${a.name}?`} confirm={`Kelas ${a.class} diganti menjadi ${c.suggested}. ${c.message}`} confirmLabel={`Ganti ke ${c.suggested}`} variant="secondary">Ganti kelas</ActionButton> : null; })()} /></Td>
