@@ -20,7 +20,7 @@ export function KlubAchievementSummary({ athletes, byAthlete, className = "" }: 
     .map((t) => {
       const holders = per.flatMap((a) => a.earned.filter((e) => e.key === t.key).map((e) => ({ name: a.name, tier: e.tier })))
         .sort((x, y) => RANK[y.tier] - RANK[x.tier]);
-      return { key: t.key, title: t.title, holders, best: holders[0]?.tier };
+      return { key: t.key, title: t.title, holders, best: holders[0]?.tier, tiered: t.steps.length > 1 };
     })
     .sort((x, y) => (y.holders.length ? 1 : 0) - (x.holders.length ? 1 : 0));
 
@@ -35,7 +35,7 @@ export function KlubAchievementSummary({ athletes, byAthlete, className = "" }: 
       <ul className="flex flex-wrap items-end gap-x-3 gap-y-2">
         {byType.map((t) => (
           <li key={t.key} className="relative"
-            title={t.holders.length ? `${t.title}\n${t.holders.map((h) => `• ${h.name} (${tierLabel(h.tier)})`).join("\n")}` : `${t.title}: belum ada atlet yang meraih`}>
+            title={t.holders.length ? `${t.title}\n${t.holders.map((h) => `• ${h.name}${t.tiered ? ` (${tierLabel(h.tier)})` : ""}`).join("\n")}` : `${t.title}: belum ada atlet yang meraih`}>
             <AchievementPatch a={{ key: t.key, title: t.title, tier: t.best ?? "bronze", earned: t.holders.length > 0 }} size={40} uid={`klub-${t.key}`} />
             {t.holders.length ? (
               <span className="absolute -right-1.5 top-0 rounded-full bg-foni-navy px-1 text-[9.5px] font-bold leading-4 text-white ring-2 ring-slate-50">{t.holders.length}</span>
