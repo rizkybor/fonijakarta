@@ -138,9 +138,16 @@ body {
 @keyframes ap-sway { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(9deg); } 40% { transform: rotate(-6deg); } 60% { transform: rotate(3deg); } 75% { transform: rotate(-1deg); } }
 .ap-twinkle { transform-box: fill-box; transform-origin: center; animation: ap-twinkle 2.2s ease-in-out infinite; }
 @keyframes ap-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.15; transform: scale(0.4); } }
+.ap-showcase-in { animation: ap-pop .55s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes ap-pop { from { opacity: 0; transform: scale(.6) rotate(-8deg); } to { opacity: 1; transform: none; } }
+.ap-float { animation: ap-float 4s ease-in-out .55s infinite; }
+@keyframes ap-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.ap-spin-slow { animation: ap-spin 60s linear infinite; }
+.ap-holo { animation: ap-spin 14s linear infinite; }
+@keyframes ap-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .ap-elite, .ap-legend { animation: none; filter: drop-shadow(0 4px 6px rgba(31, 42, 68, 0.22)); }
-  .ap-shine, .ap-sway, .ap-twinkle { animation: none; }
+  .ap-shine, .ap-sway, .ap-twinkle, .ap-showcase-in, .ap-float, .ap-spin-slow, .ap-holo { animation: none; }
   .ap-shine { display: none; }
 }
 
