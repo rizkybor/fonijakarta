@@ -1,5 +1,6 @@
 import type { Achievement, Tier } from "@/lib/achievements";
 import AchievementPatch from "./AchievementPatch";
+import AchievementShowcase from "./AchievementShowcase";
 import { tierLabel } from "@/lib/achievements";
 import { fmtDate } from "@/lib/datetime";
 
@@ -31,10 +32,10 @@ export default function AchievementBadges({ items, note }: { items: Achievement[
   );
 }
 
-/** Tooltip sederhana "cara meraih" (CSS murni): muncul saat hover, atau saat lencana difokus/di-tap. */
+/** Tooltip "cara meraih" (CSS murni) saat hover/fokus; klik membuka modal showcase. */
 function BadgeTip({ a, children }: { a: Achievement; children: React.ReactNode }) {
   return (
-    <span tabIndex={0} aria-label={`${a.title}: cara meraih`} className="group/tip relative inline-flex cursor-help rounded outline-none focus-visible:ring-2 focus-visible:ring-foni-orange">
+    <AchievementShowcase a={a}>
       {children}
       <span role="tooltip"
         className="pointer-events-none invisible absolute top-full left-1/2 z-30 mt-1.5 w-52 -translate-x-1/2 rounded-md border border-foni-navy bg-white px-2.5 py-2 text-left text-xs leading-snug text-slate-700 opacity-0 shadow-md transition-opacity group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:visible group-focus-within/tip:opacity-100 sm:w-56">
@@ -53,7 +54,7 @@ function BadgeTip({ a, children }: { a: Achievement; children: React.ReactNode }
         ) : null}
         {!a.earned ? <span className="mt-1 block text-slate-500">Progres: {a.progress.value}/{a.progress.target}</span> : null}
       </span>
-    </span>
+    </AchievementShowcase>
   );
 }
 
