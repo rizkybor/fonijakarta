@@ -8,6 +8,9 @@ import PageHeader from "@/components/admin/PageHeader";
 import ExportButtons from "@/components/admin/ExportButtons";
 import Avatar from "@/components/Avatar";
 import { AgeCell, ClassAgeNotice, checkClass, fetchBirthDates } from "@/components/admin/ClassAge";
+import FidiLink from "@/components/admin/FidiLink";
+import { fetchFidiMissing } from "@/lib/fidi";
+import { klubMissing, klubIncompleteMsg, type KlubProfileFields } from "@/lib/klubProfile";
 import SavedNotice from "@/components/admin/SavedNotice";
 import DeleteButton from "@/components/admin/DeleteButton";
 import RowLink from "@/components/admin/RowLink";
@@ -58,9 +61,10 @@ export default async function EditKlubPage({
   const klub = klubData as KlubRow;
   assertRegion(session, klub.region);
   const athletes = (athletesData ?? []) as AthleteRow[];
-  const births = await fetchBirthDates(supabase, athletes.map((a) => a.id));
+  const [births, fidiGaps] = await Promise.all([fetchBirthDates(supabase, athletes.map((a) => a.id)), fetchFidiMissing(supabase, athletes)]);
   const checks = new Map(athletes.map((a) => [a.id, checkClass(a.class, births.get(a.id))]));
   const ownsKlub = canManageRow(session, klub.created_by);
+  const klubGaps = klubMissing({ ...klub, ...(privData ?? {}) } as KlubProfileFields);
   const legalDocs = await fetchLegalDocs(supabase, klub.id);
 
   // Lencana atlet: hasil event seluruh atlet klub (migrasi 7500) + riwayat delegasi
@@ -90,6 +94,7 @@ export default async function EditKlubPage({
       <SavedNotice show={Boolean(saved)} />
       {ownsKlub ? null : <ReadOnlyNotice what="Profil klub ini" />}
       {athletes.length && achievementsReady ? <KlubAchievementSummary className="mb-5" athletes={athletes} byAthlete={achievements} /> : null}
+      {session.role === "cabang" && klubGaps.length ? <div className="mb-4"><Notice tone="warning">{klubIncompleteMsg(klubGaps, "cabang")} Isi di form klub (Profil &amp; kontak, Susunan pengurus klub).</Notice></div> : null}
       {legalDocs && legalDocs.length === 0 ? <div className="mb-4"><Notice tone="warning"><b>Dokumen legalitas belum diunggah.</b> Unggah di panel Dokumen legalitas di bawah.</Notice></div> : null}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -133,7 +138,7 @@ export default async function EditKlubPage({
                     {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                     <Td align="right">
                       <div className="flex items-center justify-end gap-0.5">
-                        <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm", "px-2")} title="Unduh FiDi (PDF)" aria-label="Unduh FiDi"><IdCard className="h-3.5 w-3.5" /></a>
+                        <FidiLink href={`/admin/atlet/${a.id}/kartu`} missing={fidiGaps.get(a.id) ?? []} className={buttonClass("ghost", "sm", "px-2")} title="Unduh FiDi (PDF)"><IdCard className="h-3.5 w-3.5" /></FidiLink>
                         {canManageRow(session, a.created_by) ? <>
                           <Link href={`/admin/klub/${klub.id}/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ubah atlet" aria-label="Ubah atlet"><Pencil className="h-3.5 w-3.5" /></Link>
                           <DeleteButton label={a.name} action={deleteAthlete.bind(null, klub.id, a.id)} note={FIDI_DELETE_NOTE} iconOnly />

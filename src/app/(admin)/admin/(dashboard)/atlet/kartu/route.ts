@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { athleteCard, batchFilename, BATCH_LIMIT, buildMany, mergeCards, pdfResponse, zipCards, zipResponse, type AthleteCardRow } from "@/lib/idcard";
 import { recapScope } from "../data";
+import { fidiBlockedResponse, fidiMissing } from "@/lib/fidi";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -10,6 +11,8 @@ export const maxDuration = 60;
 /**
  * Unduh FIDI massal. Query: ids=<uuid>&ids=... (pilihan) atau klub=<uuid> (semua atlet klub),
  * mode=zip (PDF per orang dalam folder wilayah/klub) | pdf (satu PDF gabungan). Cakupan sama dengan Rekap atlet.
+ * Atlet yang datanya belum lengkap (lihat lib/fidi.ts) tidak dibuatkan FiDi: tampil daftar dulu,
+ * lalu tombol "lanjutkan" (lengkap=1) mengunduh atlet yang sudah lengkap saja.
  */
 export async function GET(req: Request) {
   const session = await requirePermission("atlet.view");
@@ -28,8 +31,19 @@ export async function GET(req: Request) {
   if (scope.klubId) q = q.eq("klub_id", scope.klubId);
   const { data, error } = await q;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  const rows = ((data ?? []) as AthleteCardRow[]).filter((a) => a.member_no);
-  if (rows.length === 0) return NextResponse.json({ error: "Tidak ada atlet yang bisa diunduh." }, { status: 404 });
+  const all = ((data ?? []) as AthleteCardRow[]).filter((a) => a.member_no);
+  if (all.length === 0) return NextResponse.json({ error: "Tidak ada atlet yang bisa diunduh." }, { status: 404 });
+  const incomplete = all.map((a) => ({ a, missing: fidiMissing(a) })).filter((x) => x.missing.length);
+  const rows = all.filter((a) => fidiMissing(a).length === 0);
+  if (incomplete.length && (rows.length === 0 || !url.searchParams.has("lengkap"))) {
+    const next = new URL(url); next.searchParams.set("lengkap", "1");
+    return fidiBlockedResponse({
+      title: rows.length ? `${incomplete.length} dari ${all.length} atlet belum lengkap datanya` : "Belum ada atlet yang datanya lengkap",
+      rows: incomplete.map(({ a, missing }) => ({ name: a.name, missing, href: `/admin/atlet/${a.id}` })),
+      continueHref: rows.length ? `${next.pathname}${next.search}` : undefined,
+      continueLabel: `Unduh FiDi ${rows.length} atlet yang sudah lengkap`,
+    });
+  }
 
   const people = rows.map(athleteCard);
   const pdfs = await buildMany(people);

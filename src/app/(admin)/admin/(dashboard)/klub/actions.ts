@@ -10,6 +10,7 @@ import { athleteFormSchema, klubSchema, splitAthleteInput, splitKlubInput, type 
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
 import { checkClass } from "@/lib/athleteClass";
+import { fetchKlubMissing, klubIncompleteMsg } from "@/lib/klubProfile";
 import { LEGAL_ACCEPT, LEGAL_MAX_BYTES, LEGAL_MAX_FILES } from "@/lib/klubLegal";
 import { ATHLETE_HISTORY_MSG, KLUB_HISTORY_MSG, athleteHasHistory, isHistoryBlock } from "@/lib/athleteDelete";
 
@@ -148,6 +149,11 @@ export async function createAthlete(klubId: string, _prev: AthleteFormState, for
   const { base, profile } = splitAthleteInput(data);
 
   const supabase = await createServerSupabase();
+  // Pengurus Cabang hanya boleh menambah atlet ke klub yang profilnya sudah lengkap.
+  if (session.role === "cabang") {
+    const missing = await fetchKlubMissing(supabase, klubId);
+    if (missing.length) return { error: klubIncompleteMsg(missing, "cabang") };
+  }
   const systems = await fetchActivePointSystems(supabase);
   const { points, error: pointsErr } = readPointsFromForm(formData, systems);
   if (pointsErr) return { error: pointsErr };

@@ -434,7 +434,7 @@ export const GUIDE: GuideSection[] = [
       "Nomor anggota: FIDI-A-<wilayah>-<urut> untuk atlet dan FIDI-S-<wilayah>-<urut> untuk tenaga ahli; kode wilayah P Pusat, U Utara, B Barat, S Selatan, T Timur, K Kepulauan Seribu. Diberikan otomatis saat data dibuat dan tidak berubah.",
       "Nomor FiDi permanen: tidak bergeser bila ada atlet lain yang dihapus, dan nomor atlet yang dihapus hangus (tidak dipakai lagi). Kode wilayah adalah wilayah klub saat atlet pertama kali didaftarkan; nomor tidak berubah bila klub atau atlet pindah wilayah.",
       "Lengkapi foto (persegi, wajah jelas) sebelum mencetak; tanpa foto kartu memakai siluet. Nama yang sangat panjang otomatis disingkat nama belakangnya; nama lengkap tetap tampil di halaman verifikasi saat QR dipindai.",
-      "Unduh ulang kartu bila data atlet berubah (nama, klub, kelas, foto). Atlet berstatus Nonaktif tetap bisa dicetak, tetapi halaman verifikasi menampilkan status nonaktif.",
+      "FiDi atlet baru bisa dibuka setelah data lengkap: nama, jenis kelamin, kelas, bergabung sejak, serta data diri (tanggal lahir, tempat lahir, telepon/WhatsApp, email, alamat). Tombol FiDi atlet yang belum lengkap tampil pudar; arahkan kursor untuk melihat kolom yang kurang. Unduhan massal menampilkan daftar atlet yang belum lengkap lalu menawarkan unduh yang sudah lengkap saja.", "Unduh ulang kartu bila data atlet berubah (nama, klub, kelas, foto). Atlet berstatus Nonaktif tetap bisa dicetak, tetapi halaman verifikasi menampilkan status nonaktif.",
     ],
   },
   {

@@ -6,6 +6,8 @@ import PageHeader from "@/components/admin/PageHeader";
 import AthleteForm from "@/components/admin/AthleteForm";
 import { fetchActivePointSystems } from "@/lib/points";
 import { createAthlete } from "../../../actions";
+import { ButtonLink, Notice } from "@/components/admin/ui";
+import { fetchKlubMissing, klubIncompleteMsg } from "@/lib/klubProfile";
 
 export const metadata: Metadata = { title: "Tambah Atlet" };
 
@@ -19,6 +21,16 @@ export default async function NewAthletePage({ params }: { params: Promise<{ id:
   ]);
   if (!klub) notFound();
   assertRegion(session, klub.region);
+  const missing = session.role === "cabang" ? await fetchKlubMissing(supabase, klub.id) : [];
+  if (missing.length) {
+    return (
+      <>
+        <PageHeader title="Tambah atlet" description={klub.name} />
+        <Notice tone="warning">{klubIncompleteMsg(missing, "cabang")} Isi di bagian <b>Profil &amp; kontak</b> dan <b>Susunan pengurus klub</b> pada halaman klub.</Notice>
+        <div className="mt-4"><ButtonLink href={`/admin/klub/${klub.id}`}>Lengkapi profil klub</ButtonLink></div>
+      </>
+    );
+  }
 
   return (
     <>

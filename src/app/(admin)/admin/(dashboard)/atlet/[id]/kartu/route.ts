@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { athleteCard, buildIdCard, cardFilename, pdfResponse, type AthleteCardRow } from "@/lib/idcard";
 import { recapScope } from "../../data";
+import { fidiBlockedResponse, fidiMissing } from "@/lib/fidi";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const scope = recapScope(session);
   if (!a || (scope.region && a.region !== scope.region) || (scope.klubId && (a as unknown as { klub_id: string }).klub_id !== scope.klubId)) return NextResponse.json({ error: "Tidak ditemukan" }, { status: 404 });
   if (!a.member_no) return NextResponse.json({ error: "Nomor anggota belum ada. Jalankan migrasi 2100." }, { status: 500 });
+  const missing = fidiMissing(a);
+  if (missing.length) return fidiBlockedResponse({ title: `FiDi ${a.name} belum bisa diunduh`, rows: [{ name: a.name, missing, href: `/admin/atlet/${a.id}` }] });
   const person = athleteCard(a);
   return pdfResponse(await buildIdCard(person), cardFilename(person));
 }
