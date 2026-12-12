@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Download, FileSpreadsheet, ListOrdered, RefreshCw } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { EmptyState, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, inputClass, selectClass } from "@/components/admin/ui";
-import { INTERVAL_OPTIONS, LEPAS_OPTIONS, buildStartList, parseStartListConfig, startListQuery } from "@/lib/startList";
+import { INTERVAL_OPTIONS, LEPAS_OPTIONS, buildStartList, parseStartListConfig } from "@/lib/startList";
 import { fetchParticipants, fetchPesertaEvent, migrationHint, requirePeserta } from "../../data";
 
 export const metadata: Metadata = { title: "Start list" };
@@ -23,7 +23,6 @@ export default async function StartListPage({ params, searchParams }: { params: 
   const list = buildStartList(all, config);
   const registered = all.filter((p) => p.status !== "cancelled").length;
   const absent = registered - list.hadir;
-  const qs = startListQuery(config);
   const label = "block text-[12.5px] font-medium text-slate-700 mb-1";
 
   return (
@@ -33,50 +32,53 @@ export default async function StartListPage({ params, searchParams }: { params: 
       {error ? <div className="mb-4"><Notice tone="danger">Gagal memuat: {migrationHint(error)}</Notice></div> : null}
 
       <Panel className="mb-4">
-        <PanelHeader title="Pengaturan start" description="Ubah pengaturan, klik Terapkan untuk melihat pratinjau, lalu unduh PDF." />
-        <form method="get" className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-6">
-          <div>
-            <label htmlFor="mulai" className={label}>Jam mulai (WIB)</label>
-            <input id="mulai" name="mulai" type="time" defaultValue={config.start} required className={inputClass} />
+        <PanelHeader title="Pengaturan start" description="Atur lalu klik Terapkan untuk melihat pratinjau. Tombol unduh selalu memakai isian terbaru di form ini." />
+        <form method="get">
+          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="min-w-0">
+              <label htmlFor="mulai" className={label}>Jam mulai (WIB)</label>
+              <input id="mulai" name="mulai" type="time" defaultValue={config.start} required className={inputClass} />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="jeda" className={label}>Interval</label>
+              <select id="jeda" name="jeda" defaultValue={config.interval} className={selectClass}>
+                {INTERVAL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="lepas" className={label}>Start bersamaan</label>
+              <select id="lepas" name="lepas" defaultValue={config.lepas} className={selectClass}>
+                {LEPAS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="dalam" className={label}>Urutan dalam kelas</label>
+              <select id="dalam" name="dalam" defaultValue={config.within} className={selectClass}>
+                <option value="bib">No. dada</option>
+                <option value="nama">Nama (A–Z)</option>
+              </select>
+            </div>
+            <div className="min-w-0 sm:col-span-2">
+              <label htmlFor="urutan" className={label}>Urutan rotasi kelas</label>
+              <input id="urutan" name="urutan" defaultValue={config.order.join(", ")} className={inputClass} />
+              <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">Kelas start bergiliran sesuai urutan ini. Contoh triple: waktu ke-1 = 3 kelas pertama, waktu ke-2 = 3 kelas berikutnya. Kelas yang habis dilewati; dua peserta sekelas tidak pernah start bersamaan.</p>
+            </div>
+            <div className="min-w-0 sm:col-span-2">
+              <label htmlFor="lintasan" className={label}>Judul lintasan <span className="font-normal text-slate-400">(opsional)</span></label>
+              <input id="lintasan" name="lintasan" defaultValue={config.course} placeholder="mis. Lintasan Sprint" maxLength={60} className={inputClass} />
+            </div>
           </div>
-          <div>
-            <label htmlFor="jeda" className={label}>Interval</label>
-            <select id="jeda" name="jeda" defaultValue={config.interval} className={selectClass}>
-              {INTERVAL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="lepas" className={label}>Start bersamaan</label>
-            <select id="lepas" name="lepas" defaultValue={config.lepas} className={selectClass}>
-              {LEPAS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="dalam" className={label}>Urutan dalam kelas</label>
-            <select id="dalam" name="dalam" defaultValue={config.within} className={selectClass}>
-              <option value="bib">No. dada</option>
-              <option value="nama">Nama (A–Z)</option>
-            </select>
-          </div>
-          <div className="lg:col-span-2">
-            <label htmlFor="lintasan" className={label}>Judul lintasan <span className="font-normal text-slate-400">(opsional)</span></label>
-            <input id="lintasan" name="lintasan" defaultValue={config.course} placeholder="mis. Lintasan Sprint" maxLength={60} className={inputClass} />
-          </div>
-          <div className="sm:col-span-2 lg:col-span-4">
-            <label htmlFor="urutan" className={label}>Urutan rotasi kelas</label>
-            <input id="urutan" name="urutan" defaultValue={config.order.join(", ")} className={inputClass} />
-            <p className="mt-1 text-[11.5px] text-slate-500">Kelas start bergiliran sesuai urutan ini. Contoh triple: waktu ke-1 = 3 kelas pertama, waktu ke-2 = 3 kelas berikutnya, dan seterusnya. Kelas yang habis dilewati, dan dua peserta sekelas tidak pernah start bersamaan.</p>
-          </div>
-          <div className="flex items-end gap-2 sm:col-span-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-4 py-3">
+            {list.rows.length ? null : <span className="mr-auto text-[12px] text-slate-500">Unduhan tersedia setelah ada peserta Hadir.</span>}
             <button type="submit" className={buttonClass("secondary", "md")}><RefreshCw className="h-4 w-4" /> Terapkan</button>
-            {list.rows.length ? (
-              <>
-                <a href={`/admin/peserta/${eventId}/start-list/unduh?format=pdf&${qs}`} target="_blank" rel="noopener" className={buttonClass("primary", "md")}><Download className="h-4 w-4" /> Unduh PDF</a>
-                <a href={`/admin/peserta/${eventId}/start-list/unduh?format=xlsx&${qs}`} className={buttonClass("secondary", "md")}><FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Unduh Excel</a>
-              </>
-            ) : (
-              <span className={`${buttonClass("primary", "md")} pointer-events-none opacity-45`} title="Belum ada peserta Hadir"><Download className="h-4 w-4" /> Unduh</span>
-            )}
+            <button type="submit" formAction={`/admin/peserta/${eventId}/start-list/unduh`} formTarget="_blank" name="format" value="xlsx"
+              disabled={!list.rows.length} className={`${buttonClass("secondary", "md")} disabled:pointer-events-none disabled:opacity-45`}>
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Unduh Excel
+            </button>
+            <button type="submit" formAction={`/admin/peserta/${eventId}/start-list/unduh`} formTarget="_blank" name="format" value="pdf"
+              disabled={!list.rows.length} className={`${buttonClass("primary", "md")} disabled:pointer-events-none disabled:opacity-45`}>
+              <Download className="h-4 w-4" /> Unduh PDF
+            </button>
           </div>
         </form>
       </Panel>

@@ -62,12 +62,6 @@ export function parseStartListConfig(sp: URLSearchParams | Record<string, string
   return { start, interval, lepas, order, within: get("dalam") === "nama" ? "nama" : "bib", course: get("lintasan").slice(0, 60) };
 }
 
-export function startListQuery(c: StartListConfig): string {
-  const q = new URLSearchParams({ mulai: c.start, jeda: String(c.interval), lepas: String(c.lepas), urutan: c.order.join(","), dalam: c.within });
-  if (c.course) q.set("lintasan", c.course);
-  return q.toString();
-}
-
 export type StartSlotRow = { no: number; time: string; slot: number; class: string; bib: string; name: string; club: string; region: string };
 
 export function fmtClock(totalSec: number, withSec: boolean) {
