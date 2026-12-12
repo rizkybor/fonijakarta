@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Download, FileSpreadsheet, ListOrdered, RefreshCw } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { EmptyState, Notice, Panel, PanelHeader, Table, TableWrap, Td, Th, buttonClass, inputClass, selectClass } from "@/components/admin/ui";
-import { INTERVAL_OPTIONS, LEPAS_OPTIONS, buildStartList, parseStartListConfig } from "@/lib/startList";
+import { INTERVAL_OPTIONS, LEPAS_OPTIONS, buildStartList, newSeed, parseStartListConfig } from "@/lib/startList";
 import { fetchParticipants, fetchPesertaEvent, migrationHint, requirePeserta } from "../../data";
 
-export const metadata: Metadata = { title: "Start list" };
+export const metadata: Metadata = { title: "Starting List" };
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -19,7 +19,10 @@ export default async function StartListPage({ params, searchParams }: { params: 
   if (!evt) notFound();
   const { rows: all, error } = await fetchParticipants(eventId);
   const classes = [...new Set([...(evt.classes ?? []), ...all.map((p) => p.class).filter(Boolean) as string[]])];
-  const config = parseStartListConfig(await searchParams, classes);
+  const sp = await searchParams;
+  const config = parseStartListConfig(sp, classes);
+  // Urutan acak: kode acak dibawa form (input tersembunyi) agar unduhan sama dengan pratinjau; "Acak ulang" membuat kode baru.
+  if (config.within === "acak" && (!config.seed || sp.acakulang)) config.seed = newSeed();
   const list = buildStartList(all, config);
   const registered = all.filter((p) => p.status !== "cancelled").length;
   const absent = registered - list.hadir;
@@ -28,7 +31,7 @@ export default async function StartListPage({ params, searchParams }: { params: 
   return (
     <>
       <Link href={`/admin/peserta/${eventId}`} className="mb-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> Daftar peserta</Link>
-      <PageHeader title="Start list (daftar waktu mulai)" description={`${evt.title} · hanya peserta yang sudah Hadir di registrasi ulang`} />
+      <PageHeader title="Starting List" description={`${evt.title} · hanya peserta yang sudah Hadir di registrasi ulang`} />
       {error ? <div className="mb-4"><Notice tone="danger">Gagal memuat: {migrationHint(error)}</Notice></div> : null}
 
       <Panel className="mb-4">
@@ -56,16 +59,30 @@ export default async function StartListPage({ params, searchParams }: { params: 
               <select id="dalam" name="dalam" defaultValue={config.within} className={selectClass}>
                 <option value="bib">No. dada</option>
                 <option value="nama">Nama (A–Z)</option>
+                <option value="acak">Acak (random)</option>
               </select>
+              <input type="hidden" name="seed" value={config.seed ?? ""} />
+              {config.within === "acak" ? (
+                <p className="mt-1 text-[11.5px] text-slate-500">Kode acak <b className="tabular-nums text-slate-700">{config.seed}</b>; unduhan memakai urutan yang sama dengan pratinjau.{" "}
+                  <button type="submit" name="acakulang" value="1" className="font-semibold text-foni-navy underline underline-offset-2 hover:text-foni-orange">Acak ulang</button>
+                </p>
+              ) : null}
             </div>
             <div className="min-w-0 sm:col-span-2">
               <label htmlFor="urutan" className={label}>Urutan rotasi kelas</label>
               <input id="urutan" name="urutan" defaultValue={config.order.join(", ")} className={inputClass} />
               <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">Kelas start bergiliran sesuai urutan ini. Contoh triple: waktu ke-1 = 3 kelas pertama, waktu ke-2 = 3 kelas berikutnya. Kelas yang habis dilewati; dua peserta sekelas tidak pernah start bersamaan.</p>
             </div>
-            <div className="min-w-0 sm:col-span-2">
+            <div className="min-w-0">
               <label htmlFor="lintasan" className={label}>Judul lintasan <span className="font-normal text-slate-400">(opsional)</span></label>
               <input id="lintasan" name="lintasan" defaultValue={config.course} placeholder="mis. Lintasan Sprint" maxLength={60} className={inputClass} />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="dada" className={label}>Kolom No. dada</label>
+              <select id="dada" name="dada" defaultValue={config.showBib ? "1" : "0"} className={selectClass}>
+                <option value="1">Tampilkan</option>
+                <option value="0">Sembunyikan</option>
+              </select>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-4 py-3">
@@ -99,7 +116,7 @@ export default async function StartListPage({ params, searchParams }: { params: 
             <TableWrap>
               <Table>
                 <thead>
-                  <tr><Th align="center">No.</Th><Th align="center">Waktu mulai</Th><Th align="center">Kategori</Th><Th align="center">No. dada</Th><Th>Nama peserta</Th><Th>Klub / asal</Th><Th>Wilayah</Th></tr>
+                  <tr><Th align="center">No.</Th><Th align="center">Waktu mulai</Th><Th align="center">Kategori</Th>{config.showBib ? <Th align="center">No. dada</Th> : null}<Th>Nama peserta</Th><Th>Klub / asal</Th><Th>Wilayah</Th></tr>
                 </thead>
                 <tbody>
                   {list.rows.map((r) => (
@@ -107,7 +124,7 @@ export default async function StartListPage({ params, searchParams }: { params: 
                       <Td align="center" className="tabular-nums text-slate-400">{r.no}</Td>
                       <Td align="center" className="tabular-nums font-semibold text-slate-800">{r.time}</Td>
                       <Td align="center">{r.class}</Td>
-                      <Td align="center" className="tabular-nums">{r.bib}</Td>
+                      {config.showBib ? <Td align="center" className="tabular-nums">{r.bib}</Td> : null}
                       <Td className="text-slate-800">{r.name}</Td>
                       <Td className="text-slate-600">{r.club}</Td>
                       <Td className="text-slate-500">{r.region}</Td>
