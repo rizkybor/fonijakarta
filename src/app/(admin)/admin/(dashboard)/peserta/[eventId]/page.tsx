@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw, ArrowUpDown, Repeat } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw, ArrowUpDown, Repeat, ListOrdered } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import EventThumb from "@/components/admin/EventThumb";
 import FilterBar from "@/components/admin/FilterBar";
@@ -143,6 +143,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
               { href: `/admin/peserta/${eventId}/ekspor${exportQs ? `?${exportQs}` : ""}`, label: "Excel lengkap (.xlsx)", hint: "Daftar peserta, start list, rekap kelas & klub", icon: <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> },
               { href: `/admin/peserta/${eventId}/ekspor?${new URLSearchParams([...new URLSearchParams(exportQs), ["format", "startlist-xlsx"]])}`, label: "Start list (.xlsx)", hint: "Format timing: Category, No, Start Time, IOF ID, BIB, Sportident…", icon: <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> },
               { href: `/admin/peserta/${eventId}/ekspor?${new URLSearchParams([...new URLSearchParams(exportQs), ["format", "startlist-csv"]])}`, label: "Start list (.csv)", hint: "Format yang sama, untuk software timing", icon: <FileText className="h-4 w-4 text-slate-500" /> },
+              { href: `/admin/peserta/${eventId}/start-list`, label: "Start list berwaktu (PDF / Excel)", hint: hadir ? "Hanya yang Hadir · atur jam mulai, interval, double/triple" : "Tersedia setelah ada peserta Hadir", icon: <ListOrdered className="h-4 w-4 text-red-600" /> },
             ]} />
           </div>
         }
@@ -286,7 +287,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                     </Td>
                     <Td align="center">
                       <div className="font-semibold text-slate-800">{p.class ?? <span className="text-slate-300">–</span>}</div>
-{ci.wrong ? <span title={`Usia ${ci.age} th. Kelas ${p.class} ${ci.below ? "di bawah usia" : "tidak dibuka"}; klik Sesuaikan kelas di Rekap per kelas, atau ubah peserta ini.`} className="mt-0.5 mx-auto block max-w-[9.5rem] text-[10px] italic leading-snug text-red-600">Kelas {ci.below ? "dinaikkan" : "diganti"} menjadi {ci.expected}</span> : null}
+{ci.wrong ? <span title={p.class ? `Usia ${ci.age} th. Kelas ${p.class} ${ci.below ? "di bawah usia" : "tidak dibuka"}; klik Sesuaikan kelas di Rekap per kelas, atau ubah peserta ini.` : `Kelas belum terisi saat didaftarkan (tanggal lahir atlet mungkin baru dilengkapi). Usia ${ci.age} th → ${ci.expected}; klik Sesuaikan kelas di Rekap per kelas, atau ubah peserta ini.`} className="mt-0.5 mx-auto block max-w-[9.5rem] text-[10px] italic leading-snug text-red-600">{p.class ? <>Kelas {ci.below ? "dinaikkan" : "diganti"} menjadi {ci.expected}</> : <>Kelas belum terisi, seharusnya {ci.expected}</>}</span> : null}
                       {ci.raised ? <span title={ci.closed ? `Kelas usianya ${ci.ageClass} tidak dibuka di event ini` : `Kelas usianya ${ci.ageClass}; didaftarkan naik ke ${p.class}`} className="mt-0.5 mx-auto block max-w-[9.5rem] text-[10px] italic leading-snug text-sky-700">{ci.closed ? `Kelas dinaikkan karena kelas di usianya (${ci.ageClass}) tidak dibuka` : `Kelas dinaikkan menjadi ${p.class}`}</span> : null}
                     </Td>
                     <Td className="tabular-nums">{p.bib ?? <span className="text-slate-300">–</span>}</Td>
