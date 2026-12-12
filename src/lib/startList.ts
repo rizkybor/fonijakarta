@@ -10,7 +10,7 @@ import { originLabel, type ParticipantRow } from "@/lib/participants";
 export type StartListConfig = {
   /** Jam mulai, "HH:MM" (WIB). */
   start: string;
-  /** Jeda antar waktu mulai, dalam detik. */
+  /** Interval antar waktu mulai, dalam detik. */
   interval: number;
   /** Jumlah peserta (kelas berbeda) per waktu mulai, 1–4. */
   lepas: number;
