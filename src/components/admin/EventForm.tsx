@@ -166,6 +166,21 @@ export default function EventForm({
             )}
           </div>
 
+          <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/60 p-3">
+            <div>
+              <span className="text-[13px] font-medium text-slate-800">Daftar pengambilan</span>
+              <span className="block text-[12px] text-slate-400">Menampilkan ekspor PDF berisi peserta Hadir dengan kolom paraf di menu Ekspor halaman peserta.</span>
+            </div>
+            <label className="flex items-center gap-2.5 text-[13px] text-slate-700">
+              <input type="checkbox" name="pickup_racepack" defaultChecked={Boolean(initial?.pickup_racepack)} className="h-4 w-4 accent-foni-navy" />
+              Pengambilan racepack
+            </label>
+            <label className="flex items-center gap-2.5 text-[13px] text-slate-700">
+              <input type="checkbox" name="pickup_konsumsi" defaultChecked={Boolean(initial?.pickup_konsumsi)} className="h-4 w-4 accent-foni-navy" />
+              Pengambilan konsumsi
+            </label>
+          </div>
+
           <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
             <div>
               <span className="text-[13px] font-medium text-slate-800">Biaya pendaftaran</span>

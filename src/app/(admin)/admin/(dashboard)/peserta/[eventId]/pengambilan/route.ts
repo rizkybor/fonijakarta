@@ -11,6 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
   if (!evt) return new Response("Event tidak ditemukan", { status: 404 });
   const jenis = new URL(request.url).searchParams.get("jenis");
   const kind: PickupKind = jenis === "konsumsi" ? "konsumsi" : "racepack";
+  if (!evt.pickup[kind]) return new Response(`Daftar pengambilan ${kind} tidak diaktifkan untuk event ini. Aktifkan di form event.`, { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   const { rows: all, error } = await fetchParticipants(eventId);
   if (error) return new Response(error, { status: 500 });
   const club = (p: (typeof all)[number]) => p.klub?.name ?? originLabel({ klub_name: null, origin_type: p.origin_type, origin_name: p.origin_name });

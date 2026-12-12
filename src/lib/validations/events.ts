@@ -112,6 +112,9 @@ export const eventSchema = z
       z.array(z.string().regex(/^([MW]\d{2}|Men|Women)$/, "Kelas tidak valid.")).max(30)).transform((a) => eventClassList(a)),
     /** Relay (migrasi 7200): tim min 3 atlet; "same" = satu kelas, "mix" = campur kelas. */
     relay_enabled: checkbox(),
+    /** Daftar pengambilan (migrasi 7900): tampilkan ekspor PDF Racepack / Konsumsi di halaman peserta. */
+    pickup_racepack: checkbox(),
+    pickup_konsumsi: checkbox(),
     relay_class_mode: z.enum(["same", "mix"]).default("same"),
     relay_min: z.preprocess((v) => (v === "" || v == null ? 3 : Number(v)), z.number().int().min(3, "Minimal 3 atlet per tim.").max(20, "Maksimal 20.")),
     relay_max: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().min(3, "Minimal 3.").max(20, "Maksimal 20.").nullable()),
@@ -160,6 +163,8 @@ export type EventRow = {
   quota?: number | null;
   classes?: string[] | null;
   relay_enabled?: boolean | null;
+  pickup_racepack?: boolean | null;
+  pickup_konsumsi?: boolean | null;
   relay_class_mode?: "same" | "mix" | null;
   relay_min?: number | null;
   relay_max?: number | null;
