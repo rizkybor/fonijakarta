@@ -64,7 +64,7 @@ export default async function EditKlubPage({
   const [births, fidiGaps] = await Promise.all([fetchBirthDates(supabase, athletes.map((a) => a.id)), fetchFidiMissing(supabase, athletes)]);
   const checks = new Map(athletes.map((a) => [a.id, checkClass(a.class, births.get(a.id))]));
   const ownsKlub = canManageRow(session, klub.created_by);
-  const klubGaps = klubMissing({ ...klub, ...(privData ?? {}) } as KlubProfileFields);
+  const klubGaps = klubMissing(klub as KlubProfileFields);
   const legalDocs = await fetchLegalDocs(supabase, klub.id);
 
   // Lencana atlet: hasil event seluruh atlet klub (migrasi 7500) + riwayat delegasi
