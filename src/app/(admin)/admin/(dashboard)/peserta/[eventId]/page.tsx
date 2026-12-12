@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw, ArrowUpDown, Repeat, ListOrdered } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Download, FileSpreadsheet, Hash, UserCheck, UserRound, Users, UserX, AlertTriangle, Ticket, Wallet, FileText, Trophy, RefreshCw, ArrowUpDown, Repeat, ListOrdered, PackageCheck, Utensils } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import EventThumb from "@/components/admin/EventThumb";
 import FilterBar from "@/components/admin/FilterBar";
@@ -144,6 +144,8 @@ export default async function PesertaEventPage({ params, searchParams }: { param
               { href: `/admin/peserta/${eventId}/ekspor?${new URLSearchParams([...new URLSearchParams(exportQs), ["format", "startlist-xlsx"]])}`, label: "Start list (.xlsx)", hint: "Format timing: Category, No, Start Time, IOF ID, BIB, Sportident…", icon: <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> },
               { href: `/admin/peserta/${eventId}/ekspor?${new URLSearchParams([...new URLSearchParams(exportQs), ["format", "startlist-csv"]])}`, label: "Start list (.csv)", hint: "Format yang sama, untuk software timing", icon: <FileText className="h-4 w-4 text-slate-500" /> },
               { href: `/admin/peserta/${eventId}/start-list`, label: "Starting List (PDF / Excel)", hint: hadir ? "Hanya yang Hadir · atur jam mulai, interval, double/triple" : "Tersedia setelah ada peserta Hadir", icon: <ListOrdered className="h-4 w-4 text-red-600" /> },
+              { href: `/admin/peserta/${eventId}/pengambilan?jenis=racepack`, label: "Daftar Pengambilan Racepack (PDF)", hint: hadir ? "Peserta Hadir, dengan kolom paraf" : "Tersedia setelah ada peserta Hadir", icon: <PackageCheck className="h-4 w-4 text-red-600" /> },
+              { href: `/admin/peserta/${eventId}/pengambilan?jenis=konsumsi`, label: "Daftar Pengambilan Konsumsi (PDF)", hint: hadir ? "Peserta Hadir, dengan kolom paraf" : "Tersedia setelah ada peserta Hadir", icon: <Utensils className="h-4 w-4 text-red-600" /> },
             ]} />
           </div>
         }

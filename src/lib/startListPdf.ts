@@ -12,7 +12,7 @@ const M = { top: 40, bottom: 46, left: 34, right: 34 };
 const NAVY = rgb(26 / 255, 50 / 255, 77 / 255), INK = rgb(0.12, 0.16, 0.23), MUTED = rgb(0.39, 0.45, 0.55),
   LINE = rgb(0.75, 0.8, 0.86), ZEBRA = rgb(0.91, 0.94, 0.97), WHITE = rgb(1, 1, 1);
 
-const safe = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "")
+export const safe = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "")
   .replace(/[\r\n\t]+/g, " ").replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
   .replace(/[^ -ÿ–—‘’“”•…€]/g, "?").replace(/ {2,}/g, " ").trim();
 
@@ -22,7 +22,7 @@ const safe = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "")
  * Diolah sekali per proses server.
  */
 let logoCache: Promise<Buffer | null> | null = null;
-const logoJpg = () => (logoCache ??= readFile(path.join(process.cwd(), "public/logo/logofonidki.png"))
+export const logoJpg = () => (logoCache ??= readFile(path.join(process.cwd(), "public/logo/logofonidki.png"))
   .then((src) => sharp(src).extract({ left: 80, top: 630, width: 1840, height: 800 }).resize(300)
     .flatten({ background: "#ffffff" }).jpeg({ quality: 88, chromaSubsampling: "4:4:4" }).toBuffer())
   .catch(() => null));
