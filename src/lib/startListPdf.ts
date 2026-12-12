@@ -61,7 +61,7 @@ export async function buildStartListPdf(d: StartListPdfInput): Promise<Uint8Arra
   if (logo) { const h = 40, w = (logo.width / logo.height) * h; page.drawImage(logo, { x: M.left, y: y - h + 2, width: w, height: h }); }
   center(page, `DAFTAR WAKTU MULAI${d.config.course ? ` — ${d.config.course.toUpperCase()}` : ""}`, y - 16, 17, bold, NAVY);
   center(page, `${title}${d.dateLabel ? ` | ${d.dateLabel.toUpperCase()}` : ""}`, y - 31, 9, font, MUTED);
-  center(page, `JUMLAH PESERTA: ${d.rows.length}  |  MULAI: ${d.config.start.replace(":", ".")} WIB  |  JEDA: ${iv}  |  ${per}`, y - 42, 9, font, MUTED);
+  center(page, `JUMLAH PESERTA: ${d.rows.length}  |  MULAI: ${d.config.start.replace(":", ".")} WIB  |  INTERVAL: ${iv}  |  ${per}`, y - 42, 9, font, MUTED);
   y -= 58;
 
   const header = () => {
