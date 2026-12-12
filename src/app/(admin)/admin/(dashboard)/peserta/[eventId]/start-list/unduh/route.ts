@@ -1,6 +1,6 @@
 import { fmtDate } from "@/lib/datetime";
 import { buildXlsx } from "@/lib/xlsx";
-import { buildStartList, parseStartListConfig, startListSheets } from "@/lib/startList";
+import { buildStartList, newSeed, parseStartListConfig, startListSheets } from "@/lib/startList";
 import { buildStartListPdf } from "@/lib/startListPdf";
 import { fetchParticipants, fetchPesertaEvent, requirePeserta } from "../../../data";
 
@@ -18,13 +18,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
   const sp = new URL(request.url).searchParams;
   const classes = [...new Set([...(evt.classes ?? []), ...all.map((p) => p.class).filter(Boolean) as string[]])];
   const config = parseStartListConfig(sp, classes);
+  if (config.within === "acak" && !config.seed) config.seed = newSeed();
   const list = buildStartList(all, config);
   if (!list.rows.length) {
     return new Response("Belum ada peserta yang Hadir. Start list bisa diunduh setelah registrasi ulang.", { status: 422, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
   const dateLabel = evt.starts_at ? fmtDate(evt.starts_at, "long", "") : (evt.date ?? "");
   const slug = evt.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 50) || "event";
-  const base = `daftar_start_${slug}_lepas${config.lepas}_${config.start.replace(":", "")}`;
+  const base = `starting_list_${slug}_lepas${config.lepas}_${config.start.replace(":", "")}`;
 
   if (sp.get("format") === "xlsx") {
     const bytes = buildXlsx(startListSheets({ title: evt.title, dateLabel, config, list }));

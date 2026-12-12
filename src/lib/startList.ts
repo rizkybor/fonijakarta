@@ -16,10 +16,14 @@ export type StartListConfig = {
   lepas: number;
   /** Urutan rotasi kelas. Kelas yang tidak disebut ditambahkan di akhir. */
   order: string[];
-  /** Urutan peserta di dalam kelas. */
-  within: "bib" | "nama";
+  /** Urutan peserta di dalam kelas (acak memakai `seed` agar pratinjau = file unduhan). */
+  within: "bib" | "nama" | "acak";
+  /** Kode acak (1–999999) untuk urutan acak; null = belum ditentukan. */
+  seed: number | null;
   /** Judul lintasan, mis. "Lintasan Sprint" (boleh kosong). */
   course: string;
+  /** Tampilkan kolom No. dada di PDF / Excel / pratinjau. */
+  showBib: boolean;
 };
 
 export const INTERVAL_OPTIONS = [
@@ -45,6 +49,17 @@ export function defaultOrder(classes: string[]): string[] {
 
 const bibNum = (b: string | null) => { const n = Number(b); return b && Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER; };
 
+export const validSeed = (n: number) => (Number.isInteger(n) && n >= 1 && n <= 999999 ? n : null);
+export const newSeed = () => 1 + Math.floor(Math.random() * 999999);
+
+/** Acak deterministik (mulberry32 + Fisher–Yates): kode yang sama → urutan yang sama. */
+function seededShuffle<T>(arr: T[], seed: number): T[] {
+  let a = seed >>> 0;
+  const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
 export function parseStartListConfig(sp: URLSearchParams | Record<string, string | string[] | undefined>, classes: string[]): StartListConfig {
   const get = (k: string) => { const v = sp instanceof URLSearchParams ? sp.get(k) : sp[k]; return (Array.isArray(v) ? v[0] : v)?.trim() ?? ""; };
   // <input type="time"> bisa mengirim detik ("07:30:00"); cukup jam:menit.
@@ -59,7 +74,7 @@ export function parseStartListConfig(sp: URLSearchParams | Record<string, string
   const given = get("urutan").split(/[\s,;]+/).map((c) => known.get(c.trim().toUpperCase())).filter((c): c is string => Boolean(c));
   const order = [...new Set(given)];
   for (const c of defaultOrder(classes)) if (!order.includes(c)) order.push(c);
-  return { start, interval, lepas, order, within: get("dalam") === "nama" ? "nama" : "bib", course: get("lintasan").slice(0, 60) };
+  return { start, interval, lepas, order, within: get("dalam") === "nama" ? "nama" : get("dalam") === "acak" ? "acak" : "bib", seed: validSeed(Number(get("seed"))), course: get("lintasan").slice(0, 60), showBib: get("dada") !== "0" };
 }
 
 export type StartSlotRow = { no: number; time: string; slot: number; class: string; bib: string; name: string; club: string; region: string };
@@ -76,7 +91,11 @@ export function buildStartList(rows: ParticipantRow[], c: StartListConfig) {
   const noClass = hadir.filter((p) => !p.class);
   const queues = new Map<string, ParticipantRow[]>();
   for (const p of hadir) if (p.class) { const q = queues.get(p.class) ?? []; q.push(p); queues.set(p.class, q); }
-  for (const q of queues.values()) q.sort((a, b) => (c.within === "bib" ? bibNum(a.bib) - bibNum(b.bib) : 0) || a.name.localeCompare(b.name, "id"));
+  for (const [k, q] of queues) {
+    // Urutan dasar stabil (nama, lalu id) supaya hasil acak dengan kode yang sama selalu sama.
+    q.sort((a, b) => (c.within === "bib" ? bibNum(a.bib) - bibNum(b.bib) : 0) || a.name.localeCompare(b.name, "id") || a.id.localeCompare(b.id));
+    if (c.within === "acak") seededShuffle(q, ((c.seed ?? 1) * 31 + [...k].reduce((h, ch) => h * 33 + ch.charCodeAt(0), 7)) % 2147483647);
+  }
   const order = [...c.order.filter((k) => queues.has(k)), ...[...queues.keys()].filter((k) => !c.order.includes(k)).sort((a, b) => classIdx(a) - classIdx(b))];
 
   const [h, m] = c.start.split(":").map(Number);
@@ -119,9 +138,9 @@ export function startListSheets(d: { title: string; dateLabel: string; config: S
       name: "Start list",
       columns: [
         { header: "No", width: 6 }, { header: "Waktu mulai", width: 12 }, { header: "Start ke-", width: 9 }, { header: "Kategori", width: 10 },
-        { header: "No dada", width: 9 }, { header: "Nama peserta", width: 32 }, { header: "Klub / asal", width: 38 }, { header: "Wilayah", width: 18 },
+        ...(c.showBib ? [{ header: "No dada", width: 9 }] : []), { header: "Nama peserta", width: 32 }, { header: "Klub / asal", width: 38 }, { header: "Wilayah", width: 18 },
       ],
-      rows: list.rows.map((r) => [r.no, r.time, r.slot, r.class, r.bib === "–" ? "" : r.bib, r.name, r.club, r.region === "–" ? "" : r.region]),
+      rows: list.rows.map((r) => [r.no, r.time, r.slot, r.class, ...(c.showBib ? [r.bib === "–" ? "" : r.bib] : []), r.name, r.club, r.region === "–" ? "" : r.region]),
     },
     { name: "Per kelas", columns: [{ header: "Kategori", width: 10 }, { header: "Peserta", width: 9 }, { header: "Start pertama", width: 14 }, { header: "Start terakhir", width: 14 }], rows: byClass },
     {
@@ -129,7 +148,7 @@ export function startListSheets(d: { title: string; dateLabel: string; config: S
       columns: [{ header: "Pengaturan", width: 22 }, { header: "Nilai", width: 60 }],
       rows: [
         ["Event", d.title], ["Tanggal", d.dateLabel], ["Lintasan", c.course || "–"], ["Jam mulai", `${c.start} WIB`], ["Interval", ivLabel],
-        ["Start bersamaan", lepasLabel], ["Urutan rotasi kelas", c.order.join(", ")], ["Urutan dalam kelas", c.within === "bib" ? "No. dada" : "Nama (A–Z)"],
+        ["Start bersamaan", lepasLabel], ["Urutan rotasi kelas", c.order.join(", ")], ["Urutan dalam kelas", c.within === "bib" ? "No. dada" : c.within === "nama" ? "Nama (A–Z)" : `Acak (kode ${c.seed ?? "–"})`], ["Kolom No. dada", c.showBib ? "Ditampilkan" : "Disembunyikan"],
         ["Jumlah peserta (Hadir)", list.rows.length], ["Jumlah waktu mulai", list.slots], ["Start terakhir", list.last ? `${list.last} WIB` : "–"],
       ],
     },

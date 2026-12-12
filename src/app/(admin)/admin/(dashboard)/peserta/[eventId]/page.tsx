@@ -143,7 +143,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
               { href: `/admin/peserta/${eventId}/ekspor${exportQs ? `?${exportQs}` : ""}`, label: "Excel lengkap (.xlsx)", hint: "Daftar peserta, start list, rekap kelas & klub", icon: <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> },
               { href: `/admin/peserta/${eventId}/ekspor?${new URLSearchParams([...new URLSearchParams(exportQs), ["format", "startlist-xlsx"]])}`, label: "Start list (.xlsx)", hint: "Format timing: Category, No, Start Time, IOF ID, BIB, Sportident…", icon: <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> },
               { href: `/admin/peserta/${eventId}/ekspor?${new URLSearchParams([...new URLSearchParams(exportQs), ["format", "startlist-csv"]])}`, label: "Start list (.csv)", hint: "Format yang sama, untuk software timing", icon: <FileText className="h-4 w-4 text-slate-500" /> },
-              { href: `/admin/peserta/${eventId}/start-list`, label: "Start list berwaktu (PDF / Excel)", hint: hadir ? "Hanya yang Hadir · atur jam mulai, interval, double/triple" : "Tersedia setelah ada peserta Hadir", icon: <ListOrdered className="h-4 w-4 text-red-600" /> },
+              { href: `/admin/peserta/${eventId}/start-list`, label: "Starting List (PDF / Excel)", hint: hadir ? "Hanya yang Hadir · atur jam mulai, interval, double/triple" : "Tersedia setelah ada peserta Hadir", icon: <ListOrdered className="h-4 w-4 text-red-600" /> },
             ]} />
           </div>
         }
