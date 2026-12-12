@@ -422,7 +422,8 @@ export const safeFilename = (s: string) => s.replace(/[^a-z0-9-]+/gi, "-").repla
 
 /* ---------- Pembentuk data kartu dari baris database ---------- */
 export type AthleteCardRow = { id: string; member_no: string | null; iof_id?: string | null; name: string; gender: string; class: string; photo: string | null; status: string; klub_name: string; region: string;
-  birth_date: string | null; birth_place: string | null; si_card: string | null; joined_at: string | null };
+  birth_date: string | null; birth_place: string | null; si_card: string | null; joined_at: string | null;
+  phone?: string | null; email?: string | null; address?: string | null };
 export type SdmCardRow = { id: string; member_no?: string | null; name: string; role: string; club: string; region: string; phone: string; photo?: string | null; certified?: boolean | null };
 
 const validUntil = () => `31 Des ${new Date().getFullYear() + 1}`;

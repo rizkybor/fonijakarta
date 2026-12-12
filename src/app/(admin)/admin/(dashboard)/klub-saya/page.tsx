@@ -14,6 +14,9 @@ import Avatar from "@/components/Avatar";
 import KlubLegalDocs from "@/components/admin/KlubLegalDocs";
 import { fetchLegalDocs } from "@/lib/klubLegalServer";
 import { AgeCell, ClassAgeNotice, checkClass, fetchBirthDates } from "@/components/admin/ClassAge";
+import FidiLink from "@/components/admin/FidiLink";
+import { fetchFidiMissing } from "@/lib/fidi";
+import { fetchKlubMissing, klubIncompleteMsg } from "@/lib/klubProfile";
 import ActionButton from "@/components/admin/ActionButton";
 import RowLink from "@/components/admin/RowLink";
 import RequestCard from "@/components/admin/RequestCard";
@@ -49,7 +52,7 @@ export default async function KlubSayaPage({
   ]);
   const klub = klubData as KlubRow | null;
   const athletes = (athletesData ?? []) as AthleteRow[];
-  const births = await fetchBirthDates(supabase, athletes.map((a) => a.id));
+  const [births, fidiGaps, klubGaps] = await Promise.all([fetchBirthDates(supabase, athletes.map((a) => a.id)), fetchFidiMissing(supabase, athletes), fetchKlubMissing(supabase, klubId)]);
   const checks = new Map(athletes.map((a) => [a.id, checkClass(a.class, births.get(a.id))]));
   const requests = ((requestsData ?? []) as ChangeRequestRow[]).map((r) => ({ ...r, klub: klub ? { name: klub.name, region: klub.region } : null }));
   const [events, current] = await Promise.all([
@@ -90,6 +93,7 @@ export default async function KlubSayaPage({
         }
       />
       {submitted ? <div className="mb-4"><Notice tone="success">Pengajuan terkirim dan menunggu persetujuan pengurus cabang.</Notice></div> : null}
+      {klubGaps.length ? <div className="mb-4"><Notice tone="warning">{klubIncompleteMsg(klubGaps, "klub")} <Link href="/admin/klub-saya/ubah" className="font-semibold underline">Ajukan perubahan profil klub</Link>.</Notice></div> : null}
       <AnnouncementBanner />
       <ActionPanel items={actions} />
       {home ? (
@@ -185,7 +189,7 @@ export default async function KlubSayaPage({
                   {systems.map((sys) => <Td key={sys.id} align="right" className="hidden sm:table-cell tabular-nums">{pointsBySystem(a.athlete_points)[sys.id] || "–"}</Td>)}
                   <Td align="right">
                     <div className="flex items-center justify-end gap-0.5">
-                      <a href={`/admin/atlet/${a.id}/kartu`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</a>
+                      <FidiLink href={`/admin/atlet/${a.id}/kartu`} missing={fidiGaps.get(a.id) ?? []} className={buttonClass("ghost", "sm")} title="Unduh FIDI, FONI DKI Identity (PDF)"><IdCard className="h-3.5 w-3.5" /> FIDI</FidiLink>
                       <Link href={`/admin/klub-saya/atlet/${a.id}`} className={buttonClass("ghost", "sm", "px-2")} title="Ajukan ubah" aria-label="Ajukan ubah"><Pencil className="h-3.5 w-3.5" /></Link>
                       <ActionButton action={submitAthleteDelete.bind(null, a.id)} title="Ajukan penghapusan?" confirm={`Atlet ${a.name} dihapus setelah disetujui pengurus cabang. Nomor FiDi-nya hangus dan tidak dipakai lagi. Untuk atlet yang berhenti atau pindah, cukup ubah statusnya menjadi Nonaktif. Atlet yang sudah pernah ikut event tidak bisa dihapus.`} confirmLabel="Ajukan" variant="danger">
                         <Trash2 className="h-3.5 w-3.5" /> Ajukan hapus

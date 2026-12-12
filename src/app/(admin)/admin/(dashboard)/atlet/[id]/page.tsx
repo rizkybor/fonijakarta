@@ -13,7 +13,7 @@ import { hasPermission, requirePermission } from "@/lib/auth/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import PageHeader from "@/components/admin/PageHeader";
 import Avatar from "@/components/Avatar";
-import { Badge, ButtonLink, EmptyState, Notice, Panel, PanelBody, PanelHeader, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
+import { Badge, ButtonLink, buttonClass, EmptyState, Notice, Panel, PanelBody, PanelHeader, Table, TableWrap, Td, Th, trClass } from "@/components/admin/ui";
 import { fetchActivePointSystems } from "@/lib/points";
 import { CR_STATUS, CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { RESULT_STATUS, type ResultStatus } from "@/lib/validations/delegasi";
@@ -21,6 +21,10 @@ import { fmtTime } from "@/components/admin/ResultEditor";
 import { recapScope, type RecapRow } from "../data";
 import { fmtDate as fmtDateLongBase, fmtDateTime } from "@/lib/datetime";
 import AuditTrail from "@/components/admin/AuditTrail";
+import FidiLink from "@/components/admin/FidiLink";
+import TransferAthlete, { type TransferKlub } from "@/components/admin/TransferAthlete";
+import { transferAthlete } from "../actions";
+import { fidiMissing } from "@/lib/fidi";
 import StatusTimeline from "@/components/admin/StatusTimeline";
 import { fetchStatusHistory } from "@/lib/audit";
 const fmtDateLong = (v: string | null | undefined) => fmtDateLongBase(v, "long");
@@ -75,6 +79,13 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
   const canSeeProfile = a.phone !== null || a.email !== null || a.birth_date !== null || a.address !== null || a.joined_at !== null || a.si_card !== null || a.notes !== null || a.birth_place !== null;
   const editHref = hasPermission(session, "klub.manage") && session.role !== "klub" ? `/admin/klub/${a.klub_id}/atlet/${a.id}` : session.role === "klub" ? `/admin/klub-saya/atlet/${a.id}` : null;
   const finishes = history.filter((h) => h.result_status === "finish");
+  // Pindah klub: provinsi (semua klub) & cabang (klub di wilayahnya); akun klub tidak.
+  const canTransfer = hasPermission(session, "klub.manage") && session.role !== "klub";
+  const [klubList, transfers] = await Promise.all([
+    canTransfer ? (() => { let q = supabase.from("klub").select("id, name, region").order("name"); if (session.role === "cabang") q = q.eq("region", session.region ?? ""); return q; })() : Promise.resolve({ data: [] }),
+    supabase.from("athlete_transfers").select("id, from_klub_name, to_klub_name, note, moved_at").eq("athlete_id", id).order("moved_at", { ascending: false }),
+  ]);
+  const transferRows = (transfers.error ? [] : transfers.data ?? []) as { id: string; from_klub_name: string; to_klub_name: string; note: string | null; moved_at: string }[];
   // Riwayat event FONI DKI (migrasi 7400); null = fungsi belum ada
   const events = evh.error ? null : ((evh.data ?? []) as EventHistoryRow[]);
   const attended = (events ?? []).filter((e) => e.status === "checked_in");
@@ -92,7 +103,8 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
     <>
       <div className="mb-3"><Link href="/admin/atlet" className="inline-flex items-center gap-1 text-[12.5px] text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> Rekap atlet</Link></div>
       <PageHeader title={a.name} description={`${a.klub_name} · ${a.region}${a.member_no ? ` · No. anggota ${a.member_no}` : ""}`} actions={<>
-        <ButtonLink href={`/admin/atlet/${a.id}/kartu`} target="_blank"><IdCard className="h-4 w-4" /> FIDI (PDF)</ButtonLink>
+        <FidiLink href={`/admin/atlet/${a.id}/kartu`} missing={fidiMissing(a)} className={buttonClass("primary", "md")} title="Unduh FIDI (PDF)"><IdCard className="h-4 w-4" /> FIDI (PDF)</FidiLink>
+        {canTransfer ? <TransferAthlete athleteName={a.name} currentKlubId={a.klub_id} currentKlubName={a.klub_name} klubs={(klubList.data ?? []) as TransferKlub[]} action={transferAthlete.bind(null, a.id)} /> : null}
         {editHref ? <ButtonLink href={editHref} variant="secondary"><Pencil className="h-4 w-4" /> {session.role === "klub" ? "Ajukan perubahan" : "Ubah data"}</ButtonLink> : null}
       </>} />
 
@@ -255,6 +267,20 @@ export default async function AtletDetailPage({ params }: { params: Promise<{ id
               </TableWrap>
             )}
           </Panel>
+
+          {transferRows.length ? (
+            <Panel>
+              <PanelHeader title={`Riwayat pindah klub (${transferRows.length})`} description="Nomor FiDi tetap sama setelah pindah klub." />
+              <ul className="divide-y divide-slate-100">
+                {transferRows.map((t) => (
+                  <li key={t.id} className="px-5 py-3 text-[13px]">
+                    <div className="font-medium text-slate-800">{t.from_klub_name} → {t.to_klub_name}</div>
+                    <div className="text-[12px] text-slate-500">{fmtDateTime(t.moved_at)}{t.note ? ` · ${t.note}` : ""}</div>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
 
           <Panel>
             <PanelHeader title={`Riwayat pengajuan (${requests.length})`} description="Perubahan data yang diajukan akun klub." />

@@ -11,6 +11,7 @@ import { splitKlubInput } from "@/lib/validations/klub";
 import { parseForm, type FormState } from "@/lib/validations/parse";
 import { fetchActivePointSystems, readPointsFromForm } from "@/lib/points";
 import { ATHLETE_HISTORY_MSG, athleteHasHistory } from "@/lib/athleteDelete";
+import { fetchKlubMissing, klubIncompleteMsg } from "@/lib/klubProfile";
 
 export type AthleteFormState = FormState<AthleteInput>;
 export type KlubNameState = FormState<Record<string, unknown>>;
@@ -54,6 +55,8 @@ async function pointsPayload(formData: FormData) {
 
 export async function submitAthleteCreate(_prev: AthleteFormState, formData: FormData): Promise<AthleteFormState> {
   const { session, klubId } = await klubSession();
+  const missing = await fetchKlubMissing(await createServerSupabase(), klubId);
+  if (missing.length) return { error: klubIncompleteMsg(missing, "klub") };
   const { data, state } = parseForm(athleteFormSchema, formData);
   if (!data) return state;
   const { base, profile } = splitAthleteInput(data);
