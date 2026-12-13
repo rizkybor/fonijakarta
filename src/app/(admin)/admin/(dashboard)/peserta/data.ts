@@ -55,6 +55,8 @@ export type PesertaEvent = {
   relay: { enabled: boolean; mode: "same" | "mix"; min: number; max: number | null };
   /** Daftar pengambilan yang diaktifkan di form event (migrasi 7900). */
   pickup: { racepack: boolean; konsumsi: boolean };
+  /** Hasil sudah diterbitkan (migrasi 6000). */
+  resultsPublished: boolean;
 };
 
 export async function fetchPesertaEvent(id: string): Promise<PesertaEvent | null> {
@@ -72,6 +74,7 @@ export async function fetchPesertaEvent(id: string): Promise<PesertaEvent | null
     classes: eventClassList(e.classes as string[] | null),
     image: (e.image as string) ?? null,
     pickup: { racepack: e.pickup_racepack === true, konsumsi: e.pickup_konsumsi === true },
+    resultsPublished: Boolean(e.results_published_at),
     relay: { enabled: Boolean(e.relay_enabled), mode: e.relay_class_mode === "mix" ? "mix" : "same", min: Number(e.relay_min) || 3, max: (e.relay_max as number | null) ?? null },
   };
 }

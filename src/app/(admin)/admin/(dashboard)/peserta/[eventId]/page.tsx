@@ -19,6 +19,7 @@ import { adjustEventClasses, autoAssignBibs, deleteParticipant, klubAthletes, pa
 import { AddParticipantButton, EditParticipantButton, ParticipantPanelProvider } from "@/components/admin/ParticipantPanel";
 import PaymentSelect from "../PaymentSelect";
 import StatusSelect from "../StatusSelect";
+import ResultBadge, { resultStateOf } from "../ResultBadge";
 import PendingRegistrations, { type PendingRow } from "@/components/admin/PendingRegistrations";
 import { reviewRegistrations } from "../registrationActions";
 import type { ParticipantStatus } from "@/lib/participants";
@@ -108,6 +109,8 @@ export default async function PesertaEventPage({ params, searchParams }: { param
   const offClass = active.filter((p) => classInfo(p).wrong).length;
   const mode = REGISTRATION_MODES.find((m) => m.value === evt.registration_mode) ?? REGISTRATION_MODES[0];
   const classOrder = (c: string) => { const i = (ATHLETE_CLASSES as readonly string[]).indexOf(c); return i < 0 ? 999 : i; };
+  const resultCount = all.filter((p) => { const x = p as typeof p & { rank?: number | null; result_status?: string | null }; return p.status !== "cancelled" && (x.rank != null || x.result_status != null); }).length;
+  const done = resultStateOf(evt.resultsPublished, resultCount);
   const exportQs = new URLSearchParams(Object.entries({ q: f.q, klub: f.klub, class: f.class, status: f.status, note: f.note, pay: f.pay }).filter(([, v]) => v) as [string, string][]).toString();
 
   return (
@@ -125,6 +128,13 @@ export default async function PesertaEventPage({ params, searchParams }: { param
       isCabang={session.role === "cabang" && !session.organizer}
     >
       <Link href="/admin/peserta" className="mb-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> Semua event</Link>
+      {done ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-600">
+          <ResultBadge state={done} />
+          <span>Event sudah terselenggara: {done.count} peserta punya hasil{done.published ? "; hasil tampil di halaman event." : ", belum diterbitkan."}</span>
+          {session.canResults ? <Link href={`/admin/peserta/${eventId}/hasil`} className="font-semibold text-foni-navy hover:underline">Lihat hasil →</Link> : null}
+        </div>
+      ) : null}
       <PageHeader
         thumb={<EventThumb src={evt.image} alt={`Poster ${evt.title}`} width={56} />}
         title={evt.title}

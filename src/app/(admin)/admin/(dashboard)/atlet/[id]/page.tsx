@@ -17,7 +17,7 @@ import { Badge, ButtonLink, buttonClass, EmptyState, Notice, Panel, PanelBody, P
 import { fetchActivePointSystems } from "@/lib/points";
 import { CR_STATUS, CR_TYPES, type ChangeRequestRow } from "@/lib/validations/changeRequest";
 import { RESULT_STATUS, type ResultStatus } from "@/lib/validations/delegasi";
-import { fmtTime } from "@/components/admin/ResultEditor";
+import { fmtResultTime as fmtTime } from "@/lib/results/time";
 import { recapScope, type RecapRow } from "../data";
 import { fmtDate as fmtDateLongBase, fmtDateTime } from "@/lib/datetime";
 import AuditTrail from "@/components/admin/AuditTrail";
