@@ -154,14 +154,15 @@ export default function ResultsEditor({ rows, systems, classOrder, published, ce
           <div className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-[13px] font-bold text-foni-navy">{cls === "–" ? "Tanpa kelas" : `Kelas ${cls}`} <span className="font-normal text-slate-400">· {list.length} peserta</span></div>
           <table className="w-full min-w-[720px] text-[13px]">
             <thead className="text-left text-[10.5px] uppercase tracking-wider text-slate-400">
-              <tr><th className="px-3 py-1.5">No dada</th><th className="px-3 py-1.5">Nama</th><th className="px-3 py-1.5">Waktu</th><th className="px-3 py-1.5">Status</th><th className="px-3 py-1.5">Peringkat</th>
+              <tr><th className="w-10 px-3 py-1.5 text-right">No</th><th className="px-3 py-1.5">No dada</th><th className="px-3 py-1.5">Nama</th><th className="px-3 py-1.5">Waktu</th><th className="px-3 py-1.5">Status</th><th className="px-3 py-1.5">Peringkat</th>
                 {systems.map((s) => <th key={s.id} className="px-3 py-1.5">Poin {s.name}</th>)}</tr>
             </thead>
             <tbody>
-              {[...list].sort((a, b) => (a.rank ?? 9999) - (b.rank ?? 9999) || a.name.localeCompare(b.name, "id")).map((r) => {
+              {[...list].sort((a, b) => (a.rank ?? 9999) - (b.rank ?? 9999) || a.name.localeCompare(b.name, "id")).map((r, i) => {
                 const e = edit[r.id];
                 return (
                   <tr key={r.id} className="border-t border-slate-100">
+                    <td className="px-3 py-1.5 text-right tabular-nums text-slate-400">{i + 1}</td>
                     <td className="px-3 py-1.5 tabular-nums text-slate-500">{r.bib ?? "–"}</td>
                     <td className="px-3 py-1.5">
                       <div className="font-medium text-slate-900">{r.name}{r.cert && published ? <Award className="ml-1 inline h-3.5 w-3.5 text-amber-600" aria-label="Dapat sertifikat" /> : null}</div>
