@@ -11,12 +11,13 @@ import { todayJakarta } from "@/lib/events";
 import { likePattern } from "@/lib/paging";
 import { REGISTRATION_MODES } from "@/lib/validations/events";
 import { requirePeserta } from "./data";
+import ResultBadge, { resultStateOf } from "./ResultBadge";
 import { ownsEvent } from "../events/access";
 
 export const metadata: Metadata = { title: "Peserta event" };
 
 type Row = { id: string; title: string; date: string | null; starts_at: string | null; ends_at: string | null; location: string | null; image?: string | null; registration_mode?: string | null; is_paid?: boolean | null; fee_amount?: number | null;
-  owner_level?: "provinsi" | "cabang" | "klub" | null; owner_region?: string | null; owner_klub_id?: string | null; approval_status?: string | null };
+  owner_level?: "provinsi" | "cabang" | "klub" | null; owner_region?: string | null; owner_klub_id?: string | null; approval_status?: string | null; results_published_at?: string | null };
 
 export default async function PesertaIndexPage({ searchParams }: { searchParams: Promise<{ q?: string; time?: string }> }) {
   const session = await requirePeserta();
@@ -35,14 +36,15 @@ export default async function PesertaIndexPage({ searchParams }: { searchParams:
   const events = ((data ?? []) as Row[]).sort((a, b) => (time === "past" ? (b.starts_at ?? "").localeCompare(a.starts_at ?? "") : (a.starts_at ?? "").localeCompare(b.starts_at ?? "")));
 
   // Jumlah peserta & hadir per event (sesuai cakupan akun).
-  const counts = new Map<string, { total: number; hadir: number; pending: number }>();
+  const counts = new Map<string, { total: number; hadir: number; pending: number; results: number }>();
   const owned = (e: Row) => ownsEvent(session, e);
   const manageOf = (e: Row) => session.canManage || owned(e);
   const checkinOf = (e: Row) => session.canCheckin || owned(e);
   if (events.some(manageOf)) {
-    const { data: ps } = await supabase.from("event_participants").select("event_id, status").in("event_id", events.filter(manageOf).map((e) => e.id)).not("status", "in", "(cancelled,rejected)");
+    const { data: ps } = await supabase.from("event_participants").select("event_id, status, rank, result_status").in("event_id", events.filter(manageOf).map((e) => e.id)).not("status", "in", "(cancelled,rejected)");
     for (const p of ps ?? []) {
-      const c = counts.get(p.event_id as string) ?? { total: 0, hadir: 0, pending: 0 };
+      const c = counts.get(p.event_id as string) ?? { total: 0, hadir: 0, pending: 0, results: 0 };
+      if (p.rank != null || p.result_status != null) c.results += 1;
       if (p.status === "pending") { c.pending += 1; counts.set(p.event_id as string, c); continue; }
       c.total += 1; if (p.status === "checked_in") c.hadir += 1;
       counts.set(p.event_id as string, c);
@@ -71,7 +73,7 @@ export default async function PesertaIndexPage({ searchParams }: { searchParams:
         ) : (
           <ul className="divide-y divide-slate-100">
             {events.map((e) => {
-              const c = counts.get(e.id), isToday = e.starts_at != null && e.starts_at <= today && (e.ends_at ?? e.starts_at) >= today;
+              const c = counts.get(e.id), done = resultStateOf(e.results_published_at, c?.results ?? 0), isToday = e.starts_at != null && e.starts_at <= today && (e.ends_at ?? e.starts_at) >= today;
               return (
                 <li key={e.id} className="flex flex-col gap-3 px-4 py-3.5 md:flex-row md:items-center md:justify-between">
                   <div className="flex min-w-0 items-start gap-3.5">
@@ -79,7 +81,8 @@ export default async function PesertaIndexPage({ searchParams }: { searchParams:
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link href={`/admin/peserta/${e.id}`} className="text-[14px] font-semibold text-slate-900 hover:text-foni-navy hover:underline">{e.title}</Link>
-                      {isToday ? <Badge tone="success">Hari ini</Badge> : null}
+                      {done ? <ResultBadge state={done} /> : null}
+                      {isToday && !done ? <Badge tone="success">Hari ini</Badge> : null}
                       {owned(e) ? <Badge tone="info">Penyelenggara</Badge> : null}
                       {c?.pending ? <Link href={`/admin/peserta/${e.id}#konfirmasi`}><Badge tone="warning">{c.pending} menunggu konfirmasi</Badge></Link> : null}
                       {e.approval_status && e.approval_status !== "approved" ? <Badge tone="warning">{e.approval_status === "pending" ? "Menunggu persetujuan" : e.approval_status === "draft" ? "Draf" : "Ditolak"}</Badge> : null}
@@ -89,7 +92,7 @@ export default async function PesertaIndexPage({ searchParams }: { searchParams:
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12.5px] text-slate-500">
                       <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{e.date ?? e.starts_at ?? "–"}</span>
                       {e.location ? <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{e.location}</span> : null}
-                      {manageOf(e) ? <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{c ? `${c.total} peserta · ${c.hadir} hadir` : "Belum ada peserta"}</span> : null}
+                      {manageOf(e) ? <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{c ? `${c.total} peserta · ${c.hadir} hadir${c.results ? ` · ${c.results} hasil` : ""}` : "Belum ada peserta"}</span> : null}
                     </div>
                   </div>
                   </div>

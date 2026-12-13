@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { fmtResultTime } from "@/lib/results/time";
 import { Check, Loader2, Pencil, X } from "lucide-react";
 import { inputClass, selectClass, Badge } from "@/components/admin/ui";
 import { RESULT_STATUS, type DelegationAthleteRow } from "@/lib/validations/delegasi";
 import { saveResult } from "@/app/(admin)/admin/(dashboard)/delegasi/actions";
 
 const TONE: Record<string, "neutral" | "success" | "warning" | "danger"> = { pending: "neutral", finish: "success", dnf: "warning", dsq: "danger", dns: "neutral" };
-export const fmtTime = (t: string | null) => (t ? t.replace(/^00:/, "") : "–");
+const fmtTime = fmtResultTime;
 
 /** Tampilan hasil per atlet; klik Ubah untuk mengisi inline. Read-only bila `editable` false. */
 export default function ResultEditor({ delegationId, row, editable }: { delegationId: string; row: DelegationAthleteRow; editable: boolean }) {
