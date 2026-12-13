@@ -8,7 +8,7 @@ import { EmptyState, Notice } from "@/components/admin/ui";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { type CertificateMode, type EventRow } from "@/lib/validations/events";
-import { certModeFlags, certTexts } from "@/lib/certTexts";
+import { certModeFlags, certTexts, isWinnerCert } from "@/lib/certTexts";
 import { originLabel } from "@/lib/participants";
 import { fetchParticipants, requireResults } from "../../data";
 import { commitTimingImport, previewTimingImport, publishResults, saveResults, unpublishResults } from "../../resultActions";
@@ -44,6 +44,25 @@ export default async function HasilPage({ params }: { params: Promise<{ eventId:
     };
   });
 
+  // Sertifikat yang isinya (register, migrasi 8100) tidak lagi sesuai hasil terbaru → perlu Terbitkan ulang.
+  let stale = 0;
+  if (published && certMode !== "none") {
+    const { data: reg } = await supabase.from("certificate_registry").select("participant_id, kind, name, class, rank, result_time").eq("event_id", eventId).eq("status", "valid");
+    if (reg) {
+      const byPid = new Map((reg as { participant_id: string | null; kind: string; name: string; class: string | null; rank: number | null; result_time: string | null }[]).map((x) => [x.participant_id, x]));
+      for (const r of rows) {
+        const ok = (r.status ?? "ok") === "ok";
+        const rank = ok ? r.rank : null, time = ok ? r.time : null;
+        const win = isWinnerCert(certMode, evt.certificate_top, rank);
+        const eligible = r.present && (cf.participant || win);
+        const cur = byPid.get(r.id);
+        if (eligible !== Boolean(cur)) stale++;
+        else if (cur && (cur.name !== r.name || (cur.class ?? null) !== (r.class ?? null) || (cur.rank ?? null) !== (rank ?? null)
+          || (cur.result_time ?? null) !== (time ?? null) || cur.kind !== (win ? "winner" : "participant"))) stale++;
+      }
+    }
+  }
+
   // Sidik jari isi hasil (hash string sederhana).
   let resultsKey = 7;
   for (const ch of rows.map((r) => `${r.id}:${r.rank ?? ""}:${r.time ?? ""}:${r.status ?? ""}`).join("|")) resultsKey = (resultsKey * 31 + ch.charCodeAt(0)) % 2_147_483_647;
@@ -60,6 +79,11 @@ export default async function HasilPage({ params }: { params: Promise<{ eventId:
           {" "}Poin: <b>{systems.length ? systems.map((s) => s.name).join(", ") : "tidak dihitung"}</b>. Ubah pilihan ini di form event.
         </Notice>
       </div>
+      {stale ? (
+        <div className="mb-4">
+          <Notice tone="warning"><b>{stale} sertifikat belum sesuai hasil terbaru.</b> Sertifikat yang sudah terbit tidak berubah otomatis; klik <b>Terbitkan ulang</b> agar sertifikat & halaman verifikasi diperbarui (kode lama dicabut dan diganti).</Notice>
+        </div>
+      ) : null}
       {rows.length ? (
         <TimingImport eventDate={evt.starts_at ? evt.starts_at.slice(0, 10) : null}
           preview={previewTimingImport.bind(null, eventId)} commit={commitTimingImport.bind(null, eventId)} />

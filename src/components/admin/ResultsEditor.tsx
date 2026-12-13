@@ -102,7 +102,7 @@ export default function ResultsEditor({ rows, systems, classOrder, published, ce
       }));
       if (r.error) { setMsg({ tone: "danger", text: r.error }); return; }
       setDirty(false);
-      setMsg({ tone: "success", text: `${r.saved ?? 0} hasil tersimpan.${published ? " Hasil sudah terbit: perubahan langsung tampil dan poin atlet disesuaikan." : ""}` });
+      setMsg({ tone: "success", text: `${r.saved ?? 0} hasil tersimpan.${published ? " Hasil sudah terbit: perubahan langsung tampil dan poin atlet disesuaikan. Isi sertifikat baru diperbarui setelah Terbitkan ulang." : ""}` });
       setTimeout(() => router.refresh(), 0);
     });
   };
@@ -111,7 +111,7 @@ export default function ResultsEditor({ rows, systems, classOrder, published, ce
     if (dirty) { setMsg({ tone: "danger", text: "Simpan hasil terlebih dahulu." }); return; }
     const ok = await ask({
       title: published ? "Terbitkan ulang hasil?" : "Terbitkan hasil?",
-      description: <>Hasil tampil di halaman event situs{systems.length ? <>, poin ditambahkan ke total atlet ({systems.map((s) => s.name).join(", ")})</> : null}{certMode !== "none" ? ", sertifikat dibuat untuk peserta yang berhak" : null}. Klub peserta menerima notifikasi.</>,
+      description: <>Hasil tampil di halaman event situs{systems.length ? <>, poin ditambahkan ke total atlet ({systems.map((s) => s.name).join(", ")})</> : null}{certMode !== "none" ? ", sertifikat dibuat untuk peserta yang berhak" : null}. {published && certMode !== "none" ? "Sertifikat yang isinya berubah mendapat kode baru; kode lamanya dicabut dan tetap tercatat di Daftar sertifikat. " : null}Klub peserta menerima notifikasi.</>,
       confirmLabel: "Terbitkan",
     });
     if (!ok) return;

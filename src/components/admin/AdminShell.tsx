@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
   LayoutDashboard, Newspaper, CalendarDays, Map, Users, BadgeCheck, Network, Handshake,
-  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, MonitorPlay, MapPinned, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen, Images, CalendarRange, PanelTop, Wallet, Mail, ClipboardList
+  ClipboardCheck, Shield, KeyRound, ShieldCheck, UserRound, Search, ChevronDown, CalendarClock, MonitorPlay, MapPinned, Trophy, FileText, Bell, BookOpen, Flag, FileBarChart2, Archive, Megaphone, History, HardDrive, ExternalLink, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen, Images, CalendarRange, PanelTop, Wallet, Mail, ClipboardList,
+  Award,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteProgress from "@/components/admin/RouteProgress";
@@ -56,6 +57,7 @@ const NAV: Item[] = [
   { group: "Keanggotaan", href: "/admin/atlet", label: "Rekap atlet", icon: UserRound, perms: ["atlet.view"] },
   { group: "Keanggotaan", href: "/admin/sdm", label: "Tenaga ahli", icon: BadgeCheck, perms: ["sdm.manage"] },
   { group: "Keanggotaan", href: "/admin/peserta", label: "Peserta event", icon: ClipboardList, perms: ["peserta.manage", "registrasi.checkin", "events.own"] },
+  { group: "Keanggotaan", href: "/admin/sertifikat", label: "Daftar sertifikat", icon: Award, roles: ["superadmin", "admin"], need: "events.manage" },
   { group: "Keanggotaan", href: "/admin/persetujuan", label: "Persetujuan atlet", icon: ClipboardCheck, perms: ["persetujuan.review"] },
   { group: "Keanggotaan", href: "/admin/pengajuan", label: "Pengajuan", icon: FileText, roles: ["superadmin", "admin", "cabang", "klub"] },
   { group: "Keanggotaan", href: "/admin/laporan", label: "Laporan", icon: FileBarChart2, roles: ["superadmin", "admin", "cabang"] },
