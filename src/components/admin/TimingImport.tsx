@@ -7,7 +7,7 @@ import { Button, Notice, Panel, PanelHeader, selectClass } from "@/components/ad
 import { RESULT_STATUSES } from "@/lib/validations/events";
 import type { TimingCommit, TimingPreview, TimingSource } from "@/app/(admin)/admin/(dashboard)/peserta/resultActions";
 
-type CommitResult = { error?: string; saved?: number; created?: number; present?: number; dns?: number; skipped?: string[] };
+type CommitResult = { error?: string; saved?: number; created?: number; present?: number; dns?: number; classFixed?: number; skipped?: string[] };
 
 const SOURCES: { value: TimingSource; label: string; accept: string; hint: string }[] = [
   { value: "sitiming", label: "SPORTident (SiTiming)", accept: ".html,.htm,text/html", hint: "Berkas Results HTML dari SiTiming (mis. index.html)." },
@@ -16,7 +16,7 @@ const SOURCES: { value: TimingSource; label: string; accept: string; hint: strin
 const KIND = {
   match: { label: "Cocok", icon: CheckCircle2, cls: "text-emerald-600" },
   check: { label: "Perlu dicek", icon: AlertTriangle, cls: "text-amber-600" },
-  none: { label: "Belum terdaftar", icon: CircleX, cls: "text-red-600" },
+  none: { label: "Belum terdaftar (ditambahkan sebagai peserta)", icon: CircleX, cls: "text-sky-600" },
 } as const;
 
 /** Unggah hasil dari software timing → pratinjau pencocokan → simpan ke hasil peserta. */
@@ -49,8 +49,9 @@ export default function TimingImport({ eventDate, preview, commit }: {
       if (res.error || !res.rows) { setMsg({ tone: "danger", text: res.error ?? "Berkas tidak bisa dibaca." }); reset(); return; }
       setFile({ name: f.name, html });
       setData(res);
-      // Bawaan: yang cocok penuh dicentang; "perlu dicek" & "belum terdaftar" menunggu keputusan panitia.
-      setPick(new Set(res.rows.filter((r) => r.kind === "match").map((r) => r.idx)));
+      // Bawaan: yang cocok penuh & yang belum terdaftar (ditambahkan sebagai peserta Hadir) dicentang;
+      // "perlu dicek" (nama / No. dada berbeda) menunggu keputusan panitia.
+      setPick(new Set(res.rows.filter((r) => r.kind === "match" || r.kind === "none").map((r) => r.idx)));
     });
   };
 
@@ -78,6 +79,7 @@ export default function TimingImport({ eventDate, preview, commit }: {
       if (res.created) parts.push(`${res.created} peserta baru ditambahkan`);
       if (res.present) parts.push(`${res.present} ditandai Hadir`);
       if (res.dns) parts.push(`${res.dns} ditandai DNS`);
+      if (res.classFixed) parts.push(`${res.classFixed} kelas peserta diisi/disesuaikan dari timing`);
       setMsg({ tone: res.skipped?.length ? "warning" : "success", text: `${parts.join(" · ")}.${res.skipped?.length ? ` Dilewati: ${res.skipped.join("; ")}.` : ""} Periksa tabel di bawah, lalu Terbitkan hasil.` });
       reset();
       router.refresh();
