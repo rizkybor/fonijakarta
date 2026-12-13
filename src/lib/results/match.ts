@@ -44,10 +44,12 @@ export function matchResults(rows: TimingRow[], people: MatchParticipant[]): Mat
       const notes: string[] = [];
       if (ns < 0.99) notes.push(`Nama di sistem: ${p.name}`);
       if (!sameBib) notes.push(p.bib ? `No. dada di sistem ${p.bib}` : "Belum punya No. dada di sistem");
-      if (!sameClass) notes.push(`Kelas di sistem ${p.class ?? "–"}`);
-      // Cocok penuh hanya bila nama, No. dada, dan kelas sama; selain itu perlu dicek panitia.
-      const kind: MatchKind = ns >= 0.99 && sameBib && sameClass ? "match" : "check";
-      const score = ns * 10 + (sameBib ? 3 : 0) + (sameClass ? 2 : 0) + (p.present ? 0.5 : 0);
+      // Kelas kosong di sistem bukan konflik: kelas diisi dari berkas timing saat diterapkan.
+      if (!p.class) notes.push(`Kelas di sistem kosong → diisi ${row.class}`);
+      else if (!sameClass) notes.push(`Kelas di sistem ${p.class} → diubah ke ${row.class} bila diterapkan`);
+      // Cocok penuh bila nama & No. dada sama dan kelas sama/kosong; selain itu perlu dicek panitia.
+      const kind: MatchKind = ns >= 0.99 && sameBib && (sameClass || !p.class) ? "match" : "check";
+      const score = ns * 10 + (sameBib ? 3 : 0) + (sameClass ? 2 : !p.class ? 1 : 0) + (p.present ? 0.5 : 0);
       cands.push({ r, p: k, score, kind, notes });
     });
   });

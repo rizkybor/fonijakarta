@@ -97,7 +97,7 @@ export async function previewTimingImport(eventId: string, source: TimingSource,
  * Simpan hasil dari berkas timing. Berkas dibaca & dicocokkan ulang di server; baris hanya diterapkan bila
  * peserta hasil pencocokan sama dengan yang dikonfirmasi di pratinjau. Poin yang sudah diisi tidak diubah.
  */
-export async function commitTimingImport(eventId: string, source: TimingSource, html: string, opts: TimingCommit): Promise<{ error?: string; saved?: number; created?: number; present?: number; dns?: number; skipped?: string[] }> {
+export async function commitTimingImport(eventId: string, source: TimingSource, html: string, opts: TimingCommit): Promise<{ error?: string; saved?: number; created?: number; present?: number; dns?: number; classFixed?: number; skipped?: string[] }> {
   await requireResults(eventId);
   if (source !== "sitiming") return { error: "Sumber timing belum didukung." };
   let ctx: Awaited<ReturnType<typeof timingContext>>;
@@ -136,6 +136,15 @@ export async function commitTimingImport(eventId: string, source: TimingSource, 
     created++;
   }
 
+  // Kelas mengikuti berkas timing (peringkat dihitung per kelas di berkas): isi yang kosong / sesuaikan yang berbeda.
+  let classFixed = 0;
+  for (const [idx, pid] of target) {
+    const p = byId.get(pid), m = matched[idx];
+    if (!p || !m.class || p.class === m.class) continue;
+    const { error } = await supabase.from("event_participants").update({ class: m.class }).eq("id", pid).eq("event_id", eventId);
+    if (error) skipped.push(`${p.name} (kelas tidak bisa diubah ke ${m.class}: ${error.message})`); else classFixed++;
+  }
+
   // Tandai Hadir peserta yang punya hasil tapi belum registrasi ulang.
   let present = 0;
   if (opts.markPresent) {
@@ -167,5 +176,5 @@ export async function commitTimingImport(eventId: string, source: TimingSource, 
   if (error) return { error: friendly(error.message), created, present, skipped };
   refresh(eventId);
   revalidatePath(`/admin/peserta/${eventId}`);
-  return { saved: Number(data ?? 0), created, present, dns, skipped };
+  return { saved: Number(data ?? 0), created, present, dns, classFixed, skipped };
 }
