@@ -63,6 +63,12 @@ const intentStatus = (formData: FormData) => {
   return v === "draft" ? "draft" : v === "submit" ? "pending" : null;
 };
 
+/** Jumlah penanda tangan isian yang disimpan: pilihan 1/2 tanda tangan dikurangi tanda tangan Ketua Umum. */
+function customSlots(formData: FormData, defaultSigner: boolean) {
+  const total = formData.get("cert_signer_count") === "1" ? 1 : 2;
+  return Math.max(0, total - (defaultSigner ? 1 : 0));
+}
+
 export async function createEvent(_prev: EventFormState, formData: FormData): Promise<EventFormState> {
   const session = await requireEventsAccess();
   const { access } = session;
@@ -79,7 +85,7 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
   row.cert_stamp = certOk && access.full && formData.get("cert_stamp") === "on";
   const sig = certOk ? await readSigners(formData, []) : { signers: [], uploaded: [] as string[], error: undefined };
   if (sig.error) return { error: sig.error };
-  row.cert_signers = row.certificate_mode === "none" ? [] : sig.signers;
+  row.cert_signers = row.certificate_mode === "none" ? [] : sig.signers.slice(0, customSlots(formData, Boolean(row.cert_default_signer)));
   if (access.full) row.point_system_ids = pointSystems(formData);
   if (!access.full) {
     // Pemilik & wilayah diisi trigger database dari akun yang login.
@@ -119,7 +125,7 @@ export async function updateEvent(id: string, _prev: EventFormState, formData: F
   } else { row.cert_default_signer = cur.cert_default_signer ?? false; row.cert_stamp = cur.cert_stamp ?? false; }
   const sig = certOk ? await readSigners(formData, oldSigners) : { signers: oldSigners, uploaded: [] as string[], error: undefined };
   if (sig.error) return { error: sig.error };
-  row.cert_signers = row.certificate_mode === "none" ? oldSigners : sig.signers;
+  row.cert_signers = row.certificate_mode === "none" || !certOk ? oldSigners : sig.signers.slice(0, customSlots(formData, Boolean(row.cert_default_signer)));
   if (session.access.full) row.point_system_ids = pointSystems(formData);
   let submitted = false;
   if (owner && !session.access.full) {

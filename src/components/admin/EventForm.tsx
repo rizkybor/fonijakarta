@@ -56,6 +56,11 @@ export default function EventForm({
   const [certTop, setCertTop] = useState<number>(initial?.certificate_top ?? 3);
   const [useDefaultSigner, setUseDefaultSigner] = useState(Boolean(initial?.cert_default_signer));
   const signers = initial?.cert_signers ?? [];
+  // Jumlah tanda tangan di sertifikat (1/2), diturunkan dari data tersimpan; event baru: 2.
+  const [signerCount, setSignerCount] = useState<1 | 2>(initial ? (((initial.cert_default_signer ? 1 : 0) + signers.length) === 1 ? 1 : 2) : 2);
+  const defaultOn = Boolean(certDefaults?.signerName) && useDefaultSigner;
+  /** Slot penanda tangan isian yang tampil: jumlah dikurangi tanda tangan Ketua Umum. */
+  const slots = signerCount - (defaultOn ? 1 : 0);
   const chosenSystems = new Set(initial?.point_system_ids ?? []);
 
   return (
@@ -256,6 +261,17 @@ export default function EventForm({
             />
             {cert !== "none" ? (
               <div className="space-y-2.5">
+                <div>
+                  <span className="text-[13px] font-medium text-slate-800">Jumlah tanda tangan</span>
+                  <div className="mt-1 inline-flex overflow-hidden rounded-md border border-slate-200 bg-white text-[13px]">
+                    {([1, 2] as const).map((n) => (
+                      <label key={n} className={`cursor-pointer px-3.5 py-1.5 font-medium ${signerCount === n ? "bg-foni-navy text-white" : "text-slate-600 hover:bg-slate-50"} ${n === 2 ? "border-l border-slate-200" : ""}`}>
+                        <input type="radio" name="cert_signer_count" value={n} checked={signerCount === n} onChange={() => setSignerCount(n)} className="sr-only" />
+                        {n} tanda tangan
+                      </label>
+                    ))}
+                  </div>
+                </div>
                 {certDefaults ? (
                   <div className="space-y-1.5 rounded-md border border-slate-200 bg-white p-2.5 text-[13px] text-slate-700">
                     <label className="flex items-start gap-2.5">
@@ -270,10 +286,14 @@ export default function EventForm({
                     </label>
                   </div>
                 ) : null}
-                <p className="text-[12px] text-slate-500">{certDefaults && useDefaultSigner ? "Penanda tangan kedua (opsional)." : "Penanda tangan (maks 2)."} Gambar tanda tangan opsional: PNG/JPG latar putih atau transparan, maks 1 MB; tidak pernah ditampilkan publik selain di sertifikat.</p>
+                {slots === 0 ? (
+                  <p className="text-[12px] text-slate-500">Sertifikat hanya memakai tanda tangan Ketua Umum.</p>
+                ) : (
+                  <p className="text-[12px] text-slate-500">{defaultOn ? "Penanda tangan kedua." : slots === 1 ? "Penanda tangan." : "Penanda tangan pertama & kedua."} Gambar tanda tangan opsional: PNG/JPG latar putih atau transparan, maks 1 MB; tidak pernah ditampilkan publik selain di sertifikat.</p>
+                )}
                 {[0, 1].map((i) => (
-                  // Dengan tanda tangan Ketua Umum hanya satu slot tambahan yang dipakai; slot kedua disembunyikan (isinya tetap tersimpan).
-                  <div key={i} className={`space-y-1.5 rounded-md border border-slate-200 bg-white p-2.5 ${certDefaults && useDefaultSigner && i === 1 ? "hidden" : ""}`}>
+                  // Slot di luar jumlah tanda tangan disembunyikan; server hanya menyimpan sebanyak yang dipilih.
+                  <div key={i} className={`space-y-1.5 rounded-md border border-slate-200 bg-white p-2.5 ${i >= slots ? "hidden" : ""}`}>
                     <input name={`cert_signer_name_${i}`} className={inputClass} placeholder={i === 0 ? "Nama, mis. Ketua Umum" : "Nama, mis. Ketua Panitia"} defaultValue={signers[i]?.name ?? ""} maxLength={80} aria-label={`Nama penanda tangan ${i + 1}`} />
                     <input name={`cert_signer_title_${i}`} className={inputClass} placeholder={i === 0 ? "Jabatan, mis. Ketua Umum FONI DKI Jakarta" : "Jabatan, mis. Ketua Panitia"} defaultValue={signers[i]?.title ?? ""} maxLength={100} aria-label={`Jabatan penanda tangan ${i + 1}`} />
                     {signers[i]?.signature ? (
