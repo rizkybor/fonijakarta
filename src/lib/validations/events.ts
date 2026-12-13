@@ -38,11 +38,12 @@ export function whatsappHref(value: string): string | null {
 
 export const EVENT_DESCRIPTION_MAX = 5000;
 
-/** Sertifikat (migrasi 6000): opsional per event; bawaan tanpa sertifikat. */
+/** Sertifikat (migrasi 6000, 8000): opsional per event; bawaan tanpa sertifikat. Di form diatur lewat dua sakelar (Juara / Peserta). */
 export const CERTIFICATE_MODES = [
   { value: "none", label: "Tanpa sertifikat" },
-  { value: "attendees", label: "Semua peserta yang hadir" },
-  { value: "winners", label: "Hanya juara" },
+  { value: "attendees", label: "Sertifikat juara + sertifikat peserta" },
+  { value: "winners", label: "Hanya sertifikat juara" },
+  { value: "participants", label: "Hanya sertifikat peserta" },
 ] as const;
 export type CertificateMode = (typeof CERTIFICATE_MODES)[number]["value"];
 export type CertSigner = { name: string; title: string; signature: string | null };
@@ -105,7 +106,7 @@ export const eventSchema = z
     payment_info: optionalText(1000),
     onsite_payment: checkbox(),
     registration_deadline: z.preprocess((v) => (v === "" || v == null ? null : v), isoDate.nullable()),
-    certificate_mode: z.enum(["none", "attendees", "winners"]).default("none"),
+    certificate_mode: z.enum(["none", "attendees", "winners", "participants"]).default("none"),
     certificate_top: z.preprocess((v) => (v === "" || v == null ? 3 : Number(v)), z.number().int().min(1, "Minimal juara 1.").max(10, "Maksimal 10.")),
     /** Kelas yang dibuka (migrasi 6700): "M18,W18,…"; kosong / semua = tidak dibatasi (null). */
     classes: z.preprocess((v) => (typeof v === "string" ? v.split(",").map((c) => c.trim().toUpperCase()).filter(Boolean) : []),
@@ -170,6 +171,11 @@ export type EventRow = {
   relay_max?: number | null;
   certificate_mode?: CertificateMode | null;
   certificate_top?: number | null;
+  /** Teks sertifikat yang diubah panitia (migrasi 8000); lihat lib/certTexts. */
+  cert_texts?: Record<string, unknown> | null;
+  /** Pakai tanda tangan Ketua Umum / stempel dari Pengaturan sertifikat (migrasi 8000). */
+  cert_default_signer?: boolean | null;
+  cert_stamp?: boolean | null;
   cert_signers?: CertSigner[] | null;
   point_system_ids?: string[] | null;
   results_published_at?: string | null;

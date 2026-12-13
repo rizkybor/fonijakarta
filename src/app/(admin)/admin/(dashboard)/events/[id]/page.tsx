@@ -18,6 +18,7 @@ import { canReviewEvent, canSetCertificate, ownsEvent, requireEventsAccess, revi
 import { ApprovalBadge, ownerLabel } from "../data";
 import AuditTrail from "@/components/admin/AuditTrail";
 import { fetchActivePointSystems } from "@/lib/points";
+import { getCertDefaults } from "@/lib/certAssets";
 
 export const metadata: Metadata = { title: "Ubah Event" };
 
@@ -48,6 +49,8 @@ export default async function EditEventPage({ params, searchParams }: { params: 
   const results = ((resultsData ?? []) as EventResult[]).map((r) => ({ ...r, url: supabase.storage.from("hasil").getPublicUrl(r.path).data.publicUrl }));
 
   const systems = access.full ? await fetchActivePointSystems(supabase) : null;
+  const cd = access.full ? await getCertDefaults() : null;
+  const certDefaults = cd ? { signerName: cd.signer.name || null, signerTitle: cd.signer.title || null, hasStamp: Boolean(cd.stamp) } : null;
   const approval = evt.approval_status ?? "approved";
   const ownerText = ownerLabel(evt);
   const showPeserta = hasPermission(session, "peserta.manage") || owner;
@@ -86,6 +89,7 @@ export default async function EditEventPage({ params, searchParams }: { params: 
           owner={owner && !access.full ? { name: ownerText, reviewer: reviewerOf(session.role) } : null}
           allowInternal={evt.owner_level === "klub"}
           allowCertificate={canSetCertificate(session)}
+          certDefaults={certDefaults}
           pointSystems={systems?.map((p) => ({ id: p.id, name: p.name, description: p.description ?? null })) ?? null} />
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

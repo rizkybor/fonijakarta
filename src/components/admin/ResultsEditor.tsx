@@ -24,7 +24,7 @@ export default function ResultsEditor({ rows, systems, classOrder, published, ce
   systems: { id: string; name: string }[];
   classOrder: string[];
   published: boolean;
-  certMode: "none" | "attendees" | "winners";
+  certMode: "none" | "attendees" | "winners" | "participants";
   save: (rows: { id: string; rank: number | null; time: string | null; status: string | null; points: Record<string, number | null> }[]) => Res<{ saved?: number }>;
   publish: () => Res<{ certs?: number }>;
   unpublish: () => Res;

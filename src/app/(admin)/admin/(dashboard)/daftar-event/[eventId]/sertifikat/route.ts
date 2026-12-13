@@ -1,5 +1,6 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { buildCertificatesPdf, certEventFrom, certFileName, type CertPerson } from "@/lib/certificates";
+import { certResultTime } from "@/lib/certTexts";
 import type { EventRow } from "@/lib/validations/events";
 import { fetchKlubRegistered, fetchMyRegistrations, requireKlubRegister } from "../../data";
 
@@ -17,12 +18,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
   if (!e) return new Response("Event tidak ditemukan", { status: 404 });
   const pid = new URL(request.url).searchParams.get("pid");
   const people: CertPerson[] = rows.filter((r) => r.cert_code && (!pid || r.id === pid)).map((r) => ({
-    code: r.cert_code!, name: r.name, class: r.class, origin: klub.name, rank: (r.result_status ?? "ok") === "ok" ? (r.rank ?? null) : null,
+    code: r.cert_code!, name: r.name, class: r.class, origin: klub.name, rank: (r.result_status ?? "ok") === "ok" ? (r.rank ?? null) : null, time: certResultTime(r.result_status, r.result_time),
   }));
   if (!people.length) return new Response("Belum ada sertifikat", { status: 404 });
   const evt = e as EventRow;
-  const { ev, signers } = await certEventFrom(evt);
-  const pdf = await buildCertificatesPdf(ev, people, signers);
+  const { ev, signers, stamp } = await certEventFrom(evt);
+  const pdf = await buildCertificatesPdf(ev, people, signers, stamp);
   return new Response(Buffer.from(pdf), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${certFileName(evt.title, pid ? people[0].name : klub.name)}"`, "Cache-Control": "no-store" },
   });

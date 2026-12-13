@@ -7,10 +7,12 @@ import ResultsEditor, { type ResultRow } from "@/components/admin/ResultsEditor"
 import { EmptyState, Notice } from "@/components/admin/ui";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
-import { CERTIFICATE_MODES, type CertificateMode, type EventRow } from "@/lib/validations/events";
+import { type CertificateMode, type EventRow } from "@/lib/validations/events";
+import { certModeFlags, certTexts } from "@/lib/certTexts";
 import { originLabel } from "@/lib/participants";
 import { fetchParticipants, requireResults } from "../../data";
-import { publishResults, saveResults, unpublishResults } from "../../resultActions";
+import { commitTimingImport, previewTimingImport, publishResults, saveResults, unpublishResults } from "../../resultActions";
+import TimingImport from "@/components/admin/TimingImport";
 
 export const metadata: Metadata = { title: "Hasil & sertifikat" };
 
@@ -27,6 +29,11 @@ export default async function HasilPage({ params }: { params: Promise<{ eventId:
   const systems = (ps ?? []) as { id: string; name: string }[];
   const certMode = (evt.certificate_mode ?? "none") as CertificateMode;
   const published = Boolean(evt.results_published_at);
+  const ct = certTexts(evt.cert_texts), cf = certModeFlags(certMode);
+  const certSummary = [
+    cf.winner ? `${ct.winner.heading.toLowerCase().replace(/^./, (c) => c.toUpperCase())} untuk ${ct.winner.label} 1–${evt.certificate_top ?? 3} per kelas (hasil OK, sudah Hadir)` : null,
+    cf.participant ? `${ct.participant.heading.toLowerCase().replace(/^./, (c) => c.toUpperCase())} untuk ${cf.winner ? "peserta Hadir lainnya" : "semua peserta Hadir"}` : null,
+  ].filter(Boolean).join(" · ") || "tidak ada";
 
   const rows: ResultRow[] = all.filter((p) => p.status !== "cancelled").map((p) => {
     const x = p as typeof p & { rank?: number | null; result_time?: string | null; result_status?: string | null; points?: Record<string, number> | null; cert_code?: string | null };
@@ -37,6 +44,10 @@ export default async function HasilPage({ params }: { params: Promise<{ eventId:
     };
   });
 
+  // Sidik jari isi hasil (hash string sederhana).
+  let resultsKey = 7;
+  for (const ch of rows.map((r) => `${r.id}:${r.rank ?? ""}:${r.time ?? ""}:${r.status ?? ""}`).join("|")) resultsKey = (resultsKey * 31 + ch.charCodeAt(0)) % 2_147_483_647;
+
   return (
     <>
       <Link href={`/admin/peserta/${eventId}`} className="mb-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-500 hover:text-foni-navy"><ArrowLeft className="h-3.5 w-3.5" /> Daftar peserta</Link>
@@ -45,12 +56,17 @@ export default async function HasilPage({ params }: { params: Promise<{ eventId:
       <div className="mb-4">
         <Notice tone={published ? "success" : "info"}>
           {published ? <><b>Hasil sudah terbit</b> di halaman event. </> : <>Isi hasil lalu klik <b>Terbitkan hasil</b> agar tampil di situs. </>}
-          Sertifikat: <b>{CERTIFICATE_MODES.find((m) => m.value === certMode)?.label}</b>{certMode === "winners" ? ` (juara 1–${evt.certificate_top ?? 3} per kelas, hasil OK, sudah registrasi ulang)` : certMode === "attendees" ? " (peserta yang sudah registrasi ulang)" : ""}.
+          Sertifikat: <b>{certSummary}</b>.
           {" "}Poin: <b>{systems.length ? systems.map((s) => s.name).join(", ") : "tidak dihitung"}</b>. Ubah pilihan ini di form event.
         </Notice>
       </div>
       {rows.length ? (
-        <ResultsEditor rows={rows} systems={systems} classOrder={[...ATHLETE_CLASSES]} published={published} certMode={certMode}
+        <TimingImport eventDate={evt.starts_at ? evt.starts_at.slice(0, 10) : null}
+          preview={previewTimingImport.bind(null, eventId)} commit={commitTimingImport.bind(null, eventId)} />
+      ) : null}
+      {rows.length ? (
+        // key berubah saat hasil berubah (mis. setelah unggah dari timing) agar isian editor dimuat ulang dari data terbaru.
+        <ResultsEditor key={resultsKey} rows={rows} systems={systems} classOrder={[...ATHLETE_CLASSES]} published={published} certMode={certMode}
           save={saveResults.bind(null, eventId)} publish={publishResults.bind(null, eventId)} unpublish={unpublishResults.bind(null, eventId)}
           certHref={`/admin/peserta/${eventId}/sertifikat`} />
       ) : (

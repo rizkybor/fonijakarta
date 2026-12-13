@@ -28,8 +28,9 @@ const nextConfig: NextConfig = {
     // Halaman yang baru dibuka disimpan 30 detik di cache router klien: kembali ke menu sebelumnya terasa instan.
     // Server action yang memanggil revalidatePath tetap mengosongkan cache ini, jadi data hasil aksi selalu terbaru.
     staleTimes: { dynamic: 30, static: 180 },
-    // Bukti bayar pendaftaran event (maks 1,5 MB) dikirim lewat Server Action; bawaan Next hanya 1 MB.
-    serverActions: { bodySizeLimit: "2mb" },
+    // Bukti bayar pendaftaran event (maks 1,5 MB) & gambar stempel/tanda tangan sertifikat (maks 3 MB)
+    // dikirim lewat Server Action; bawaan Next hanya 1 MB.
+    serverActions: { bodySizeLimit: "4mb" },
   },
   // Matikan streaming metadata: tag <title>/og:* selalu dikirim di <head> untuk semua user agent.
   // Tanpa ini, UA mirip browser (WhatsApp Web/Desktop, iMessage, Telegram, LINE) menerima meta di akhir <body>

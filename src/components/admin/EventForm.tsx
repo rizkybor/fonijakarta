@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import FormField, { inputClass } from "@/components/admin/FormField";
 import { Loader2, Save, Send } from "lucide-react";
 import SubmitRow from "@/components/admin/SubmitRow";
@@ -8,9 +8,10 @@ import { Button, ButtonLink, Notice, selectClass, textareaClass } from "@/compon
 import ImageUpload from "@/components/admin/ImageUpload";
 import EventContactsField from "@/components/admin/EventContactsField";
 import EventClassesField from "@/components/admin/EventClassesField";
-import { CERTIFICATE_MODES, EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, REGISTRATION_MODES, type ApprovalStatus, type EventRow } from "@/lib/validations/events";
+import { EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, REGISTRATION_MODES, type ApprovalStatus, type EventRow } from "@/lib/validations/events";
 import type { EventFormState } from "@/app/(admin)/admin/(dashboard)/events/actions";
 import DropFileInput from "@/components/DropFileInput";
+import { CERT_TEXT_MAX, certModeFlags, certModeFrom, certTexts, type CertKindTexts } from "@/lib/certTexts";
 
 /**
  * owner: diisi bila yang mengisi Pengurus Cabang/Klub (event miliknya; perlu persetujuan).
@@ -24,6 +25,7 @@ export default function EventForm({
   cancelHref = "/admin/events",
   pointSystems = null,
   allowCertificate = true,
+  certDefaults = null,
 }: {
   action: (prev: EventFormState, formData: FormData) => Promise<EventFormState>;
   initial?: EventRow;
@@ -34,6 +36,8 @@ export default function EventForm({
   pointSystems?: { id: string; name: string; description: string | null }[] | null;
   /** false = hak "Hasil & sertifikat event sendiri" dinonaktifkan: bagian sertifikat disembunyikan (pengaturan lama dipertahankan server). */
   allowCertificate?: boolean;
+  /** Tanda tangan Ketua Umum & stempel dari Pengaturan sertifikat (hanya Pengurus Provinsi); null = pilihan disembunyikan. */
+  certDefaults?: { signerName: string | null; signerTitle: string | null; hasStamp: boolean } | null;
 }) {
   const approval: ApprovalStatus | null = initial ? (initial.approval_status ?? "approved") : null;
   const [state, formAction, pending] = useActionState<EventFormState, FormData>(action, undefined);
@@ -42,7 +46,15 @@ export default function EventForm({
   const [paid, setPaid] = useState(Boolean(initial?.is_paid));
   const [relay, setRelay] = useState(Boolean(initial?.relay_enabled));
   const [relayMode, setRelayMode] = useState<"same" | "mix">(initial?.relay_class_mode ?? "same");
-  const [cert, setCert] = useState<string>(initial?.certificate_mode ?? "none");
+  const certInit = certModeFlags(initial?.certificate_mode);
+  const [certWinner, setCertWinner] = useState(certInit.winner);
+  const [certParticipant, setCertParticipant] = useState(certInit.participant);
+  const cert = certModeFrom(certWinner, certParticipant);
+  const texts = certTexts(initial?.cert_texts);
+  const [wText, setWText] = useState<CertKindTexts>(texts.winner);
+  const [pText, setPText] = useState<CertKindTexts>(texts.participant);
+  const [certTop, setCertTop] = useState<number>(initial?.certificate_top ?? 3);
+  const [useDefaultSigner, setUseDefaultSigner] = useState(Boolean(initial?.cert_default_signer));
   const signers = initial?.cert_signers ?? [];
   const chosenSystems = new Set(initial?.point_system_ids ?? []);
 
@@ -224,21 +236,44 @@ export default function EventForm({
           ) : (
           <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
             <span className="text-[13px] font-medium text-slate-800">Sertifikat & poin <span className="font-normal text-slate-400">(opsional)</span></span>
-            <FormField label="Sertifikat" htmlFor="certificate_mode" error={fe.certificate_mode}>
-              <select id="certificate_mode" name="certificate_mode" className={selectClass} value={cert} onChange={(e) => setCert(e.target.value)}>
-                {CERTIFICATE_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-            </FormField>
-            {cert === "winners" ? (
-              <FormField label="Juara yang mendapat sertifikat" htmlFor="certificate_top" error={fe.certificate_top} hint="Peringkat 1 sampai N per kelas.">
-                <input id="certificate_top" name="certificate_top" type="number" min={1} max={10} className={inputClass} defaultValue={initial?.certificate_top ?? 3} />
-              </FormField>
-            ) : <input type="hidden" name="certificate_top" value={initial?.certificate_top ?? 3} />}
+            <input type="hidden" name="certificate_mode" value={cert} />
+            {fe.certificate_mode ? <p className="text-[12px] text-red-600">{fe.certificate_mode}</p> : null}
+            <CertKindCard
+              kind="winner" on={certWinner} onToggle={setCertWinner} text={wText} setText={setWText}
+              title="Sertifikat juara" desc="Untuk peringkat teratas di setiap kelas (hasil OK, sudah Hadir)."
+              example={`${wText.sentence} ${wText.label} 1 Kelas M18`}
+              extra={
+                <FormField label="Peringkat yang mendapat sertifikat" htmlFor="certificate_top" error={fe.certificate_top} hint={`Peringkat 1 sampai ${certTop || "N"} di setiap kelas.`}>
+                  <input id="certificate_top" name="certificate_top" type="number" min={1} max={10} className={inputClass} value={certTop} onChange={(e) => setCertTop(Number(e.target.value))} />
+                </FormField>
+              }
+            />
+            {!certWinner ? <input type="hidden" name="certificate_top" value={certTop || 3} /> : null}
+            <CertKindCard
+              kind="participant" on={certParticipant} onToggle={setCertParticipant} text={pText} setText={setPText}
+              title="Sertifikat peserta" desc={certWinner ? "Untuk semua peserta Hadir yang tidak mendapat sertifikat juara." : "Untuk semua peserta yang Hadir."}
+              example={`${pText.sentence} ${pText.label} Kelas M18`}
+            />
             {cert !== "none" ? (
               <div className="space-y-2.5">
-                <p className="text-[12px] text-slate-500">Penanda tangan (maks 2). Gambar tanda tangan opsional: PNG/JPG latar putih atau transparan, maks 1 MB; tidak pernah ditampilkan publik selain di sertifikat.</p>
+                {certDefaults ? (
+                  <div className="space-y-1.5 rounded-md border border-slate-200 bg-white p-2.5 text-[13px] text-slate-700">
+                    <label className="flex items-start gap-2.5">
+                      <input type="checkbox" name="cert_default_signer" checked={useDefaultSigner} onChange={(e) => setUseDefaultSigner(e.target.checked)} disabled={!certDefaults.signerName} className="mt-0.5 h-4 w-4 accent-foni-navy" />
+                      <span>Pakai tanda tangan Ketua Umum
+                        <span className="block text-[12px] text-slate-400">{certDefaults.signerName ? `${certDefaults.signerName}${certDefaults.signerTitle ? `, ${certDefaults.signerTitle}` : ""} sebagai penanda tangan pertama.` : "Belum diatur. Isi di Events → Pengaturan sertifikat."}</span></span>
+                    </label>
+                    <label className="flex items-start gap-2.5">
+                      <input type="checkbox" name="cert_stamp" defaultChecked={Boolean(initial?.cert_stamp)} disabled={!certDefaults.hasStamp} className="mt-0.5 h-4 w-4 accent-foni-navy" />
+                      <span>Bubuhkan stempel FONI DKI Jakarta
+                        <span className="block text-[12px] text-slate-400">{certDefaults.hasStamp ? "Di atas penanda tangan pertama." : "Belum diatur. Unggah di Events → Pengaturan sertifikat."}</span></span>
+                    </label>
+                  </div>
+                ) : null}
+                <p className="text-[12px] text-slate-500">{certDefaults && useDefaultSigner ? "Penanda tangan kedua (opsional)." : "Penanda tangan (maks 2)."} Gambar tanda tangan opsional: PNG/JPG latar putih atau transparan, maks 1 MB; tidak pernah ditampilkan publik selain di sertifikat.</p>
                 {[0, 1].map((i) => (
-                  <div key={i} className="space-y-1.5 rounded-md border border-slate-200 bg-white p-2.5">
+                  // Dengan tanda tangan Ketua Umum hanya satu slot tambahan yang dipakai; slot kedua disembunyikan (isinya tetap tersimpan).
+                  <div key={i} className={`space-y-1.5 rounded-md border border-slate-200 bg-white p-2.5 ${certDefaults && useDefaultSigner && i === 1 ? "hidden" : ""}`}>
                     <input name={`cert_signer_name_${i}`} className={inputClass} placeholder={i === 0 ? "Nama, mis. Ketua Umum" : "Nama, mis. Ketua Panitia"} defaultValue={signers[i]?.name ?? ""} maxLength={80} aria-label={`Nama penanda tangan ${i + 1}`} />
                     <input name={`cert_signer_title_${i}`} className={inputClass} placeholder={i === 0 ? "Jabatan, mis. Ketua Umum FONI DKI Jakarta" : "Jabatan, mis. Ketua Panitia"} defaultValue={signers[i]?.title ?? ""} maxLength={100} aria-label={`Jabatan penanda tangan ${i + 1}`} />
                     {signers[i]?.signature ? (
@@ -306,5 +341,42 @@ export default function EventForm({
         )}
       </div>
     </form>
+  );
+}
+
+/** Satu jenis sertifikat: sakelar aktif + teks yang bisa diubah (kosong = teks bawaan). */
+function CertKindCard({ kind, on, onToggle, text, setText, title, desc, example, extra }: {
+  kind: "winner" | "participant"; on: boolean; onToggle: (v: boolean) => void;
+  text: CertKindTexts; setText: (t: CertKindTexts) => void; title: string; desc: string; example: string; extra?: ReactNode;
+}) {
+  const field = (k: keyof CertKindTexts, label: string, hint: string) => (
+    <FormField label={label} htmlFor={`cert_${kind}_${k}`} hint={hint}>
+      <input id={`cert_${kind}_${k}`} name={`cert_${kind}_${k}`} className={inputClass} maxLength={CERT_TEXT_MAX[k]}
+        value={text[k]} onChange={(e) => setText({ ...text, [k]: e.target.value })} />
+    </FormField>
+  );
+  return (
+    <div className={`rounded-md border p-3 ${on ? "border-foni-navy/30 bg-white" : "border-slate-200 bg-white/60"}`}>
+      <label className="flex items-start gap-2.5 text-[13px] text-slate-700">
+        <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className="mt-0.5 h-4 w-4 accent-foni-navy" />
+        <span><span className="font-medium text-slate-800">{title}</span><span className="block text-[12px] text-slate-400">{desc}</span></span>
+      </label>
+      {on ? (
+        <div className="mt-3 space-y-3">
+          {extra}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {field("heading", "Judul sertifikat", "Tampil di bagian atas.")}
+            {field("label", "Sebutan", kind === "winner" ? "Mis. Juara, Terbaik, Pemenang." : "Mis. Peserta, Finisher.")}
+          </div>
+          {field("sentence", "Kalimat", "Diikuti sebutan, kelas, lalu nama event.")}
+          <p className="rounded bg-slate-50 px-2.5 py-1.5 text-[12px] text-slate-500">Contoh: <span className="text-slate-700">{example}</span> dalam …</p>
+        </div>
+      ) : (
+        // Tetap kirim teks agar tidak hilang saat sakelar dimatikan sementara.
+        <>
+          {(["heading", "label", "sentence"] as const).map((k) => <input key={k} type="hidden" name={`cert_${kind}_${k}`} value={text[k]} />)}
+        </>
+      )}
+    </div>
   );
 }
