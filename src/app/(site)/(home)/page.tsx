@@ -44,6 +44,7 @@ export default async function Home() {
     registration_link: string | null;
     organizer: string | null;
     is_past: boolean;
+    results_published_at: string | null;
   };
 
   const [
@@ -63,7 +64,7 @@ export default async function Home() {
     supabase.from("galeripeta").select("id", { count: "exact", head: true }),
     supabase
       .from("events")
-      .select("id,title,date,location,type,category,status,image,starts_at,ends_at,registration_link,organizer,is_past")
+      .select("id,title,date,location,type,category,status,image,starts_at,ends_at,registration_link,organizer,is_past,results_published_at")
       .order("starts_at", { ascending: true, nullsFirst: false }),
     supabase
       .from("partners")
