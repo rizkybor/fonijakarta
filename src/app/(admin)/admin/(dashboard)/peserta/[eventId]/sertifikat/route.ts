@@ -1,11 +1,12 @@
 import { createServerSupabase } from "@/lib/supabase/server";
-import { buildCertificatesPdf, certEventFrom, certFileName, type CertPerson } from "@/lib/certificates";
-import { certResultTime } from "@/lib/certTexts";
-import { originLabel, type ParticipantRow } from "@/lib/participants";
+import { buildCertificatesPdf, certEventFrom, certFileName, logCertDownload, personFromRegistry, type CertRegistryRow } from "@/lib/certificates";
 import type { EventRow } from "@/lib/validations/events";
 import { requireResults } from "../../data";
 
-/** Unduh sertifikat (PDF): ?pid=<peserta> satu orang, tanpa parameter = semua yang berhak (maks 300). */
+/**
+ * Unduh sertifikat (PDF): ?pid=<peserta> satu orang, tanpa parameter = semua yang berhak (maks 300).
+ * Isi diambil dari register sertifikat (migrasi 8100) = isi saat hasil diterbitkan, sama dengan halaman verifikasi.
+ */
 export async function GET(request: Request, { params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   await requireResults(eventId);
@@ -15,18 +16,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
   const evt = e as EventRow;
   if (!evt.results_published_at) return new Response("Hasil belum diterbitkan", { status: 409 });
   const pid = new URL(request.url).searchParams.get("pid");
-  let q = supabase.from("event_participants").select("*, klub:klub_id(name)").eq("event_id", eventId).not("cert_code", "is", null).order("class").order("rank").order("name").limit(300);
-  if (pid) q = q.eq("id", pid);
+  let q = supabase.from("certificate_registry").select("*").eq("event_id", eventId).eq("status", "valid")
+    .order("class").order("rank").order("name").limit(300);
+  if (pid) q = q.eq("participant_id", pid);
   const { data, error } = await q;
-  if (error) return new Response(error.message, { status: 500 });
-  const people: CertPerson[] = ((data ?? []) as (ParticipantRow & { rank: number | null; result_status: string | null; result_time: string | null; cert_code: string })[]).map((p) => ({
-    code: p.cert_code, name: p.name, class: p.class, rank: (p.result_status ?? "ok") === "ok" ? p.rank : null, time: certResultTime(p.result_status, p.result_time),
-    origin: originLabel({ klub_name: p.klub?.name, origin_type: p.origin_type, origin_name: p.origin_name }),
-  }));
-  if (!people.length) return new Response("Belum ada sertifikat untuk peserta ini", { status: 404 });
+  if (error) return new Response(/certificate_registry/.test(error.message) ? "Register sertifikat belum aktif: jalankan migrasi 8100." : error.message, { status: 500 });
+  const reg = (data ?? []) as CertRegistryRow[];
+  if (!reg.length) return new Response("Belum ada sertifikat untuk peserta ini", { status: 404 });
   const { ev, signers, stamp } = await certEventFrom(evt);
-  const pdf = await buildCertificatesPdf(ev, people, signers, stamp);
+  const pdf = await buildCertificatesPdf(ev, reg.map(personFromRegistry), signers, stamp);
+  await logCertDownload(supabase, eventId, reg.map((r) => r.code), "pengelola");
   return new Response(Buffer.from(pdf), {
-    headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${certFileName(evt.title, pid ? people[0].name : "semua")}"`, "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${certFileName(evt.title, pid ? reg[0].name : "semua")}"`, "Cache-Control": "no-store" },
   });
 }

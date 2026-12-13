@@ -11,7 +11,7 @@ import {
 } from "pdf-lib";
 import { SITE_URL } from "@/lib/site";
 import { topoLines } from "@/lib/topo";
-import { certTexts, isWinnerCert, type CertTexts } from "@/lib/certTexts";
+import { certResultTime, certTexts, isWinnerCert, type CertTexts } from "@/lib/certTexts";
 
 /**
  * Sertifikat event (migrasi 6000): A4 landscape, satu peserta per halaman.
@@ -22,7 +22,8 @@ import { certTexts, isWinnerCert, type CertTexts } from "@/lib/certTexts";
  * penanda tangan & QR. Panel dirender sekali sebagai gambar (pdf-lib tidak punya gradien); semua teks tetap vektor.
  */
 export type CertEvent = { title: string; when: string; location: string | null; top: number; /** certificate_mode (migrasi 8000). */ mode: string; texts: CertTexts };
-export type CertPerson = { code: string; name: string; origin: string | null; class: string | null; rank: number | null; /** Waktu tempuh (sudah disaring certResultTime); null = kolom WAKTU tidak tampil. */ time?: string | null };
+export type CertPerson = { code: string; name: string; origin: string | null; class: string | null; rank: number | null; /** Waktu tempuh (sudah disaring certResultTime); null = kolom WAKTU tidak tampil. */ time?: string | null;
+  /** Jenis dari register (migrasi 8100); bila kosong dihitung dari mode & peringkat. */ winner?: boolean };
 export type CertSignerImage = { name: string; title: string; image: { bytes: Uint8Array; png: boolean } | null };
 
 const NAVY = rgb(8 / 255, 8 / 255, 89 / 255);
@@ -178,8 +179,8 @@ function controlFlag(page: PDFPage, x: number, y: number, s: number) {
   page.drawRectangle({ x, y, width: s, height: s, borderColor: NAVY, borderWidth: 0.7 });
 }
 
-export const certLabel = (p: Pick<CertPerson, "rank">, ev: Pick<CertEvent, "top" | "mode" | "texts">) =>
-  (isWinnerCert(ev.mode, ev.top, p.rank) ? `${ev.texts.winner.label} ${p.rank}` : ev.texts.participant.label);
+export const certLabel = (p: Pick<CertPerson, "rank" | "winner">, ev: Pick<CertEvent, "top" | "mode" | "texts">) =>
+  ((p.winner ?? isWinnerCert(ev.mode, ev.top, p.rank)) ? `${ev.texts.winner.label} ${p.rank}` : ev.texts.participant.label);
 
 export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], signers: CertSignerImage[], stamp: Uint8Array | null = null): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
@@ -211,7 +212,7 @@ export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], 
 
   for (const p of people) {
     const page = doc.addPage([W, H]);
-    const winner = isWinnerCert(ev.mode, ev.top, p.rank);
+    const winner = p.winner ?? isWinnerCert(ev.mode, ev.top, p.rank);
     const T = ev.texts, wLabel = T.winner.label, pLabel = T.participant.label;
     const cls = p.class ? ` Kelas ${p.class}` : "";
     page.drawPage(pattern, { x: PANEL, y: 0, width: W - PANEL, height: H });
@@ -330,4 +331,24 @@ export async function certEventFrom(e: { title: string; date: string | null; sta
   for (const s of list) signers.push({ name: s.name, title: s.title, image: await loadSignatureImage(s.signature) });
   const stamp = e.cert_stamp && defaults?.stamp ? (await loadSignatureImage(defaults.stamp))?.bytes ?? null : null;
   return { ev: { title: e.title, when: e.date ?? e.starts_at ?? "", location: e.location, top: e.certificate_top ?? 3, mode: e.certificate_mode ?? "attendees", texts: certTexts(e.cert_texts) } as CertEvent, signers, stamp };
+}
+
+/** Baris register sertifikat (migrasi 8100): isi sertifikat yang dibekukan saat terbit. */
+export type CertRegistryRow = {
+  code: string; event_id: string | null; participant_id: string | null; kind: "winner" | "participant";
+  name: string; origin: string | null; class: string | null; rank: number | null; result_time: string | null;
+  event_title: string; event_date: string | null; event_location: string | null;
+  status: "valid" | "revoked"; revoked_at: string | null; revoked_reason: string | null; replaced_by: string | null;
+  issued_at: string; issued_by_email: string | null;
+};
+
+/** Register → data PDF (isi persis seperti saat terbit). */
+export const personFromRegistry = (r: CertRegistryRow): CertPerson => ({
+  code: r.code, name: r.name, origin: r.origin, class: r.class, rank: r.rank, winner: r.kind === "winner",
+  time: certResultTime(null, r.result_time),
+});
+
+/** Catat unduhan sertifikat (abaikan bila gagal, mis. migrasi 8100 belum dijalankan). */
+export async function logCertDownload(supabase: { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<unknown> }, eventId: string, codes: string[], via: "pengelola" | "klub") {
+  try { await supabase.rpc("log_certificate_download", { p_event_id: eventId, p_codes: codes.slice(0, 1000), p_via: via }); } catch { /* abaikan */ }
 }
