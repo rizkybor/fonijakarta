@@ -80,8 +80,35 @@ function wrap(font: PDFFont, str: string, size: number, max: number, lines = 2, 
     if (cur) out.push(cur);
     if (out.length <= lines && out.every((l) => font.widthOfTextAtSize(l, s) <= max)) return { lines: out, size: s };
   }
-  const f = fit(font, str, min, max, 7);
-  return { lines: [f.text], size: f.size };
+  return { lines: clampLines(font, str, min, max, lines), size: min };
+}
+
+/** Pecah teks ke maks `lines` baris pada ukuran tetap; kata yang terlalu panjang dipotong, sisa teks diakhiri "…". Selalu muat. */
+function clampLines(font: PDFFont, str: string, size: number, max: number, lines: number): string[] {
+  const w = (t: string) => font.widthOfTextAtSize(t, size);
+  const tokens: string[] = [];
+  for (const word of safe(str).split(" ").filter(Boolean)) {
+    let rest = word;
+    while (w(rest) > max && rest.length > 1) {
+      let k = rest.length - 1;
+      while (k > 1 && w(rest.slice(0, k)) > max) k--;
+      tokens.push(rest.slice(0, k)); rest = rest.slice(k);
+    }
+    tokens.push(rest);
+  }
+  const out: string[] = [];
+  let cur = "";
+  for (const t of tokens) {
+    const next = cur ? `${cur} ${t}` : t;
+    if (w(next) <= max) cur = next; else { out.push(cur); cur = t; }
+  }
+  if (cur) out.push(cur);
+  if (out.length <= lines) return out;
+  const kept = out.slice(0, lines);
+  let last = `${kept[lines - 1]}…`;
+  while (last.length > 1 && w(last) > max) last = `${last.slice(0, -2).trimEnd()}…`;
+  kept[lines - 1] = last;
+  return kept;
 }
 
 const SCALE = 3;
@@ -264,22 +291,34 @@ export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], 
     y -= 30;
     title.lines.forEach((l, i) => page.drawText(l, { x: X0, y: y - i * (title.size + 5), size: title.size, font: bold, color: INK }));
 
-    // Baris data: tanggal · lokasi · hasil/kelas.
+    // Baris data: tanggal · lokasi · hasil/kelas · waktu (bila ada hasil).
     const metaY = y - (title.lines.length - 1) * (title.size + 5) - 40;
-    const cols: [string, string][] = [["TANGGAL", ev.when || "-"], ["LOKASI", ev.location || "-"], [winner ? "HASIL" : "KELAS", winner ? `${wLabel} ${p.rank}${cls}` : p.class || "-"]];
-    // Kolom WAKTU hanya bila ada hasil (status OK + waktu); tanpa hasil tata letak tetap 3 kolom.
+    const result: [string, string] = [winner ? "HASIL" : "KELAS", winner ? `${wLabel} ${p.rank}${cls}` : p.class || "-"];
+    const loc = ev.location || "-";
+    // Lokasi tetap di kolomnya bila muat ≤ 2 baris pada ukuran normal; bila lebih panjang (alamat lengkap),
+    // pindah ke baris sendiri selebar area isi agar tidak menimpa kolom lain.
+    const locColW = (p.time ? 0.33 : 0.44) * CW - 20;
+    const inline = clampLines(bold, loc, 10.5, locColW, 99).length <= 2;
+    const cols: [string, string][] = inline ? [["TANGGAL", ev.when || "-"], ["LOKASI", loc], result] : [["TANGGAL", ev.when || "-"], result];
     if (p.time) cols.push(["WAKTU", p.time]);
-    const colW = p.time ? [CW * 0.25, CW * 0.33, CW * 0.26, CW * 0.16] : [CW * 0.32, CW * 0.44, CW * 0.24];
-    let cx = X0;
-    // Nilai panjang turun ke baris berikutnya (maks 4 baris) dengan ukuran tetap; baru mengecil bila 4 baris pun tak cukup.
-    const vals = cols.map(([, v], i) => wrap(bold, v, 10.5, colW[i] - 20, 4, 8));
+    const colW = inline
+      ? (p.time ? [CW * 0.25, CW * 0.33, CW * 0.26, CW * 0.16] : [CW * 0.32, CW * 0.44, CW * 0.24])
+      : (p.time ? [CW * 0.3, CW * 0.45, CW * 0.25] : [CW * 0.4, CW * 0.6]);
+    const vals = cols.map(([, v], i) => wrap(bold, v, 10.5, colW[i] - 20, 2, 8));
     const extra = (Math.max(...vals.map((w) => w.lines.length)) - 1) * 13;
+    let cx = X0;
     cols.forEach(([k], i) => {
       if (i) page.drawLine({ start: { x: cx - 12, y: metaY - 22 - extra }, end: { x: cx - 12, y: metaY + 8 }, thickness: 0.6, color: LINE });
       text(page, k, cx, metaY, { font: bold, size: 7, color: ORANGE_TEXT, spacing: 1.8 });
       vals[i].lines.forEach((l, j) => page.drawText(l, { x: cx, y: metaY - 16 - j * 13, size: vals[i].size, font: bold, color: INK }));
       cx += colW[i];
     });
+    if (!inline) {
+      const ly = metaY - 40 - extra;
+      const lv = wrap(bold, loc, 10.5, CW - 20, 2, 8);
+      text(page, "LOKASI", X0, ly, { font: bold, size: 7, color: ORANGE_TEXT, spacing: 1.8 });
+      lv.lines.forEach((l, j) => page.drawText(l, { x: X0, y: ly - 16 - j * 13, size: lv.size, font: bold, color: INK }));
+    }
 
     // Penanda tangan (kolom kiri) + QR (kanan) pada garis dasar yang sama.
     const base = 108, sigW = 170;
