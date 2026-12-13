@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus } from "lucide-react";
+import { Award, Plus } from "lucide-react";
 import { hasPermission } from "@/lib/auth/admin";
 import PageHeader from "@/components/admin/PageHeader";
 import SavedNotice from "@/components/admin/SavedNotice";
@@ -26,6 +26,7 @@ export default async function AdminEventsPage({
   const { saved, ...filters } = await searchParams;
   const [first, pendingReview] = await Promise.all([fetchEvents(session, filters, 1), countPendingReview(session)]);
   const canCreate = access.full || access.own;
+  const certSettings = access.full && (session.role === "superadmin" || session.role === "admin");
   const description = session.role === "klub"
     ? "Event yang diselenggarakan klub Anda. Event tampil di situs setelah disetujui Pengurus Cabang atau Provinsi."
     : session.role === "cabang"
@@ -37,7 +38,12 @@ export default async function AdminEventsPage({
       <PageHeader
         title="Events"
         description={description}
-        actions={canCreate ? <ButtonLink href="/admin/events/new"><Plus className="h-4 w-4" /> Tambah event</ButtonLink> : undefined}
+        actions={canCreate || certSettings ? (
+          <div className="flex flex-wrap gap-2">
+            {certSettings ? <ButtonLink href="/admin/events/sertifikat" variant="secondary"><Award className="h-4 w-4" /> Pengaturan sertifikat</ButtonLink> : null}
+            {canCreate ? <ButtonLink href="/admin/events/new"><Plus className="h-4 w-4" /> Tambah event</ButtonLink> : null}
+          </div>
+        ) : undefined}
       />
       <SavedNotice show={Boolean(saved)} />
       {pendingReview > 0 && filters.approval !== "pending" ? (

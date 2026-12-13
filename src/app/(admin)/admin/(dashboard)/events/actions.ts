@@ -6,6 +6,7 @@ import { hasPermission, requirePermission } from "@/lib/auth/admin";
 import { canSetCertificate, ownerName, ownsEvent, requireEventsAccess } from "./access";
 import { readSigners, removeSignatureFiles } from "@/lib/certSigners";
 import type { CertSigner } from "@/lib/validations/events";
+import { certTexts, certTextsToStore } from "@/lib/certTexts";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatIndoRange } from "@/lib/dates";
 import { eventSchema, type EventInput } from "@/lib/validations/events";
@@ -28,7 +29,7 @@ function toRow(data: EventInput) {
   return { ...data, ...pay, date: formatIndoRange(data.starts_at, data.ends_at) };
 }
 /** Kolom dari migrasi terbaru (4800 contacts, 5000 show_in_calendar, 5500 registration_mode, 5700 biaya, 5800 persetujuan, 5900 batas & kuota pendaftaran, 6000 sertifikat & poin, 6700 kelas dibuka, 7200 relay, 7900 daftar pengambilan); bila belum dijalankan, simpan tanpa kolom itu agar form tetap berfungsi. */
-const OPTIONAL_COLS = ["contacts", "show_in_calendar", "registration_mode", "is_paid", "fee_amount", "payment_info", "onsite_payment", "approval_status", "registration_deadline", "quota", "classes", "relay_enabled", "relay_class_mode", "relay_min", "relay_max", "pickup_racepack", "pickup_konsumsi", "certificate_mode", "certificate_top", "cert_signers", "point_system_ids"] as const;
+const OPTIONAL_COLS = ["contacts", "show_in_calendar", "registration_mode", "is_paid", "fee_amount", "payment_info", "onsite_payment", "approval_status", "registration_deadline", "quota", "classes", "relay_enabled", "relay_class_mode", "relay_min", "relay_max", "pickup_racepack", "pickup_konsumsi", "certificate_mode", "certificate_top", "cert_texts", "cert_default_signer", "cert_stamp", "cert_signers", "point_system_ids"] as const;
 const missingCol = (e: { message?: string } | null) =>
   e?.message && /column|schema cache/i.test(e.message) ? OPTIONAL_COLS.find((c) => e.message!.includes(c)) ?? null : null;
 type Row = Record<string, unknown>;
@@ -42,6 +43,15 @@ async function withFallback<T>(row: Row, run: (r: Row) => PromiseLike<{ data: T;
   }
   return res;
 }
+
+/** Teks sertifikat dari form (cert_winner_heading, cert_participant_label, …); hanya yang berbeda dari bawaan disimpan. */
+const certTextsFromForm = (formData: FormData) => {
+  const f = (k: string) => formData.get(k);
+  return certTextsToStore(certTexts({
+    winner: { heading: f("cert_winner_heading"), label: f("cert_winner_label"), sentence: f("cert_winner_sentence") },
+    participant: { heading: f("cert_participant_heading"), label: f("cert_participant_label"), sentence: f("cert_participant_sentence") },
+  }));
+};
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Sistem poin yang dihitung event ini (hanya Pengurus Provinsi; untuk penyelenggara cabang/klub diabaikan juga oleh trigger). */
@@ -63,6 +73,10 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
   const row: Row = toRow(data);
   const certOk = canSetCertificate(session);
   if (!certOk) { row.certificate_mode = "none"; row.certificate_top = 3; }
+  row.cert_texts = certOk ? certTextsFromForm(formData) : {};
+  // Tanda tangan Ketua Umum & stempel FONI DKI hanya untuk event Pengprov.
+  row.cert_default_signer = certOk && access.full && formData.get("cert_default_signer") === "on";
+  row.cert_stamp = certOk && access.full && formData.get("cert_stamp") === "on";
   const sig = certOk ? await readSigners(formData, []) : { signers: [], uploaded: [] as string[], error: undefined };
   if (sig.error) return { error: sig.error };
   row.cert_signers = row.certificate_mode === "none" ? [] : sig.signers;
@@ -98,6 +112,11 @@ export async function updateEvent(id: string, _prev: EventFormState, formData: F
   // Tanpa hak sertifikat (events.results dinonaktifkan): pengaturan sertifikat yang tersimpan tidak diubah.
   const certOk = canSetCertificate(session);
   if (!certOk) { row.certificate_mode = cur.certificate_mode ?? "none"; row.certificate_top = cur.certificate_top ?? 3; }
+  row.cert_texts = certOk ? certTextsFromForm(formData) : (cur.cert_texts ?? {});
+  if (certOk && session.access.full) {
+    row.cert_default_signer = formData.get("cert_default_signer") === "on";
+    row.cert_stamp = formData.get("cert_stamp") === "on";
+  } else { row.cert_default_signer = cur.cert_default_signer ?? false; row.cert_stamp = cur.cert_stamp ?? false; }
   const sig = certOk ? await readSigners(formData, oldSigners) : { signers: oldSigners, uploaded: [] as string[], error: undefined };
   if (sig.error) return { error: sig.error };
   row.cert_signers = row.certificate_mode === "none" ? oldSigners : sig.signers;

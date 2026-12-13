@@ -6,11 +6,12 @@ import sharp from "sharp";
 import QRCode from "qrcode";
 import fontkit from "@pdf-lib/fontkit";
 import {
-  PDFDocument, StandardFonts, TextRenderingMode, beginText, endText, moveText, popGraphicsState, pushGraphicsState, rgb,
+  PDFDocument, StandardFonts, TextRenderingMode, beginText, degrees, endText, moveText, popGraphicsState, pushGraphicsState, rgb,
   setCharacterSpacing, setFontAndSize, setTextRenderingMode, showText, type PDFEmbeddedPage, type PDFFont, type PDFImage, type PDFPage, type RGB,
 } from "pdf-lib";
 import { SITE_URL } from "@/lib/site";
 import { topoLines } from "@/lib/topo";
+import { certTexts, isWinnerCert, type CertTexts } from "@/lib/certTexts";
 
 /**
  * Sertifikat event (migrasi 6000): A4 landscape, satu peserta per halaman.
@@ -20,8 +21,8 @@ import { topoLines } from "@/lib/topo";
  * dibatasi garis vertikal navy solid; area kanan berisi tipografi rata kiri (Russo One untuk nama), baris data,
  * penanda tangan & QR. Panel dirender sekali sebagai gambar (pdf-lib tidak punya gradien); semua teks tetap vektor.
  */
-export type CertEvent = { title: string; when: string; location: string | null; top: number };
-export type CertPerson = { code: string; name: string; origin: string | null; class: string | null; rank: number | null };
+export type CertEvent = { title: string; when: string; location: string | null; top: number; /** certificate_mode (migrasi 8000). */ mode: string; texts: CertTexts };
+export type CertPerson = { code: string; name: string; origin: string | null; class: string | null; rank: number | null; /** Waktu tempuh (sudah disaring certResultTime); null = kolom WAKTU tidak tampil. */ time?: string | null };
 export type CertSignerImage = { name: string; title: string; image: { bytes: Uint8Array; png: boolean } | null };
 
 const NAVY = rgb(8 / 255, 8 / 255, 89 / 255);
@@ -177,9 +178,10 @@ function controlFlag(page: PDFPage, x: number, y: number, s: number) {
   page.drawRectangle({ x, y, width: s, height: s, borderColor: NAVY, borderWidth: 0.7 });
 }
 
-export const certLabel = (p: Pick<CertPerson, "rank">, top: number) => (p.rank && p.rank <= top ? `Juara ${p.rank}` : "Peserta");
+export const certLabel = (p: Pick<CertPerson, "rank">, ev: Pick<CertEvent, "top" | "mode" | "texts">) =>
+  (isWinnerCert(ev.mode, ev.top, p.rank) ? `${ev.texts.winner.label} ${p.rank}` : ev.texts.participant.label);
 
-export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], signers: CertSignerImage[]): Promise<Uint8Array> {
+export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], signers: CertSignerImage[], stamp: Uint8Array | null = null): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(safe(`Sertifikat ${ev.title}`));
   doc.setAuthor("FONI Pengprov DKI Jakarta");
@@ -200,9 +202,17 @@ export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], 
     } catch { sigImgs.push(null); }
   }
 
+  // Stempel (opsional): dibubuhkan sedikit miring di atas penanda tangan pertama.
+  let stampImg: PDFImage | null = null;
+  if (stamp) {
+    // Palet terbatas: stempel satu warna, cukup 48 warna -> PDF tetap kecil.
+    try { stampImg = await doc.embedPng(await sharp(Buffer.from(stamp)).resize({ height: 180, width: 420, fit: "inside", withoutEnlargement: true }).png({ palette: true, colors: 48, compressionLevel: 9 }).toBuffer()); } catch { stampImg = null; }
+  }
+
   for (const p of people) {
     const page = doc.addPage([W, H]);
-    const winner = Boolean(p.rank && p.rank <= ev.top);
+    const winner = isWinnerCert(ev.mode, ev.top, p.rank);
+    const T = ev.texts, wLabel = T.winner.label, pLabel = T.participant.label;
     const cls = p.class ? ` Kelas ${p.class}` : "";
     page.drawPage(pattern, { x: PANEL, y: 0, width: W - PANEL, height: H });
 
@@ -212,12 +222,12 @@ export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], 
     page.drawImage(logo, { x: 34, y: H - 44 - lh, width: lw, height: lh });
     const px = 34, pmax = PANEL - 64;
     if (winner) {
-      text(page, "JUARA", px, 214, { font: bold, size: 10, color: ORANGE, spacing: 4 });
+      text(page, wLabel.toUpperCase(), px, 214, { font: bold, size: 10, color: ORANGE, spacing: 4, max: pmax });
       text(page, String(p.rank), px - 7, 96, { font: display, size: 128, fill: pattern });
       if (p.class) text(page, `KELAS ${p.class}`, px, 72, { font: bold, size: 10, color: WHITE, spacing: 2.5, opacity: 0.85, max: pmax });
     } else {
       text(page, "STATUS", px, 150, { font: bold, size: 10, color: ORANGE, spacing: 4 });
-      text(page, "PESERTA", px, 116, { font: display, size: 27, spacing: 1, max: pmax, fill: pattern });
+      text(page, pLabel.toUpperCase(), px, 116, { font: display, size: 27, spacing: 1, max: pmax, min: 14, fill: pattern });
       if (p.class) text(page, `KELAS ${p.class}`, px, 94, { font: bold, size: 10, color: WHITE, spacing: 2.5, opacity: 0.85, max: pmax });
     }
     page.drawLine({ start: { x: px, y: 54 }, end: { x: PANEL - 34, y: 54 }, thickness: 0.5, color: WHITE, opacity: 0.25 });
@@ -226,7 +236,7 @@ export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], 
     // ── Area konten ───────────────────────────────────────────────
     controlFlag(page, W - 58 - 14, H - 66, 14);
     text(page, `No. ${p.code}`, W - 58 - 24, H - 62, { font: bold, size: 7.5, color: FAINT, spacing: 0.8 }, "right");
-    text(page, winner ? "SERTIFIKAT PENGHARGAAN" : "SERTIFIKAT KEIKUTSERTAAN", X0, H - 63.5, { font: bold, size: 9.5, color: ORANGE_TEXT, spacing: 3 });
+    text(page, (winner ? T.winner.heading : T.participant.heading).toUpperCase(), X0, H - 63.5, { font: bold, size: 9.5, color: ORANGE_TEXT, spacing: 3, max: CW - 120 });
     text(page, "Diberikan kepada", X0, H - 118, { font: reg, size: 11.5, color: SLATE });
 
     // Nama: satu baris (44→30pt); bila tetap panjang dipecah 2 baris dan isi di bawahnya ikut turun.
@@ -240,8 +250,8 @@ export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], 
 
     // Kalimat penghargaan (rata kiri, bagian tengah tebal).
     const parts: [string, PDFFont, RGB][] = winner
-      ? [["atas prestasinya meraih ", reg, INK], [`Juara ${p.rank}${cls}`, bold, NAVY], [" dalam", reg, INK]]
-      : [["atas partisipasinya sebagai ", reg, INK], [`Peserta${cls}`, bold, NAVY], [" dalam", reg, INK]];
+      ? [[`${T.winner.sentence} `, reg, INK], [`${wLabel} ${p.rank}${cls}`, bold, NAVY], [" dalam", reg, INK]]
+      : [[`${T.participant.sentence} `, reg, INK], [`${pLabel}${cls}`, bold, NAVY], [" dalam", reg, INK]];
     let x = X0;
     y -= 32;
     for (const [t, f, c] of parts) {
@@ -255,13 +265,18 @@ export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], 
 
     // Baris data: tanggal · lokasi · hasil/kelas.
     const metaY = y - (title.lines.length - 1) * (title.size + 5) - 40;
-    const cols: [string, string][] = [["TANGGAL", ev.when || "-"], ["LOKASI", ev.location || "-"], [winner ? "HASIL" : "KELAS", winner ? `Juara ${p.rank}${cls}` : p.class || "-"]];
-    const colW = [CW * 0.32, CW * 0.44, CW * 0.24];
+    const cols: [string, string][] = [["TANGGAL", ev.when || "-"], ["LOKASI", ev.location || "-"], [winner ? "HASIL" : "KELAS", winner ? `${wLabel} ${p.rank}${cls}` : p.class || "-"]];
+    // Kolom WAKTU hanya bila ada hasil (status OK + waktu); tanpa hasil tata letak tetap 3 kolom.
+    if (p.time) cols.push(["WAKTU", p.time]);
+    const colW = p.time ? [CW * 0.25, CW * 0.33, CW * 0.26, CW * 0.16] : [CW * 0.32, CW * 0.44, CW * 0.24];
     let cx = X0;
-    cols.forEach(([k, v], i) => {
-      if (i) page.drawLine({ start: { x: cx - 12, y: metaY - 22 }, end: { x: cx - 12, y: metaY + 8 }, thickness: 0.6, color: LINE });
+    // Nilai panjang turun ke baris berikutnya (maks 4 baris) dengan ukuran tetap; baru mengecil bila 4 baris pun tak cukup.
+    const vals = cols.map(([, v], i) => wrap(bold, v, 10.5, colW[i] - 20, 4, 8));
+    const extra = (Math.max(...vals.map((w) => w.lines.length)) - 1) * 13;
+    cols.forEach(([k], i) => {
+      if (i) page.drawLine({ start: { x: cx - 12, y: metaY - 22 - extra }, end: { x: cx - 12, y: metaY + 8 }, thickness: 0.6, color: LINE });
       text(page, k, cx, metaY, { font: bold, size: 7, color: ORANGE_TEXT, spacing: 1.8 });
-      text(page, v, cx, metaY - 16, { font: bold, size: 10.5, color: INK, max: colW[i] - 20, min: 7 });
+      vals[i].lines.forEach((l, j) => page.drawText(l, { x: cx, y: metaY - 16 - j * 13, size: vals[i].size, font: bold, color: INK }));
       cx += colW[i];
     });
 
@@ -270,10 +285,17 @@ export async function buildCertificatesPdf(ev: CertEvent, people: CertPerson[], 
     signers.slice(0, 2).forEach((s, i) => {
       const sx = X0 + i * 200;
       const img = sigImgs[i];
+      if (i === 0 && stampImg) {
+        // Di atas garis, agak ke kanan tanda tangan; tidak menutupi nama/jabatan.
+        const ratio = stampImg.width / stampImg.height;
+        let sh = 54, sw = sh * ratio;
+        if (sw > 120) { sw = 120; sh = sw / ratio; }
+        page.drawImage(stampImg, { x: sx + 22, y: base + 2, width: sw, height: sh, rotate: degrees(5), opacity: 0.82 });
+      }
       if (img) {
         const ratio = img.width / img.height;
-        let ih = 42, iw = ratio * ih;
-        if (iw > 160) { iw = 160; ih = iw / ratio; }
+        let ih = 52, iw = ratio * ih;
+        if (iw > 150) { iw = 150; ih = iw / ratio; }
         page.drawImage(img, { x: sx, y: base + 3, width: iw, height: ih });
       }
       page.drawLine({ start: { x: sx, y: base }, end: { x: sx + sigW, y: base }, thickness: 0.7, color: NAVY });
@@ -299,9 +321,13 @@ export const certFileName = (title: string, who: string) =>
   `sertifikat-${`${title}-${who}`.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "peserta"}.pdf`;
 
 /** Siapkan data event + gambar tanda tangan dari baris events (kolom migrasi 6000). */
-export async function certEventFrom(e: { title: string; date: string | null; starts_at: string | null; location: string | null; certificate_top?: number | null; cert_signers?: { name: string; title: string; signature: string | null }[] | null }) {
+export async function certEventFrom(e: { title: string; date: string | null; starts_at: string | null; location: string | null; certificate_top?: number | null; certificate_mode?: string | null; cert_texts?: unknown; cert_signers?: { name: string; title: string; signature: string | null }[] | null; cert_default_signer?: boolean | null; cert_stamp?: boolean | null }) {
   const { loadSignatureImage } = await import("@/lib/certSigners");
+  // Tanda tangan Ketua Umum & stempel dari Pengaturan sertifikat (migrasi 8000): penanda tangan pertama, event mengisi yang kedua.
+  const defaults = e.cert_default_signer || e.cert_stamp ? await (await import("@/lib/certAssets")).getCertDefaults() : null;
+  const list = [...(e.cert_default_signer && defaults?.signer.name ? [defaults.signer] : []), ...(e.cert_signers ?? [])].slice(0, 2);
   const signers: CertSignerImage[] = [];
-  for (const s of (e.cert_signers ?? []).slice(0, 2)) signers.push({ name: s.name, title: s.title, image: await loadSignatureImage(s.signature) });
-  return { ev: { title: e.title, when: e.date ?? e.starts_at ?? "", location: e.location, top: e.certificate_top ?? 3 } as CertEvent, signers };
+  for (const s of list) signers.push({ name: s.name, title: s.title, image: await loadSignatureImage(s.signature) });
+  const stamp = e.cert_stamp && defaults?.stamp ? (await loadSignatureImage(defaults.stamp))?.bytes ?? null : null;
+  return { ev: { title: e.title, when: e.date ?? e.starts_at ?? "", location: e.location, top: e.certificate_top ?? 3, mode: e.certificate_mode ?? "attendees", texts: certTexts(e.cert_texts) } as CertEvent, signers, stamp };
 }

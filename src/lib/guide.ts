@@ -143,16 +143,17 @@ export const GUIDE: GuideSection[] = [
   },
   {
     id: "hasil-sertifikat", title: "Hasil lomba, poin & sertifikat", roles: ["superadmin", "admin", "cabang", "klub"], perms: ["events.manage", "peserta.manage", "events.results"], href: "/admin/peserta",
-    summary: "Opsional per event. Di form event pilih Sertifikat (tanpa / semua peserta hadir / hanya juara) dan, khusus Pengurus Provinsi, sistem poin yang dihitung. Hasil diisi Pengurus Provinsi atau penyelenggara event.",
+    summary: "Opsional per event. Di form event aktifkan Sertifikat juara (peringkat 1 sampai N per kelas) dan/atau Sertifikat peserta (peserta Hadir); judul, sebutan (mis. Juara atau Terbaik), dan kalimat masing-masing bisa diubah dan, khusus Pengurus Provinsi, sistem poin yang dihitung. Hasil diisi Pengurus Provinsi atau penyelenggara event.",
     steps: [
       "Form event → Sertifikat & poin: pilih jenis sertifikat, isi penanda tangan (nama, jabatan, gambar tanda tangan opsional), centang sistem poin bila event dihitung poin.",
       "Setelah acara: Peserta event → event → Hasil & sertifikat. Isi waktu (mm:ss), status (OK/DNF/DSQ/MP/DNS), dan poin; atau Tempel dari Excel.",
       "Klik Peringkat dari waktu untuk mengurutkan otomatis per kelas, periksa, lalu Simpan hasil.",
+      "Punya berkas dari operator timing? Di panel Unggah hasil dari timing pilih sumber (saat ini SPORTident SiTiming, berkas Results HTML), lalu Pilih berkas hasil. Sistem mencocokkan nama, No. dada, dan kelas: Cocok langsung dicentang, Perlu dicek dan Belum terdaftar diputuskan panitia (Belum terdaftar bisa ditambahkan sebagai peserta). Status timing dipetakan otomatis: rtd = DNF, kode pos seperti m1/w4 = MP. Poin yang sudah diisi tidak berubah.",
       "Klik Terbitkan hasil: hasil per kelas tampil di halaman event situs, poin ditambahkan ke total atlet, sertifikat dibuat, klub menerima notifikasi.",
       "Unduh sertifikat (Semua sertifikat). Klub juga bisa mengunduh sertifikat atletnya di menu Daftar event. Setiap sertifikat punya QR verifikasi di situs.",
       "Salah input setelah terbit? Perbaiki lalu Simpan: poin atlet otomatis dikoreksi (hanya selisihnya). Tarik menyembunyikan hasil dan mengurangi kembali poinnya.",
     ],
-    tips: ["Sertifikat hanya untuk peserta yang sudah registrasi ulang (hadir). Mode Hanya juara: peringkat 1 sampai N per kelas dengan hasil OK.", "Pengurus Provinsi bisa mengaktifkan/menonaktifkan fitur event untuk Pengurus Cabang & Klub di menu Peran & hak: Event sendiri, Persetujuan event, Hasil & sertifikat event sendiri, dan Daftar event (klub)."],
+    tips: ["Sertifikat hanya untuk peserta yang sudah registrasi ulang (hadir). Mode Hanya juara: peringkat 1 sampai N per kelas dengan hasil OK.", "Tanda tangan Ketua Umum & stempel: unggah sekali di Event → Pengaturan sertifikat (Pengurus Provinsi). Di form event centang Pakai tanda tangan Ketua Umum dan/atau Bubuhkan stempel; biarkan tidak dicentang bila sertifikat event itu tidak memakainya. Berkas disimpan privat, tidak tampil di situs.", "Pengurus Provinsi bisa mengaktifkan/menonaktifkan fitur event untuk Pengurus Cabang & Klub di menu Peran & hak: Event sendiri, Persetujuan event, Hasil & sertifikat event sendiri, dan Daftar event (klub)."],
   },
   {
     id: "events-persetujuan", title: "Persetujuan event klub & cabang", roles: ["superadmin", "admin", "cabang"], perms: ["events.review"], href: "/admin/events?approval=pending",
