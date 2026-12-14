@@ -497,7 +497,7 @@ export default async function Home() {
       {/* 5c. Instagram FONI DKI Jakarta */}
       {igFeed && igFeed.posts.length ? <InstagramSection feed={igFeed} settings={igSettings} /> : null}
 
-      {/* 6. Prestasi FORNAS: gaya lembar hasil lomba */}
+      {/* 6. Prestasi FORNAS → FORNAS IX 2027: lintasan kontrol 1–3 (Juara Umum) menuju finish Sulawesi Tengah */}
       <section className="relative overflow-hidden bg-foni-navy py-14 text-white sm:py-24">
         <TopoPattern
           className="pointer-events-none absolute inset-0 h-full w-full"
@@ -507,64 +507,89 @@ export default async function Home() {
         />
         <div className="relative mx-auto max-w-7xl px-5 sm:px-6">
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
-            {/* Kiri: pernyataan + rekam jejak */}
+            {/* Kiri: pernyataan + lintasan menuju FORNAS IX */}
             <div className="lg:col-span-7">
-              <p className="text-[13px] font-semibold text-foni-orange">FORNAS VIII · Nusa Tenggara Barat 2025</p>
+              <p className="text-[13px] font-semibold text-foni-orange">Road to FORNAS IX · Sulawesi Tengah 2027</p>
               <h2 className="mt-4 max-w-xl text-[32px] font-black leading-[1.1] tracking-tight sm:text-5xl">
-                Juara Umum, tiga kali berturut-turut.
+                Juara Umum tiga kali. Berikutnya, Sulawesi Tengah.
               </h2>
               <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/70 sm:text-base">
-                Pada ajang terbaru di Nusa Tenggara Barat, FONI Pengprov DKI Jakarta kembali mengukuhkan dominasinya sekaligus mencetak sejarah emas dengan mempertahankan gelar Juara Umum tiga kali berturut-turut di ajang FORNAS.
+                Setelah mempertahankan gelar Juara Umum di Sumatera Selatan, Jawa Barat, dan Nusa Tenggara Barat, FONI Pengprov DKI Jakarta
+                kini menyiapkan atlet terbaiknya menuju FORNAS IX 2027 di Sulawesi Tengah melalui rangkaian pra seleksi.
               </p>
 
-              {/* Rekam jejak sebagai lintasan: kontrol 1, 2, lalu finish */}
-              <ol className="mt-10 grid max-w-xl grid-cols-3" aria-label="Rekam jejak Juara Umum FORNAS">
+              {/* Lintasan: kontrol 1–3 sudah dilalui, finish = FORNAS IX 2027 */}
+              <ol className="mt-10 grid max-w-2xl grid-cols-4" aria-label="Rekam jejak Juara Umum FORNAS dan target berikutnya">
                 {[
-                  { n: "1", place: "Sumsel", year: "2021" },
-                  { n: "2", place: "Jabar", year: "2023" },
-                  { n: "", place: "NTB", year: "2025" },
+                  { n: "1", place: "Sumsel", year: "2021", note: "Juara Umum" },
+                  { n: "2", place: "Jabar", year: "2023", note: "Juara Umum" },
+                  { n: "3", place: "NTB", year: "2025", note: "Juara Umum" },
+                  { n: "", place: "Sulteng", year: "2027", note: "Target berikutnya" },
                 ].map((c, i, arr) => (
                   <li key={c.year} className="relative">
-                    {i < arr.length - 1 ? <span aria-hidden="true" className="absolute left-7 right-0 top-[13px] h-px bg-[#e0399b]/70" /> : null}
+                    {i < arr.length - 1 ? (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-7 right-0 top-[13px] ${i === arr.length - 2 ? "border-t-2 border-dashed border-foni-orange/70" : "h-px bg-[#e0399b]/70"}`}
+                      />
+                    ) : null}
                     {c.n ? (
                       <span className="relative flex h-[27px] w-[27px] items-center justify-center rounded-full border-2 border-[#e0399b] bg-foni-navy text-[11px] font-bold text-white">{c.n}</span>
                     ) : (
-                      <span className="relative flex h-[27px] w-[27px] items-center justify-center rounded-full border-2 border-[#e0399b] bg-foni-navy" title="Finish">
-                        <span className="h-[15px] w-[15px] rounded-full border-2 border-[#e0399b]" />
+                      <span className="relative flex h-[27px] w-[27px] items-center justify-center rounded-full border-2 border-foni-orange bg-foni-navy" title="Finish">
+                        <span className="h-[15px] w-[15px] rounded-full border-2 border-foni-orange" />
                       </span>
                     )}
-                    <span className="mt-3 block text-[15px] font-bold">{c.place} {c.year}</span>
-                    <span className="block text-[12.5px] text-white/55">Juara Umum</span>
+                    <span className={`mt-3 block text-[13px] font-bold sm:text-[15px] ${c.n ? "" : "text-foni-orange"}`}>{c.place} {c.year}</span>
+                    <span className="block text-[11.5px] text-white/55 sm:text-[12.5px]">{c.note}</span>
                   </li>
                 ))}
               </ol>
+
+              <Link
+                href="/events"
+                className="mt-10 inline-flex items-center gap-2 rounded-full bg-foni-orange px-5 py-2.5 text-[14px] font-bold text-foni-navy transition-colors hover:bg-white"
+              >
+                Ikuti perjalanan Road to FORNAS IX <span aria-hidden="true">→</span>
+              </Link>
             </div>
 
-            {/* Kanan: perolehan medali sebagai tabel hasil */}
+            {/* Kanan: perolehan medali terakhir + kartu tujuan berikutnya */}
             <div className="lg:col-span-5 lg:pt-2">
               <div className="border-t-2 border-white">
                 <div className="flex items-baseline justify-between py-3 text-[12px] font-semibold uppercase tracking-wider text-white/55">
                   <span>Perolehan medali</span>
-                  <span>FORNAS VIII 2025</span>
+                  <span>FORNAS VIII · NTB 2025</span>
                 </div>
-                <dl className="divide-y divide-white/15 border-y border-white/15">
+                <dl className="grid grid-cols-4 divide-x divide-white/15 border-y border-white/15">
                   {[
                     { label: "Emas", value: 6, dot: "bg-[#e8b931]" },
                     { label: "Perak", value: 6, dot: "bg-[#c5ccd6]" },
                     { label: "Perunggu", value: 6, dot: "bg-[#c47a3d]" },
                   ].map((m) => (
-                    <div key={m.label} className="flex items-center justify-between py-4">
-                      <dt className="flex items-center gap-3 text-[15px] text-white/85">
-                        <span aria-hidden="true" className={`h-3 w-3 rounded-full ${m.dot}`} />
+                    <div key={m.label} className="flex flex-col gap-2 py-4 pr-3 [&:not(:first-child)]:pl-3">
+                      <dt className="flex items-center gap-2 text-[12.5px] text-white/75">
+                        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${m.dot}`} />
                         {m.label}
                       </dt>
                       <dd className="text-3xl font-black tabular-nums tracking-tight">{m.value}</dd>
                     </div>
                   ))}
+                  <div className="flex flex-col gap-2 py-4 pl-3">
+                    <dt className="text-[12.5px] font-bold text-white">Total</dt>
+                    <dd className="text-3xl font-black tabular-nums tracking-tight text-foni-orange">18</dd>
+                  </div>
                 </dl>
-                <div className="flex items-end justify-between pt-5">
-                  <span className="text-[15px] font-bold">Total</span>
-                  <span className="text-6xl font-black leading-none tabular-nums tracking-tighter text-foni-orange sm:text-7xl">18</span>
+              </div>
+
+              {/* Tujuan berikutnya */}
+              <div className="mt-8 rounded-2xl border border-foni-orange/40 bg-white/[0.04] p-6">
+                <p className="text-[12px] font-semibold uppercase tracking-wider text-foni-orange">Berikutnya</p>
+                <p className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">FORNAS IX 2027</p>
+                <p className="mt-1 text-[15px] font-semibold text-white/85">Sulawesi Tengah</p>
+                <div className="mt-5 flex items-center gap-3 border-t border-white/15 pt-4 text-[13.5px] text-white/75">
+                  <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-foni-orange text-[12px] font-black text-foni-navy">✓</span>
+                  Pra Seleksi I selesai · 13 Desember 2026
                 </div>
               </div>
             </div>
