@@ -46,18 +46,21 @@ export async function saveInstagramSettings(_prev: IgState, fd: FormData): Promi
   return { ok: "Pengaturan Instagram disimpan." };
 }
 
-/** Hubungkan akun: token long-lived dari Meta (Instagram API with Instagram Login) diverifikasi dulu ke API. */
+/** Hubungkan akun: token dari Meta (IGAA… Instagram Login, atau EAA… Business Login + ID akun) diverifikasi dulu ke API. */
 export async function connectInstagram(_prev: IgState, fd: FormData): Promise<IgState> {
   const session = await requirePermission("beranda.manage");
   const token = String(fd.get("token") ?? "").trim().replace(/\s+/g, "");
-  if (token.length < 40) return { error: "Token tidak valid. Salin access token lengkap dari dasbor Meta (diawali IG…)." };
-  const { verifyInstagramToken, refreshInstagramToken, saveInstagramToken } = await import("@/lib/instagram");
+  if (token.length < 40) return { error: "Token tidak valid. Salin access token lengkap dari dasbor Meta (diawali IGAA… atau EAA…)." };
+  const { verifyInstagramToken, refreshInstagramToken, saveInstagramToken, isFacebookToken } = await import("@/lib/instagram");
+  const fb = isFacebookToken(token);
+  const accountId = String(fd.get("account_id") ?? "").trim();
+  if (fb && !/^\d{10,20}$/.test(accountId)) return { error: "Token EAA… membutuhkan ID akun Instagram (angka, mis. 1784…). Lihat di halaman API setup Meta, di samping nama akun." };
   let profile;
-  try { profile = await verifyInstagramToken(token); }
+  try { profile = await verifyInstagramToken(token, fb ? accountId : undefined); }
   catch (e) { return { error: `Token ditolak Instagram: ${e instanceof Error ? e.message : "tidak diketahui"}` }; }
   // Token pendek (1 jam) tidak bisa diperpanjang di sini; coba perpanjang agar masa berlaku jelas, abaikan bila belum 24 jam.
-  let access = token, expiresIn: number | undefined;
-  try { const r = await refreshInstagramToken(token); access = r.access_token; expiresIn = r.expires_in; } catch { /* token baru dibuat: perpanjangan dilakukan cron */ }
+  let access = token, expiresIn: number | null | undefined = fb ? null : undefined;
+  if (!fb) { try { const r = await refreshInstagramToken(token); access = r.access_token; expiresIn = r.expires_in; } catch { /* token baru dibuat: perpanjangan dilakukan cron */ } }
   try { await saveInstagramToken({ access_token: access, account_id: profile.id, username: profile.username, expires_in: expiresIn, updated_by: session.userId }); }
   catch (e) { return { error: `Gagal menyimpan token: ${e instanceof Error ? e.message : ""}` }; }
   await revalidateIg();
@@ -75,10 +78,11 @@ export async function disconnectInstagram(): Promise<{ error?: string }> {
 /** Segarkan data (hapus cache 1 jam) dan perpanjang token sekarang. */
 export async function refreshInstagramNow(): Promise<{ error?: string; ok?: string }> {
   await requirePermission("beranda.manage");
-  const { getInstagramToken, refreshInstagramToken, saveInstagramToken, markInstagramError } = await import("@/lib/instagram");
+  const { getInstagramToken, refreshInstagramToken, saveInstagramToken, markInstagramError, isFacebookToken } = await import("@/lib/instagram");
   const row = await getInstagramToken();
   if (!row) return { error: "Akun Instagram belum terhubung." };
   let note = "Data Instagram disegarkan.";
+  if (isFacebookToken(row.access_token)) { await revalidateIg(); return { ok: note }; }
   try {
     const r = await refreshInstagramToken(row.access_token);
     await saveInstagramToken({ access_token: r.access_token, account_id: row.account_id ?? "", username: row.username ?? "", expires_in: r.expires_in });

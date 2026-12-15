@@ -1,5 +1,5 @@
 import { revalidatePath, revalidateTag } from "next/cache";
-import { getInstagramToken, IG_TAG, markInstagramError, refreshInstagramToken, saveInstagramToken } from "@/lib/instagram";
+import { getInstagramToken, IG_TAG, isFacebookToken, markInstagramError, refreshInstagramToken, saveInstagramToken } from "@/lib/instagram";
 
 /**
  * Cron Vercel (lihat vercel.json, tiap Senin 03.00 WIB): perpanjang token Instagram 60 hari
@@ -14,6 +14,12 @@ export async function GET(request: Request) {
   }
   const row = await getInstagramToken();
   if (!row) return Response.json({ ok: true, skipped: "Instagram belum terhubung" });
+  if (isFacebookToken(row.access_token)) {
+    // Token EAA… (Business Login) tidak bisa diperpanjang via ig_refresh_token; cukup segarkan cache.
+    revalidateTag(IG_TAG, "max");
+    revalidatePath("/");
+    return Response.json({ ok: true, skipped: "token EAA… tidak diperpanjang", revalidated: true });
+  }
 
   // Token harus berumur ≥ 24 jam untuk bisa diperpanjang.
   if (Date.now() - new Date(row.refreshed_at).getTime() < 24 * 3600 * 1000) {
