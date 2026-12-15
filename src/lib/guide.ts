@@ -57,6 +57,7 @@ export const GUIDE: GuideSection[] = [
       "Pastikan akun Instagram adalah akun Profesional (Bisnis atau Kreator): Instagram → Pengaturan → Jenis akun dan alat.",
       "Di developers.facebook.com buat aplikasi, tambahkan produk Instagram (API setup with Instagram login), lalu tambahkan akun Instagram FONI sebagai Instagram Tester dan terima undangannya di Instagram.",
       "Pada bagian Generate access tokens, klik Add account, login dengan akun Instagram FONI, lalu salin token.",
+      "Bila token yang muncul diawali EAA… (login lewat Business Suite), isi juga kolom ID akun Instagram dengan angka di samping nama akun pada halaman API setup.",
       "Buka Tampilan beranda → Instagram di beranda, tempel token, klik Hubungkan. Atur judul dan jumlah postingan, lalu Simpan pengaturan.",
     ],
     tips: ["Token tidak pernah ditampilkan lagi setelah disimpan. Bila koneksi bermasalah, klik Segarkan data atau Ganti token.", "Bila akun belum terhubung atau data gagal dimuat, bagian Instagram otomatis disembunyikan dari beranda."],

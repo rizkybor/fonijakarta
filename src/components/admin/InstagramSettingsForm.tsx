@@ -34,7 +34,9 @@ export default function InstagramSettingsForm({ initial, status }: { initial: In
               </p>
               {status?.connected ? (
                 <p className="mt-0.5 text-[12.5px] text-slate-500">
-                  Token berlaku sampai {fmt(status.expiresAt)}{daysLeft != null ? ` (${daysLeft} hari lagi)` : ""} · diperpanjang otomatis tiap minggu · terakhir {fmt(status.refreshedAt)}
+                  {status.expiresAt
+                    ? <>Token berlaku sampai {fmt(status.expiresAt)}{daysLeft != null ? ` (${daysLeft} hari lagi)` : ""} · diperpanjang otomatis tiap minggu · terakhir {fmt(status.refreshedAt)}</>
+                    : <>Token Business Login (EAA…) · masa berlaku diatur Meta · dihubungkan {fmt(status.refreshedAt)}</>}
                 </p>
               ) : (
                 <p className="mt-0.5 text-[12.5px] text-slate-500">Bagian Instagram di beranda disembunyikan sampai akun terhubung. Pratinjau di bawah memakai data contoh.</p>
@@ -57,8 +59,12 @@ export default function InstagramSettingsForm({ initial, status }: { initial: In
         {showConnect ? (
           <form action={connAction} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
             <FormField label="Access token Instagram" htmlFor="ig-token" error={connState?.error}
-              hint="Dari developers.facebook.com → aplikasi Anda → Instagram → API setup with Instagram login → Generate access tokens (akun @foni_jakarta). Token disimpan di tabel privat server dan tidak pernah ditampilkan lagi.">
-              <textarea id="ig-token" name="token" rows={3} className={`${textareaClass} font-mono text-[12px]`} placeholder="IGAA…" autoComplete="off" spellCheck={false} required />
+              hint="Dari developers.facebook.com → aplikasi Anda → Instagram → API setup → Generate access tokens (akun @foni_jakarta). Diawali IGAA… atau EAA…. Token disimpan di tabel privat server dan tidak pernah ditampilkan lagi.">
+              <textarea id="ig-token" name="token" rows={3} className={`${textareaClass} font-mono text-[12px]`} placeholder="IGAA… / EAA…" autoComplete="off" spellCheck={false} required />
+            </FormField>
+            <FormField label="ID akun Instagram" htmlFor="ig-account"
+              hint="Wajib bila token diawali EAA…. Angka di samping nama akun pada halaman API setup Meta (mis. 1784…). Kosongkan untuk token IGAA….">
+              <input id="ig-account" name="account_id" inputMode="numeric" className={`${inputClass} font-mono`} placeholder="17841…" autoComplete="off" />
             </FormField>
             <div className="flex items-center gap-3">
               <button type="submit" disabled={connecting} className={buttonClass("primary", "sm")}>{connecting ? "Memeriksa…" : "Hubungkan"}</button>
