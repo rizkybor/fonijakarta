@@ -11,9 +11,9 @@ import EventDocuments, { type EventDocument } from "@/components/admin/EventDocu
 import EventResults from "@/components/admin/EventResults";
 import EventReviewBox from "@/components/admin/EventReviewBox";
 import type { EventResult } from "@/lib/validations/results";
-import { REGISTRATION_MODES, type EventRow } from "@/lib/validations/events";
+import { ONLINE_REGISTRATION_LABEL, REGISTRATION_MODES, type EventRow } from "@/lib/validations/events";
 import { rupiah } from "@/lib/participants";
-import { reviewEvent, updateEvent } from "../actions";
+import { reviewEvent, reviewOnlineRegistration, updateEvent } from "../actions";
 import { canReviewEvent, canSetCertificate, ownsEvent, requireEventsAccess, reviewerOf } from "../access";
 import { ApprovalBadge, ownerLabel } from "../data";
 import AuditTrail from "@/components/admin/AuditTrail";
@@ -55,6 +55,9 @@ export default async function EditEventPage({ params, searchParams }: { params: 
   const ownerText = ownerLabel(evt);
   const showPeserta = hasPermission(session, "peserta.manage") || owner;
   const mode = REGISTRATION_MODES.find((m) => m.value === (evt.registration_mode ?? "antar_klub"));
+  // Fasilitas pendaftaran online event klub (migrasi 8200): hanya Pengurus Provinsi yang menyetujui.
+  const online = evt.owner_level === "klub" && evt.online_registration ? evt.online_registration : null;
+  const onlineReviewer = (session.role === "superadmin" || session.role === "admin") && hasPermission(session, "events.review");
 
   return (
     <>
@@ -71,6 +74,30 @@ export default async function EditEventPage({ params, searchParams }: { params: 
           {approval === "pending" && evt.submitted_at ? <span className="text-slate-400">Diajukan {when(evt.submitted_at)}</span> : null}
           {(approval === "approved" || approval === "rejected") && evt.reviewed_at ? <span className="text-slate-400">Ditinjau {when(evt.reviewed_at)}</span> : null}
           {evt.review_note ? <span className="basis-full rounded-md bg-slate-50 px-3 py-2 text-slate-700">Catatan penyetuju: <span className="italic">“{evt.review_note}”</span></span> : null}
+          {online && online !== "off" ? (
+            <span id="pendaftaran-online" className="basis-full">
+              Fasilitas pendaftaran online: <b className={online === "approved" ? "text-emerald-700" : online === "rejected" ? "text-red-700" : "text-amber-700"}>{ONLINE_REGISTRATION_LABEL[online]}</b>
+              {online === "rejected" && evt.online_registration_note ? <span className="italic"> · “{evt.online_registration_note}”</span> : null}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {onlineReviewer && online === "requested" ? (
+        <div className="mb-5 max-w-2xl">
+          <EventReviewBox owner={ownerText} review={reviewOnlineRegistration.bind(null, evt.id)}
+            title="Fasilitas pendaftaran online"
+            subject="fasilitas pendaftaran online"
+            approveEffect="Formulir daftar di situs (jalur FiDi & Non FiDi) dibuka saat status event Pendaftaran dibuka,"
+            description="Klub meminta formulir pendaftaran online di situs (jalur FiDi untuk atlet FiDi aktif & jalur Non FiDi), termasuk biaya pendaftaran bila ada. Periksa penyelenggara, biaya, dan info pembayaran sebelum menyetujui." />
+        </div>
+      ) : null}
+      {onlineReviewer && online === "approved" ? (
+        <div className="mb-5 max-w-2xl">
+          <EventReviewBox owner={ownerText} review={reviewOnlineRegistration.bind(null, evt.id)}
+            title="Fasilitas pendaftaran online (disetujui)"
+            subject="fasilitas pendaftaran online" allowApprove={false}
+            description="Fasilitas sudah disetujui. Tolak dengan alasan bila perlu mencabutnya; formulir di situs langsung ditutup." />
         </div>
       ) : null}
 
@@ -88,6 +115,7 @@ export default async function EditEventPage({ params, searchParams }: { params: 
         <EventForm action={updateEvent.bind(null, evt.id)} initial={evt}
           owner={owner && !access.full ? { name: ownerText, reviewer: reviewerOf(session.role) } : null}
           allowInternal={evt.owner_level === "klub"}
+          canRequestOnline={owner && !access.full && evt.owner_level === "klub"}
           allowCertificate={canSetCertificate(session)}
           certDefaults={certDefaults}
           pointSystems={systems?.map((p) => ({ id: p.id, name: p.name, description: p.description ?? null })) ?? null} />

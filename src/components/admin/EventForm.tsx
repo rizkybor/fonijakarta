@@ -8,7 +8,7 @@ import { Button, ButtonLink, Notice, selectClass, textareaClass } from "@/compon
 import ImageUpload from "@/components/admin/ImageUpload";
 import EventContactsField from "@/components/admin/EventContactsField";
 import EventClassesField from "@/components/admin/EventClassesField";
-import { EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, REGISTRATION_MODES, type ApprovalStatus, type EventRow } from "@/lib/validations/events";
+import { EVENT_CATEGORIES, EVENT_DESCRIPTION_MAX, EVENT_STATUSES, EVENT_TYPES, ONLINE_REGISTRATION_LABEL, REGISTRATION_MODES, type ApprovalStatus, type EventRow } from "@/lib/validations/events";
 import type { EventFormState } from "@/app/(admin)/admin/(dashboard)/events/actions";
 import DropFileInput from "@/components/DropFileInput";
 import { CERT_TEXT_MAX, certModeFlags, certModeFrom, certTexts, type CertKindTexts } from "@/lib/certTexts";
@@ -26,6 +26,7 @@ export default function EventForm({
   pointSystems = null,
   allowCertificate = true,
   certDefaults = null,
+  canRequestOnline = false,
 }: {
   action: (prev: EventFormState, formData: FormData) => Promise<EventFormState>;
   initial?: EventRow;
@@ -38,12 +39,16 @@ export default function EventForm({
   allowCertificate?: boolean;
   /** Tanda tangan Ketua Umum & stempel dari Pengaturan sertifikat (hanya Pengurus Provinsi); null = pilihan disembunyikan. */
   certDefaults?: { signerName: string | null; signerTitle: string | null; hasStamp: boolean } | null;
+  /** Klub pemilik event: boleh mengajukan fasilitas pendaftaran online (migrasi 8200). */
+  canRequestOnline?: boolean;
 }) {
   const approval: ApprovalStatus | null = initial ? (initial.approval_status ?? "approved") : null;
   const [state, formAction, pending] = useActionState<EventFormState, FormData>(action, undefined);
   const fe = state?.fieldErrors ?? {};
   const [descLen, setDescLen] = useState(initial?.description?.length ?? 0);
   const [paid, setPaid] = useState(Boolean(initial?.is_paid));
+  const [regMode, setRegMode] = useState<string>(initial?.registration_mode ?? (allowInternal ? "internal" : "antar_klub"));
+  const onlineStatus = initial?.online_registration ?? "off";
   const [relay, setRelay] = useState(Boolean(initial?.relay_enabled));
   const [relayMode, setRelayMode] = useState<"same" | "mix">(initial?.relay_class_mode ?? "same");
   const certInit = certModeFlags(initial?.certificate_mode);
@@ -128,7 +133,7 @@ export default function EventForm({
           </FormField>
 
           <FormField label="Jenis pendaftaran peserta" htmlFor="registration_mode" hint="Dipakai menu Peserta event & registrasi ulang.">
-            <select id="registration_mode" name="registration_mode" className={selectClass} defaultValue={initial?.registration_mode ?? (allowInternal ? "internal" : "antar_klub")}>
+            <select id="registration_mode" name="registration_mode" className={selectClass} value={regMode} onChange={(e) => setRegMode(e.target.value)}>
               {REGISTRATION_MODES.filter((m) => m.value !== "internal" || allowInternal).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </FormField>
@@ -141,6 +146,25 @@ export default function EventForm({
               <input id="quota" name="quota" inputMode="numeric" className={inputClass} defaultValue={initial?.quota ?? ""} placeholder="mis. 150" />
             </FormField>
           </div>
+          {canRequestOnline && regMode === "umum" ? (
+            <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/60 p-3">
+              <label className="flex items-start gap-2.5 text-[13px] text-slate-700">
+                <input type="checkbox" name="online_registration_request" defaultChecked={onlineStatus === "requested" || onlineStatus === "approved"} disabled={onlineStatus === "approved"} className="mt-0.5 h-4 w-4 accent-foni-navy" />
+                <span>
+                  <span className="font-medium text-slate-800">Ajukan fasilitas pendaftaran online</span>
+                  <span className="block text-[12px] text-slate-400">Formulir daftar di situs (jalur FiDi &amp; Non FiDi) untuk event klub hanya dibuka setelah disetujui Pengurus Provinsi.</span>
+                </span>
+              </label>
+              {onlineStatus === "approved" ? <input type="hidden" name="online_registration_request" value="on" /> : null}
+              {initial ? (
+                <p className="text-[12px] text-slate-500">
+                  Status: <b className={onlineStatus === "approved" ? "text-emerald-700" : onlineStatus === "rejected" ? "text-red-700" : "text-slate-700"}>{ONLINE_REGISTRATION_LABEL[onlineStatus]}</b>
+                  {onlineStatus === "rejected" && initial.online_registration_note ? ` · ${initial.online_registration_note}` : ""}
+                  {onlineStatus === "rejected" ? " · centang lalu simpan untuk mengajukan ulang." : ""}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <p className="-mt-2 text-[12px] text-slate-400">Saat status Pendaftaran dibuka, klub bisa mendaftarkan atletnya lewat akun klub, dan event &quot;Terbuka untuk umum&quot; mendapat formulir daftar di situs. Semua pendaftaran menunggu konfirmasi panitia.</p>
 
           <FormField label="Kelas yang dibuka" hint="Dipakai saat menambah peserta & pendaftaran; kelas atlet di data klub tidak berubah.">

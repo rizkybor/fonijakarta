@@ -12,7 +12,7 @@ import { EmptyState, IndexTd, Notice, Panel, PanelHeader, Table, TableWrap, Td, 
 import { ATHLETE_CLASSES } from "@/lib/validations/klub";
 import { classAllowedForAge, isGenderMode } from "@/lib/eventClasses";
 import { REGISTRATION_MODES } from "@/lib/validations/events";
-import { amountDue, classForAge, memberNote, normName, originLabel, ORIGIN_TYPES, rupiah, type ParticipantRow } from "@/lib/participants";
+import { amountDue, classForAge, isFidiParticipant, memberNote, normName, originLabel, ORIGIN_TYPES, rupiah, type ParticipantRow } from "@/lib/participants";
 import { PAYMENT_METHODS } from "@/lib/validations/events";
 import { eventYear, expectedClasses, fetchParticipants, fetchPesertaEvent, fetchScopedKlubs, migrationHint, requirePeserta } from "../data";
 import { adjustEventClasses, autoAssignBibs, deleteParticipant, klubAthletes, participantForEdit, saveParticipantInline, setParticipantStatus, setPaymentStatus } from "../actions";
@@ -45,7 +45,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
   const pendingRows: PendingRow[] = regs.map((p) => ({
     id: p.id, name: p.name, gender: p.gender, birth_year: p.birth_year, class: p.class,
     origin: asalName(p), sub: p.klub ? p.klub.region : ORIGIN_TYPES[p.origin_type], contact: [p.phone, p.email].filter(Boolean).join(" · "),
-    source: p.source === "public" ? "publik" : p.source === "sisdat" ? "klub" : "lain", hasProof: Boolean(p.payment_proof),
+    source: p.source === "public" ? "publik" : p.source === "fidi" ? "fidi" : p.source === "sisdat" ? "klub" : "lain", hasProof: Boolean(p.payment_proof),
     created_at: p.created_at, status: p.status === "rejected" ? "rejected" : "pending", review_note: p.review_note ?? null,
   }));
   const active = all.filter((p) => p.status !== "cancelled");
@@ -102,7 +102,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
     && (!f.klub || asalKey(p) === f.klub)
     && (!f.class || (p.class ?? "–") === f.class)
     && (!f.status || p.status === f.status)
-    && (!f.note || (f.note === "umum" ? !p.klub_id : f.note === "moved" ? classInfo(p).wrong : f.note === "shifted" ? classInfo(p).raised : noteOf(p)?.key === f.note))
+    && (!f.note || (f.note === "fidi" ? isFidiParticipant(p) : f.note === "nonfidi" ? !isFidiParticipant(p) : f.note === "umum" ? !p.klub_id : f.note === "moved" ? classInfo(p).wrong : f.note === "shifted" ? classInfo(p).raised : noteOf(p)?.key === f.note))
     && (!f.pay || !evt.is_paid || payOf(p) === f.pay));
   const filtered = Boolean(f.q || f.klub || f.class || f.status || f.note || f.pay);
   const closedClass = (c: string) => Boolean(evt.classes && c !== "–" && !evt.classes.includes(c));
@@ -259,7 +259,7 @@ export default async function PesertaEventPage({ params, searchParams }: { param
           { name: "class", label: "Kelas", type: "select", options: [...byClass.keys()].sort((a, b) => classOrder(a) - classOrder(b)).map((c) => ({ value: c, label: c === "–" ? "Tanpa kelas" : c })) },
           { name: "klub", label: "Klub / asal", type: "select", options: asalList.map(([k, a]) => ({ value: k, label: a.name })) },
           ...(evt.is_paid ? [{ name: "pay", label: "Pembayaran", type: "select" as const, options: [{ value: "unpaid", label: "Belum bayar" }, { value: "paid", label: "Lunas" }, { value: "waived", label: "Dibebaskan" }] }] : []),
-          { name: "note", label: "Keterangan", type: "select", options: [{ value: "unregistered", label: "Belum terdaftar sebagai atlet" }, { value: "nofidi", label: "Belum punya FIDI" }, { value: "umum", label: "Tanpa klub (umum)" }, { value: "moved", label: "Kelas perlu disesuaikan" }, { value: "shifted", label: "Kelas dinaikkan" }] },
+          { name: "note", label: "Keterangan", type: "select", options: [{ value: "fidi", label: "FiDi" }, { value: "nonfidi", label: "Non FiDi" }, { value: "unregistered", label: "Belum terdaftar sebagai atlet" }, { value: "nofidi", label: "Belum punya FIDI" }, { value: "umum", label: "Tanpa klub (umum)" }, { value: "moved", label: "Kelas perlu disesuaikan" }, { value: "shifted", label: "Kelas dinaikkan" }] },
         ]} />
         <TableWrap>
           <Table className="min-w-[860px]">
@@ -290,7 +290,8 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                     <IndexTd n={i + 1} />
                     <Td>
                       <EditParticipantButton pid={p.id} variant="name">{p.name}</EditParticipantButton>
-                      <div className="text-[11.5px] text-slate-400">{p.gender === "P" ? "Putri" : "Putra"}{ci.age != null ? <> · <span className="font-medium text-slate-600" title={ci.approx ? `Perkiraan dari tahun lahir ${p.birth_year} (tahun event − tahun lahir)` : `Usia pada tanggal event · lahir ${p.birth_year ?? ""}`}>{ci.approx ? "±" : ""}{ci.age} th</span></> : null}{p.source === "onsite" ? " · daftar di tempat" : p.source === "import" ? " · impor" : p.source === "sisdat" ? " · didaftarkan klub" : p.source === "public" ? " · formulir publik" : ""}</div>
+                      <div className="text-[11.5px] text-slate-400">{p.gender === "P" ? "Putri" : "Putra"}{ci.age != null ? <> · <span className="font-medium text-slate-600" title={ci.approx ? `Perkiraan dari tahun lahir ${p.birth_year} (tahun event − tahun lahir)` : `Usia pada tanggal event · lahir ${p.birth_year ?? ""}`}>{ci.approx ? "±" : ""}{ci.age} th</span></> : null}{p.source === "onsite" ? " · daftar di tempat" : p.source === "import" ? " · impor" : p.source === "sisdat" ? " · didaftarkan klub" : p.source === "public" ? " · formulir publik" : p.source === "fidi" ? " · jalur FiDi" : ""}</div>
+                      <span className={`mt-0.5 mr-1 inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${isFidiParticipant(p) ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{isFidiParticipant(p) ? "FiDi" : "Non FiDi"}</span>
                       {note ? <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${note.key === "unregistered" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{note.label}</span> : null}
                     </Td>
                     <Td>

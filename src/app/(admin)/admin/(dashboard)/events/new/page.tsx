@@ -22,7 +22,7 @@ export default async function NewEventPage() {
     <>
       <PageHeader title="Tambah event"
         description={owner ? `Penyelenggara: ${owner.name}. Event tampil di situs setelah disetujui ${owner.reviewer}.` : undefined} />
-      <EventForm action={createEvent} owner={owner} pointSystems={systems?.map((p) => ({ id: p.id, name: p.name, description: p.description ?? null })) ?? null} allowInternal={session.role === "klub" && !access.full} allowCertificate={canSetCertificate(session)}
+      <EventForm action={createEvent} owner={owner} pointSystems={systems?.map((p) => ({ id: p.id, name: p.name, description: p.description ?? null })) ?? null} allowInternal={session.role === "klub" && !access.full} canRequestOnline={session.role === "klub" && !access.full} allowCertificate={canSetCertificate(session)}
           certDefaults={certDefaults} />
     </>
   );

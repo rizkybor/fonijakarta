@@ -6,7 +6,9 @@ import { supabase } from "@/lib/supabase";
 import { openClasses } from "@/lib/eventClasses";
 import { PROOF_ACCEPT_ATTR } from "@/lib/registrationProof";
 import PublicRegisterForm from "./PublicRegisterForm";
-import { publicRegister } from "./actions";
+import FidiRegisterForm from "./FidiRegisterForm";
+import RegisterLanes from "./RegisterLanes";
+import { checkFidi, fidiRegister, publicRegister } from "./actions";
 import { publicClosed, type PublicEvt as Evt } from "./closed";
 
 export const dynamic = "force-dynamic";
@@ -42,10 +44,13 @@ export default async function DaftarPage({ params }: { params: Promise<{ id: str
             {closed ? (
               <p className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-medium text-amber-800">{closed}</p>
             ) : (
-              <PublicRegisterForm action={publicRegister.bind(null, evt.id)} paid={Boolean(evt.is_paid)} proofAccept={PROOF_ACCEPT_ATTR} classes={openClasses(evt.classes)} />
+              <RegisterLanes
+                fidi={<FidiRegisterForm check={checkFidi.bind(null, evt.id)} action={fidiRegister.bind(null, evt.id)} paid={Boolean(evt.is_paid)} proofAccept={PROOF_ACCEPT_ATTR} />}
+                nonFidi={<PublicRegisterForm action={publicRegister.bind(null, evt.id)} paid={Boolean(evt.is_paid)} proofAccept={PROOF_ACCEPT_ATTR} classes={openClasses(evt.classes)} />}
+              />
             )}
           </div>
-          {!closed ? <p className="mt-6 text-xs text-slate-400">Pendaftaran dikonfirmasi panitia. Atlet klub anggota FONI DKI Jakarta didaftarkan oleh Pengurus Klub masing-masing.</p> : null}
+          {!closed ? <p className="mt-6 text-xs text-slate-400">Pendaftaran dikonfirmasi panitia. Jalur FiDi untuk atlet dengan FiDi aktif FONI DKI Jakarta; selain itu gunakan jalur Non FiDi. Data kontak peserta Non FiDi dihapus 30 hari setelah event selesai.</p> : null}
         </div>
       </div>
     </div>

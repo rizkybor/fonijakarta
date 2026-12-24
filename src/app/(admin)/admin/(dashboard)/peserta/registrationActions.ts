@@ -26,7 +26,7 @@ export async function reviewRegistrations(eventId: string, ids: string[], accept
   if (error) return { error: /review_participants/.test(error.message) ? "Fitur pendaftaran belum aktif: jalankan migrasi 5900." : error.message };
 
   let mailed = 0, mailFailed = 0;
-  const publicRows = ((before ?? []) as ParticipantRow[]).filter((p) => p.source === "public" && p.email);
+  const publicRows = ((before ?? []) as ParticipantRow[]).filter((p) => (p.source === "public" || p.source === "fidi") && p.email);
   if (publicRows.length && mailConfigured()) {
     const evt = await fetchPesertaEvent(eventId);
     if (evt) {

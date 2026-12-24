@@ -8,7 +8,7 @@ import { useConfirm } from "@/components/admin/ConfirmDialog";
 
 export type PendingRow = {
   id: string; name: string; gender: "L" | "P"; birth_year: number | null; class: string | null;
-  origin: string; sub: string; contact: string; source: "klub" | "publik" | "lain";
+  origin: string; sub: string; contact: string; source: "klub" | "publik" | "fidi" | "lain";
   hasProof: boolean; created_at: string; status: "pending" | "rejected"; review_note: string | null;
 };
 
@@ -54,7 +54,7 @@ export default function PendingRegistrations({ eventId, rows, review }: {
         <div className="flex flex-wrap items-center gap-x-2 text-[13.5px]">
           <span className="font-semibold text-slate-900">{r.name}</span>
           <span className="text-slate-400">{r.gender === "P" ? "Putri" : "Putra"}{r.birth_year ? ` · ${r.birth_year}` : ""}{r.class ? ` · ${r.class}` : ""}</span>
-          <span className={`rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${r.source === "publik" ? "bg-violet-50 text-violet-700" : "bg-sky-50 text-sky-700"}`}>{r.source === "publik" ? "Formulir publik" : r.source === "klub" ? "Didaftarkan klub" : "Manual"}</span>
+          <span className={`rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${r.source === "publik" ? "bg-violet-50 text-violet-700" : r.source === "fidi" ? "bg-emerald-50 text-emerald-700" : "bg-sky-50 text-sky-700"}`}>{r.source === "publik" ? "Formulir publik" : r.source === "fidi" ? "Jalur FiDi" : r.source === "klub" ? "Didaftarkan klub" : "Manual"}</span>
         </div>
         <div className="text-[12px] text-slate-500">{r.origin}{r.sub ? ` · ${r.sub}` : ""}{r.contact ? ` · ${r.contact}` : ""} · {when(r.created_at)}</div>
         {r.review_note ? <div className="mt-0.5 text-[12px] italic text-red-700">Ditolak: {r.review_note}</div> : null}

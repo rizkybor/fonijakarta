@@ -132,6 +132,15 @@ export const eventSchema = z
 
 export type EventInput = z.infer<typeof eventSchema>;
 
+/** Fasilitas pendaftaran online (formulir umum & jalur FiDi) untuk event milik klub; disetujui Pengurus Provinsi. */
+export type OnlineRegistration = "off" | "requested" | "approved" | "rejected";
+export const ONLINE_REGISTRATION_LABEL: Record<OnlineRegistration, string> = {
+  off: "Tidak diajukan", requested: "Menunggu persetujuan Pengprov", approved: "Disetujui", rejected: "Ditolak",
+};
+/** Event milik klub butuh fasilitas yang disetujui; event Pengprov/Pengcab selalu boleh. */
+export const onlineRegistrationOk = (e: { owner_level?: string | null; online_registration?: string | null }) =>
+  (e.owner_level ?? "provinsi") !== "klub" || e.online_registration === "approved";
+
 export type EventRow = {
   id: string;
   title: string;
@@ -156,6 +165,11 @@ export type EventRow = {
   submitted_at?: string | null;
   reviewed_at?: string | null;
   review_note?: string | null;
+  /** Fasilitas pendaftaran online event klub (migrasi 8200). */
+  online_registration?: OnlineRegistration | null;
+  online_registration_note?: string | null;
+  online_registration_requested_at?: string | null;
+  online_registration_reviewed_at?: string | null;
   is_paid?: boolean | null;
   fee_amount?: number | null;
   payment_info?: string | null;

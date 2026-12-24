@@ -29,7 +29,7 @@ function toRow(data: EventInput) {
   return { ...data, ...pay, date: formatIndoRange(data.starts_at, data.ends_at) };
 }
 /** Kolom dari migrasi terbaru (4800 contacts, 5000 show_in_calendar, 5500 registration_mode, 5700 biaya, 5800 persetujuan, 5900 batas & kuota pendaftaran, 6000 sertifikat & poin, 6700 kelas dibuka, 7200 relay, 7900 daftar pengambilan); bila belum dijalankan, simpan tanpa kolom itu agar form tetap berfungsi. */
-const OPTIONAL_COLS = ["contacts", "show_in_calendar", "registration_mode", "is_paid", "fee_amount", "payment_info", "onsite_payment", "approval_status", "registration_deadline", "quota", "classes", "relay_enabled", "relay_class_mode", "relay_min", "relay_max", "pickup_racepack", "pickup_konsumsi", "certificate_mode", "certificate_top", "cert_texts", "cert_default_signer", "cert_stamp", "cert_signers", "point_system_ids"] as const;
+const OPTIONAL_COLS = ["contacts", "show_in_calendar", "registration_mode", "is_paid", "fee_amount", "payment_info", "onsite_payment", "approval_status", "registration_deadline", "quota", "classes", "relay_enabled", "relay_class_mode", "relay_min", "relay_max", "pickup_racepack", "pickup_konsumsi", "certificate_mode", "certificate_top", "cert_texts", "cert_default_signer", "cert_stamp", "cert_signers", "point_system_ids", "online_registration"] as const;
 const missingCol = (e: { message?: string } | null) =>
   e?.message && /column|schema cache/i.test(e.message) ? OPTIONAL_COLS.find((c) => e.message!.includes(c)) ?? null : null;
 type Row = Record<string, unknown>;
@@ -63,6 +63,10 @@ const intentStatus = (formData: FormData) => {
   return v === "draft" ? "draft" : v === "submit" ? "pending" : null;
 };
 
+/** Klub pemilik event: centang "Ajukan fasilitas pendaftaran online" (hanya berarti untuk event Terbuka untuk umum). */
+const wantsOnlineRegistration = (formData: FormData, row: Row) =>
+  row.registration_mode === "umum" && formData.get("online_registration_request") === "on";
+
 /** Jumlah penanda tangan isian yang disimpan: pilihan 1/2 tanda tangan dikurangi tanda tangan Ketua Umum. */
 function customSlots(formData: FormData, defaultSigner: boolean) {
   const total = formData.get("cert_signer_count") === "1" ? 1 : 2;
@@ -92,6 +96,7 @@ export async function createEvent(_prev: EventFormState, formData: FormData): Pr
     row.approval_status = intentStatus(formData) ?? "pending";
     if (!row.organizer) row.organizer = ownerName(session);
     if (session.role !== "klub" && row.registration_mode === "internal") row.registration_mode = "antar_klub";
+    if (session.role === "klub") row.online_registration = wantsOnlineRegistration(formData, row) ? "requested" : "off";
   } else if (row.registration_mode === "internal") row.registration_mode = "antar_klub";
 
   const supabase = await createServerSupabase();
@@ -133,6 +138,11 @@ export async function updateEvent(id: string, _prev: EventFormState, formData: F
     // Event yang sudah tayang tidak bisa ditarik ke draf; perubahan isi inti otomatis diajukan ulang oleh trigger.
     if (want === "pending" && cur.approval_status !== "approved") { row.approval_status = "pending"; submitted = cur.approval_status !== "pending"; }
     if (want === "draft" && cur.approval_status !== "approved") row.approval_status = "draft";
+    if (cur.owner_level === "klub" && "online_registration" in cur) {
+      const curOnline = cur.online_registration ?? "off";
+      if (!wantsOnlineRegistration(formData, row)) { if (curOnline !== "off") row.online_registration = "off"; }
+      else if (curOnline === "off" || curOnline === "rejected") row.online_registration = "requested";
+    }
   }
   const { data: saved, error } = await withFallback(row, (r) => supabase.from("events").update(r).eq("id", id).select("id, approval_status").maybeSingle());
   if (error || !saved) { await removeSignatureFiles(sig.uploaded); return { error: error ? `Gagal menyimpan: ${error.message}` : "Event tidak ditemukan." }; }
@@ -164,6 +174,17 @@ export async function reviewEvent(id: string, approve: boolean, note: string): P
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("review_event", { p_id: id, p_approve: approve, p_note: note.trim() || null });
   if (error) return { error: /review_event/.test(error.message) ? "Fitur persetujuan belum aktif: jalankan migrasi 5800." : error.message };
+  revalidateEvents(id);
+  revalidatePath(`/admin/events/${id}`);
+  return {};
+}
+
+/** Setujui / tolak fasilitas pendaftaran online event klub (RPC review_online_registration, migrasi 8200). */
+export async function reviewOnlineRegistration(id: string, approve: boolean, note: string): Promise<{ error?: string }> {
+  await requirePermission("events.review");
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("review_online_registration", { p_id: id, p_approve: approve, p_note: note.trim() || null });
+  if (error) return { error: /review_online_registration/.test(error.message) ? "Fitur ini belum aktif: jalankan migrasi 8200." : error.message };
   revalidateEvents(id);
   revalidatePath(`/admin/events/${id}`);
   return {};
