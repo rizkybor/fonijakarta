@@ -74,6 +74,7 @@ export default async function EditEventPage({ params, searchParams }: { params: 
           {approval === "pending" && evt.submitted_at ? <span className="text-slate-400">Diajukan {when(evt.submitted_at)}</span> : null}
           {(approval === "approved" || approval === "rejected") && evt.reviewed_at ? <span className="text-slate-400">Ditinjau {when(evt.reviewed_at)}</span> : null}
           {evt.review_note ? <span className="basis-full rounded-md bg-slate-50 px-3 py-2 text-slate-700">Catatan penyetuju: <span className="italic">“{evt.review_note}”</span></span> : null}
+          {evt.yaap_event_id ? <span className="basis-full">Pembayaran &amp; tiket lewat YAAP · ID event <code className="text-[12px]">{evt.yaap_event_id}</code></span> : null}
           {online && online !== "off" ? (
             <span id="pendaftaran-online" className="basis-full">
               Fasilitas pendaftaran online: <b className={online === "approved" ? "text-emerald-700" : online === "rejected" ? "text-red-700" : "text-amber-700"}>{ONLINE_REGISTRATION_LABEL[online]}</b>
@@ -89,7 +90,9 @@ export default async function EditEventPage({ params, searchParams }: { params: 
             title="Fasilitas pendaftaran online"
             subject="fasilitas pendaftaran online"
             approveEffect="Formulir daftar di situs (jalur FiDi & Non FiDi) dibuka saat status event Pendaftaran dibuka,"
-            description="Klub meminta formulir pendaftaran online di situs (jalur FiDi untuk atlet FiDi aktif & jalur Non FiDi), termasuk biaya pendaftaran bila ada. Periksa penyelenggara, biaya, dan info pembayaran sebelum menyetujui." />
+            description={evt.yaap_event_id
+              ? "Klub meminta pendaftaran online lewat YAAP (pembayaran VA/QRIS, jalur FiDi & Non FiDi; peserta lunas otomatis masuk SISDAT). Periksa penyelenggara, ID event YAAP, dan biaya di YAAP sebelum menyetujui."
+              : "Klub meminta formulir pendaftaran online di situs (jalur FiDi untuk atlet FiDi aktif & jalur Non FiDi), termasuk biaya pendaftaran bila ada. Periksa penyelenggara, biaya, dan info pembayaran sebelum menyetujui."} />
         </div>
       ) : null}
       {onlineReviewer && online === "approved" ? (

@@ -29,7 +29,7 @@ export const ORIGIN_TYPES = {
 } as const;
 export type OriginType = keyof typeof ORIGIN_TYPES;
 
-export const PARTICIPANT_SOURCES = { manual: "Manual", import: "Impor", onsite: "Di tempat", sisdat: "Didaftarkan klub", public: "Formulir publik", fidi: "Jalur FiDi" } as const;
+export const PARTICIPANT_SOURCES = { manual: "Manual", import: "Impor", onsite: "Di tempat", sisdat: "Didaftarkan klub", public: "Formulir publik", fidi: "Jalur FiDi", yaap: "Lewat YAAP" } as const;
 
 /** FiDi = peserta tertaut data atlet yang punya nomor FiDi; selain itu Non FiDi (belum terdaftar / luar DKI). */
 export const isFidiParticipant = (p: { athlete_id: string | null; athlete?: { member_no?: string | null } | null }) =>

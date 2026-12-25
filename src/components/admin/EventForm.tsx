@@ -165,6 +165,12 @@ export default function EventForm({
               ) : null}
             </div>
           ) : null}
+          {regMode === "umum" ? (
+            <FormField label="Pembayaran & tiket lewat YAAP" htmlFor="yaap_event_id" error={fe.yaap_event_id}
+              hint="Opsional. Tempel ID atau tautan event Sports di YAAP; pendaftar diarahkan ke YAAP (bayar VA/QRIS, BIB, check-in) dan peserta yang lunas otomatis masuk ke sini. Kosongkan untuk memakai formulir & bukti bayar di situs ini.">
+              <input id="yaap_event_id" name="yaap_event_id" className={inputClass} defaultValue={initial?.yaap_event_id ?? ""} placeholder="mis. https://…/event/3f2c…" autoComplete="off" spellCheck={false} />
+            </FormField>
+          ) : null}
           <p className="-mt-2 text-[12px] text-slate-400">Saat status Pendaftaran dibuka, klub bisa mendaftarkan atletnya lewat akun klub, dan event &quot;Terbuka untuk umum&quot; mendapat formulir daftar di situs. Semua pendaftaran menunggu konfirmasi panitia.</p>
 
           <FormField label="Kelas yang dibuka" hint="Dipakai saat menambah peserta & pendaftaran; kelas atlet di data klub tidak berubah.">

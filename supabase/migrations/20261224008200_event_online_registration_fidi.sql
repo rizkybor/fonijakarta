@@ -227,6 +227,10 @@ BEGIN
     SELECT ev.classes, COALESCE(ev.starts_at, current_date) INTO v_classes, v_start FROM public.events ev WHERE ev.id = p_event_id;
     v_class := CASE WHEN public.event_gender_mode(v_classes) THEN CASE m.gender WHEN 'L' THEN 'Men' ELSE 'Women' END
                     ELSE public.age_class(m.gender, date_part('year', age(v_start, m.birth_date))::INT) END;
+    -- Sama dengan trigger fit_participant_class: kelas yang tidak dibuka diganti kelas terdekat yang dibuka.
+    IF v_class IS NOT NULL AND cardinality(COALESCE(v_classes, '{}'::TEXT[])) > 0 AND NOT (v_class = ANY (v_classes)) THEN
+        v_class := public.event_fit_class(v_class, v_classes);
+    END IF;
     RETURN QUERY SELECT m.name, m.klub_name, m.gender, v_class,
         EXISTS (SELECT 1 FROM public.event_participants ep WHERE ep.event_id = p_event_id AND ep.athlete_id = m.athlete_id
                 AND ep.status NOT IN ('cancelled', 'rejected')),

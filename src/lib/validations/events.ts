@@ -101,6 +101,12 @@ export const eventSchema = z
     contacts: contactsSchema,
     show_in_calendar: checkbox(),
     registration_mode: z.enum(["antar_klub", "umum", "internal"]).default("antar_klub"),
+    /** Tautan event Sports di YAAP (migrasi 8300): ID atau tautan halaman event YAAP; kosong = tanpa YAAP. */
+    yaap_event_id: z.preprocess((v) => {
+      if (typeof v !== "string" || !v.trim()) return null;
+      const m = v.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+      return m ? m[0].toLowerCase() : v.trim();
+    }, z.string().regex(/^[0-9a-f-]{36}$/, "Tempel ID atau tautan event YAAP yang valid.").nullable()),
     is_paid: z.preprocess((v) => v === "1" || v === "true" || v === true, z.boolean()),
     fee_amount: optionalAmount(),
     payment_info: optionalText(1000),
@@ -168,6 +174,7 @@ export type EventRow = {
   /** Fasilitas pendaftaran online event klub (migrasi 8200). */
   online_registration?: OnlineRegistration | null;
   online_registration_note?: string | null;
+  yaap_event_id?: string | null;
   online_registration_requested_at?: string | null;
   online_registration_reviewed_at?: string | null;
   is_paid?: boolean | null;
