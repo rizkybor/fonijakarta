@@ -85,6 +85,9 @@ export default async function PesertaEventPage({ params, searchParams }: { param
     { label: "Diterima", value: rupiah(received), hint: `${paidRows.filter((p) => p.payment_method === "tunai").length} tunai · ${paidRows.filter((p) => p.payment_method !== "tunai").length} non-tunai` },
     { label: "Belum bayar", value: String(unpaidRows.length), hint: `Sisa tagihan ${rupiah(outstanding)}` },
     { label: "Hadir belum bayar", value: String(unpaidRows.filter((p) => p.status === "checked_in").length), hint: "Perlu ditagih" },
+  ] : evt.yaap ? [
+    { label: "Lunas lewat YAAP", value: `${active.filter((p) => p.source === "yaap").length}/${active.length}`, hint: "Dibayar di YAAP (VA/QRIS)" },
+    { label: "Diterima di YAAP", value: rupiah(active.filter((p) => p.source === "yaap").reduce((n, p) => n + (p.paid_amount ?? 0), 0)), hint: "Harga kategori; biaya layanan YAAP tidak termasuk" },
   ] : [];
   const byClass = new Map<string, { total: number; hadir: number }>();
   for (const p of active) { const k = p.class ?? "–"; const c = byClass.get(k) ?? { total: 0, hadir: 0 }; c.total++; if (p.status === "checked_in") c.hadir++; byClass.set(k, c); }
@@ -272,13 +275,13 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                 <Th>No. dada</Th>
                 <Th className="hidden lg:table-cell">WA</Th>
                 <Th align="center">Status</Th>
-                {evt.is_paid ? <Th>Pembayaran</Th> : null}
+                {evt.is_paid || evt.yaap ? <Th>Pembayaran</Th> : null}
                 <Th />
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan={evt.is_paid ? 9 : 8}>
+                <tr><td colSpan={evt.is_paid || evt.yaap ? 9 : 8}>
                   <EmptyState icon={<UserRound />} title={filtered ? "Tidak ada peserta yang cocok" : "Belum ada peserta"}
                     description={filtered ? "Ubah kata kunci atau filter." : "Pilih langsung dari daftar klub & atlet, tambahkan satu per satu, atau impor dari Excel / Google Sheets."} />
                 </td></tr>
@@ -309,6 +312,13 @@ export default async function PesertaEventPage({ params, searchParams }: { param
                       <StatusSelect value={p.status as ParticipantStatus} action={setParticipantStatus.bind(null, eventId, p.id)} />
                       {p.status === "checked_in" && p.checked_in_at ? <div className="mt-0.5 text-[11px] text-slate-400">{new Date(p.checked_in_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB</div> : null}
                     </Td>
+                    {!evt.is_paid && evt.yaap ? (
+                      <Td>
+                        {p.source === "yaap"
+                          ? <><span className="text-[12.5px] font-medium text-emerald-700">Lunas di YAAP</span><div className="mt-0.5 whitespace-nowrap text-[11px] text-slate-400">{rupiah(p.paid_amount)}{p.payment_method ? ` · ${PAYMENT_METHODS[p.payment_method]}` : ""}</div></>
+                          : <span className="text-[12px] text-slate-400">Di luar YAAP</span>}
+                      </Td>
+                    ) : null}
                     {evt.is_paid ? (
                       <Td>
                         <PaymentSelect value={payOf(p)} action={setPaymentStatus.bind(null, eventId, p.id)} />

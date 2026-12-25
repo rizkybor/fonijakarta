@@ -13,7 +13,8 @@ import { ageOn } from "@/lib/datetime";
 import { PROOF_ACCEPT_ATTR } from "@/lib/registrationProof";
 import { eventClassList, fitClass } from "@/lib/eventClasses";
 import { attachProof, cancelRegistration, registerAthletes } from "../actions";
-import { closedReason, fetchKlubRegistered, fetchMyRegistrations, type OpenEvent, requireKlubRegister } from "../data";
+import { closedReason, fetchKlubRegistered, fetchMyRegistrations, type OpenEvent, requireKlubRegister, viaYaapOnly } from "../data";
+import { yaapEventUrl } from "@/lib/yaap";
 
 export const metadata: Metadata = { title: "Daftarkan atlet" };
 
@@ -115,7 +116,9 @@ export default async function DaftarEventDetailPage({ params }: { params: Promis
         <Panel className="xl:col-span-2">
           <PanelHeader title="Daftarkan atlet" description={closed ? undefined : "Centang atlet, periksa kelasnya, lalu kirim. Kelas terisi dari data atlet atau usia."} />
           <div className="p-4">
-            {closed ? <Notice tone="warning">{closed}.</Notice> : (
+            {closed ? (
+              <Notice tone="warning">{closed}.{viaYaapOnly(evt, session) && yaapEventUrl(evt.yaap_event_id) ? <> <a href={yaapEventUrl(evt.yaap_event_id)!} target="_blank" rel="noopener" className="font-semibold underline">Buka di YAAP</a></> : null}</Notice>
+            ) : (
               <KlubRegisterForm athletes={athletes} action={registerAthletes.bind(null, eventId)} paid={Boolean(evt.is_paid)} proofAccept={PROOF_ACCEPT_ATTR} />
             )}
           </div>

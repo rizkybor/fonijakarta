@@ -49,6 +49,9 @@ export default function EventForm({
   const [paid, setPaid] = useState(Boolean(initial?.is_paid));
   const [regMode, setRegMode] = useState<string>(initial?.registration_mode ?? (allowInternal ? "internal" : "antar_klub"));
   const onlineStatus = initial?.online_registration ?? "off";
+  // Tautan YAAP: biaya, pembayaran & tiket diatur di YAAP (harga per kategori), bukan di sini.
+  const [yaapId, setYaapId] = useState(initial?.yaap_event_id ?? "");
+  const viaYaap = regMode === "umum" && yaapId.trim() !== "";
   const [relay, setRelay] = useState(Boolean(initial?.relay_enabled));
   const [relayMode, setRelayMode] = useState<"same" | "mix">(initial?.relay_class_mode ?? "same");
   const certInit = certModeFlags(initial?.certificate_mode);
@@ -168,7 +171,7 @@ export default function EventForm({
           {regMode === "umum" ? (
             <FormField label="Pembayaran & tiket lewat YAAP" htmlFor="yaap_event_id" error={fe.yaap_event_id}
               hint="Opsional. Tempel ID atau tautan event Sports di YAAP; pendaftar diarahkan ke YAAP (bayar VA/QRIS, BIB, check-in) dan peserta yang lunas otomatis masuk ke sini. Kosongkan untuk memakai formulir & bukti bayar di situs ini.">
-              <input id="yaap_event_id" name="yaap_event_id" className={inputClass} defaultValue={initial?.yaap_event_id ?? ""} placeholder="mis. https://…/event/3f2c…" autoComplete="off" spellCheck={false} />
+              <input id="yaap_event_id" name="yaap_event_id" className={inputClass} value={yaapId} onChange={(e) => setYaapId(e.target.value)} placeholder="mis. https://…/event/3f2c…" autoComplete="off" spellCheck={false} />
             </FormField>
           ) : null}
           <p className="-mt-2 text-[12px] text-slate-400">Saat status Pendaftaran dibuka, klub bisa mendaftarkan atletnya lewat akun klub, dan event &quot;Terbuka untuk umum&quot; mendapat formulir daftar di situs. Semua pendaftaran menunggu konfirmasi panitia.</p>
@@ -228,6 +231,14 @@ export default function EventForm({
             </label>
           </div>
 
+          {viaYaap ? (
+            <div className="space-y-1 rounded-md border border-slate-200 bg-slate-50/60 p-3">
+              <span className="text-[13px] font-medium text-slate-800">Biaya pendaftaran</span>
+              <input type="hidden" name="is_paid" value="0" />
+              <input type="hidden" name="onsite_payment" value="true" />
+              <p className="text-[12px] text-slate-500">Diatur di YAAP: harga tiap kategori, kupon, dan biaya layanan ditetapkan di event YAAP, dan pembayaran diterima lewat Xendit (VA/QRIS). Peserta yang lunas masuk ke sini beserta nominal pembayarannya.</p>
+            </div>
+          ) : (
           <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
             <div>
               <span className="text-[13px] font-medium text-slate-800">Biaya pendaftaran</span>
@@ -260,6 +271,7 @@ export default function EventForm({
               </>
             )}
           </div>
+          )}
 
           {!allowCertificate ? (
             <div className="rounded-md border border-slate-200 bg-slate-50/60 p-3 text-[12px] text-slate-500">

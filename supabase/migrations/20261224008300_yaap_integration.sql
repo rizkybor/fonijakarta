@@ -12,6 +12,9 @@
 --  - yaap_fidi_check: sama dengan fidi_check (8200) + athlete_id, untuk token FiDi yang ditandatangani server.
 --  - yaap_register: simpan peserta yang SUDAH LUNAS di YAAP (status terdaftar, pembayaran lunas).
 --  - yaap_checkin: tandai hadir dari gate YAAP.
+--  - events.yaap_paid: status gratis/berbayar event YAAP, dilaporkan YAAP saat menautkan & setiap event diubah
+--    (bawaan true = berbayar, aman). Event YAAP berbayar menutup jalur pendaftaran akun klub di SISDAT
+--    (klub_register) agar atlet klub mendaftar & membayar di YAAP; klub penyelenggara & panitia tetap bisa.
 --  Semua RPC hanya untuk service role (dipanggil route /api/integrasi/yaap/* yang memverifikasi tanda tangan HMAC).
 --
 -- Butuh migrasi 8200. Idempoten: aman dijalankan ulang.
@@ -24,6 +27,25 @@ DO $$ BEGIN
         CHECK (yaap_event_id IS NULL OR yaap_event_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS events_yaap_event_key ON public.events (yaap_event_id) WHERE yaap_event_id IS NOT NULL;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS yaap_paid BOOLEAN NOT NULL DEFAULT true;
+
+-- Event YAAP berbayar: akun klub (bukan klub penyelenggara) tidak bisa mendaftarkan atlet lewat SISDAT.
+CREATE OR REPLACE FUNCTION public.event_participants_yaap_guard()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE e RECORD;
+BEGIN
+    IF auth.uid() IS NULL OR COALESCE(public.current_admin_role(), '') <> 'klub' THEN RETURN NEW; END IF;
+    SELECT ev.yaap_event_id, ev.yaap_paid, ev.owner_klub_id INTO e FROM public.events ev WHERE ev.id = NEW.event_id;
+    IF e.yaap_event_id IS NOT NULL AND e.yaap_paid AND e.owner_klub_id IS DISTINCT FROM public.my_klub_id() THEN
+        RAISE EXCEPTION 'Pendaftaran event ini lewat YAAP (pembayaran online). Atlet ber-FiDi mendaftar di YAAP dengan nomor FiDi.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_event_participants_yaap_guard ON public.event_participants;
+CREATE TRIGGER trg_event_participants_yaap_guard BEFORE INSERT ON public.event_participants
+    FOR EACH ROW EXECUTE FUNCTION public.event_participants_yaap_guard();
 
 -- Penjaga fasilitas (8200) + aturan tautan YAAP.
 CREATE OR REPLACE FUNCTION public.events_online_registration_guard()

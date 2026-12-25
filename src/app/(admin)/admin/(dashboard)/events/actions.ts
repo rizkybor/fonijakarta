@@ -27,7 +27,9 @@ function toRow(data: EventInput) {
   // Event gratis: kosongkan biaya & info pembayaran.
   const pay = data.is_paid ? {} : { fee_amount: null, payment_info: null };
   // Tautan YAAP hanya untuk event "Terbuka untuk umum".
-  const yaap = data.registration_mode === "umum" ? {} : { yaap_event_id: null };
+  // Event lewat YAAP: biaya & pembayaran diatur di YAAP, jadi pengaturan biaya SISDAT dikosongkan.
+  const yaap = data.registration_mode !== "umum" ? { yaap_event_id: null }
+    : data.yaap_event_id ? { is_paid: false, fee_amount: null, payment_info: null, onsite_payment: false } : {};
   return { ...data, ...pay, ...yaap, date: formatIndoRange(data.starts_at, data.ends_at) };
 }
 /** Kolom dari migrasi terbaru (4800 contacts, 5000 show_in_calendar, 5500 registration_mode, 5700 biaya, 5800 persetujuan, 5900 batas & kuota pendaftaran, 6000 sertifikat & poin, 6700 kelas dibuka, 7200 relay, 7900 daftar pengambilan); bila belum dijalankan, simpan tanpa kolom itu agar form tetap berfungsi. */

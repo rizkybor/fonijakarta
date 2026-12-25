@@ -18,7 +18,13 @@ export type OpenEvent = {
   status: string; approval_status: string | null; registration_mode: RegistrationMode; owner_klub_id: string | null;
   is_paid: boolean | null; fee_amount: number | null; payment_info: string | null; onsite_payment: boolean | null;
   registration_deadline: string | null; quota: number | null; image: string | null; classes?: string[] | null;
+  /** Integrasi YAAP (migrasi 8300). */
+  yaap_event_id?: string | null; yaap_paid?: boolean | null;
 };
+
+/** Event YAAP berbayar: klub (selain penyelenggara) mendaftar & membayar di YAAP, bukan di sini. */
+export const viaYaapOnly = (e: OpenEvent, s: AdminSession) =>
+  Boolean(e.yaap_event_id) && e.yaap_paid !== false && e.owner_klub_id !== s.klubId;
 export type MyRegistration = {
   id: string; event_id: string; athlete_id: string | null; name: string; gender: string; class: string | null; bib: string | null;
   status: string; payment_status: string | null; amount_due: number | null; review_note: string | null; has_proof: boolean; created_at: string;
@@ -34,6 +40,7 @@ export function closedReason(e: OpenEvent, s: AdminSession, klubRegistered: bool
   if (e.starts_at && today > (e.ends_at ?? e.starts_at)) return "Event sudah lewat";
   if (e.registration_mode === "internal" && e.owner_klub_id !== s.klubId) return "Khusus atlet klub penyelenggara";
   if (e.registration_mode === "antar_klub" && !klubRegistered) return "Klub Anda belum berstatus terdaftar";
+  if (viaYaapOnly(e, s)) return "Pendaftaran & pembayaran event ini lewat YAAP; atlet ber-FiDi mendaftar di sana dengan nomor FiDi";
   return null;
 }
 
