@@ -174,7 +174,11 @@ export default function EventForm({
               <input id="yaap_event_id" name="yaap_event_id" className={inputClass} value={yaapId} onChange={(e) => setYaapId(e.target.value)} placeholder="mis. https://…/event/3f2c…" autoComplete="off" spellCheck={false} />
             </FormField>
           ) : null}
-          <p className="-mt-2 text-[12px] text-slate-400">Saat status Pendaftaran dibuka, klub bisa mendaftarkan atletnya lewat akun klub, dan event &quot;Terbuka untuk umum&quot; mendapat formulir daftar di situs. Semua pendaftaran menunggu konfirmasi panitia.</p>
+          <p className="-mt-2 text-[12px] text-slate-400">
+            {viaYaap
+              ? "Saat status Pendaftaran dibuka, pendaftar diarahkan ke YAAP (jalur FiDi & Non FiDi) dan peserta yang lunas langsung terdaftar di sini. Untuk event YAAP berbayar, akun klub lain tidak mendaftarkan atlet lewat situs ini; atletnya mendaftar & membayar di YAAP."
+              : <>Saat status Pendaftaran dibuka, klub bisa mendaftarkan atletnya lewat akun klub, dan event &quot;Terbuka untuk umum&quot; mendapat formulir daftar di situs. Semua pendaftaran menunggu konfirmasi panitia.</>}
+          </p>
 
           <FormField label="Kelas yang dibuka" hint="Dipakai saat menambah peserta & pendaftaran; kelas atlet di data klub tidak berubah.">
             <EventClassesField initial={initial?.classes} error={fe.classes} />
@@ -236,7 +240,7 @@ export default function EventForm({
               <span className="text-[13px] font-medium text-slate-800">Biaya pendaftaran</span>
               <input type="hidden" name="is_paid" value="0" />
               <input type="hidden" name="onsite_payment" value="true" />
-              <p className="text-[12px] text-slate-500">Diatur di YAAP: harga tiap kategori, kupon, dan biaya layanan ditetapkan di event YAAP, dan pembayaran diterima lewat Xendit (VA/QRIS). Peserta yang lunas masuk ke sini beserta nominal pembayarannya.</p>
+              <p className="text-[12px] text-slate-500">Diatur di YAAP: harga tiap kategori, kupon, dan biaya layanan ditetapkan di event YAAP, dan pembayaran diterima lewat payment gateway YAAP (Virtual Account/QRIS). Peserta yang lunas masuk ke sini beserta nominal pembayarannya.</p>
             </div>
           ) : (
           <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3">
